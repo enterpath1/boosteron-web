@@ -537,28 +537,57 @@
   <!-- INTERACTIVE DATA & SCRIPTS -->
   <script>
     const menuItems = [
+      // ── ENERGY BOOSTER (5종) ──
       {
         category: 'booster',
         tag: 'ENERGY BOOSTER',
-        name: '퓨얼부스터 시그니처 퍼플 에너지',
-        eng: 'SIGNATURE PURPLE ENERGY BOOSTER',
-        price: '6,500',
-        desc: '타우린·비타민 B군·천연 카페인을 황금비율로 배합한 시그니처 리부트 스파클링 부스터',
+        name: '시그니처 퍼플 에너지 쉐이크',
+        eng: 'SIGNATURE PURPLE ENERGY SHAKE',
+        price: '6,800',
+        desc: '타우린·비타민 B군·천연 카페인을 황금비율로 배합한 시그니처 리부트 에너지',
         spec: '타우린 1,000mg · 비타민 B군 복합'
       },
       {
         category: 'booster',
         tag: 'ENERGY BOOSTER',
-        name: '네온 라임 시트러스 부스터',
-        eng: 'NEON LIME CITRUS BOOSTER',
+        name: '그린 에너지 스무디',
+        eng: 'GREEN ENERGY SMOOTHIE',
         price: '6,500',
-        desc: '상큼한 라임·유자 베이스에 활력 아미노산을 더해 운동 전 집중력을 끌어올리는 청량 음료',
+        desc: '새콤달콤한 그린 과일 베이스에 활력 아미노산을 더한 청량 스무디',
+        spec: 'BCAA · 비타민 C'
+      },
+      {
+        category: 'booster',
+        tag: 'ENERGY BOOSTER',
+        name: '트로피컬 에너지',
+        eng: 'TROPICAL ENERGY',
+        price: '6,800',
+        desc: '열대과일의 화사한 풍미로 기분까지 끌어올리는 청량 에너지 드링크',
+        spec: '타우린 · 비타민 B군'
+      },
+      {
+        category: 'booster',
+        tag: 'ENERGY BOOSTER',
+        name: '베리 에너지',
+        eng: 'BERRY ENERGY',
+        price: '6,800',
+        desc: '상큼한 베리 믹스에 활력 비타민을 더해 운동 전 집중력을 높이는 청량 음료',
+        spec: '비타민 B군 · 아미노산'
+      },
+      {
+        category: 'booster',
+        tag: 'ENERGY BOOSTER',
+        name: '시트러스 에너지',
+        eng: 'CITRUS ENERGY',
+        price: '6,800',
+        desc: '라임·유자의 상큼한 산미와 청량감을 살린 시트러스 에너지 드링크',
         spec: 'BCAA · 비타민 C 고함량'
       },
+      // ── PROTEIN SHAKE (4종) ──
       {
         category: 'protein',
         tag: 'PROTEIN SHAKE',
-        name: '오리지널 밀크 프로틴 쉐이크',
+        name: '오리지널 프로틴 쉐이크',
         eng: 'ORIGINAL MILK PROTEIN SHAKE',
         price: '6,500',
         desc: '특유의 비린맛 없이 우유 본연의 고소함과 깔끔한 목넘김을 살린 데일리 고단백 쉐이크',
@@ -567,29 +596,66 @@
       {
         category: 'protein',
         tag: 'PROTEIN SHAKE',
-        name: '제주 말차 · 흑임자 뉴트리션 쉐이크',
-        eng: 'MATCHA / BLACK SESAME PROTEIN SHAKE',
+        name: '초콜릿 프로틴 쉐이크',
+        eng: 'CHOCOLATE PROTEIN SHAKE',
         price: '6,800',
-        desc: '프리미엄 제주 말차와 고소한 국내산 흑임자 블렌딩으로 시니어와 여성 고객 선호도 1위 라인',
+        desc: '진한 코코아의 풍미로 운동 후 보상까지 채워주는 리커버리 쉐이크',
+        spec: '단백질 30g · L-글루타민 함유'
+      },
+      {
+        category: 'protein',
+        tag: 'PROTEIN SHAKE',
+        name: '말차 프로틴 쉐이크',
+        eng: 'MATCHA PROTEIN SHAKE',
+        price: '6,800',
+        desc: '프리미엄 제주 말차의 쌉싸름한 풍미와 고단백을 담은 쉐이크',
         spec: '단백질 26g · 식이섬유 함유'
       },
       {
         category: 'protein',
         tag: 'PROTEIN SHAKE',
-        name: '딥 다크 초콜릿 프로틴 쉐이크',
-        eng: 'DEEP DARK CHOCOLATE SHAKE',
+        name: '흑임자 프로틴 쉐이크',
+        eng: 'BLACK SESAME PROTEIN SHAKE',
         price: '6,800',
-        desc: '네덜란드산 코코아 파우더의 진한 풍미로 운동 후 보상 심리까지 채워주는 리커버리 쉐이크',
-        spec: '단백질 30g · L-글루타민 함유'
+        desc: '고소한 국내산 흑임자 블렌딩으로 시니어와 여성 고객 선호도가 높은 라인',
+        spec: '단백질 26g · 식이섬유 함유'
+      },
+      // ── DAILY COFFEE (4종) ──
+      {
+        category: 'coffee',
+        tag: 'DAILY COFFEE',
+        name: '아메리카노',
+        eng: 'AMERICANO',
+        price: '4,500',
+        desc: '산미와 바디감의 밸런스가 뛰어난 스페셜티 원두 블렌드 데일리 커피',
+        spec: 'HOT · ICE'
       },
       {
         category: 'coffee',
         tag: 'DAILY COFFEE',
-        name: '부스터 스페셜티 아메리카노 / 라떼',
-        eng: 'SPECIALTY AMERICANO & LATTE',
-        price: '4,500 ~ 5,500',
-        desc: '산미와 바디감의 밸런스가 뛰어난 스페셜티 원두 블렌드 및 콜드브루 데일리 커피 라인',
-        spec: '아메리카노 4,500 · 라떼 5,000 · 콜드브루 5,500'
+        name: '카페라떼',
+        eng: 'CAFE LATTE',
+        price: '5,000',
+        desc: '고소한 우유와 스페셜티 에스프레소가 부드럽게 어우러진 라떼',
+        spec: 'HOT · ICE'
+      },
+      {
+        category: 'coffee',
+        tag: 'DAILY COFFEE',
+        name: '바닐라라떼',
+        eng: 'VANILLA LATTE',
+        price: '5,500',
+        desc: '향긋한 바닐라와 우유, 에스프레소가 어우러진 달콤한 라떼',
+        spec: 'HOT · ICE'
+      },
+      {
+        category: 'coffee',
+        tag: 'DAILY COFFEE',
+        name: '콜드브루',
+        eng: 'COLD BREW',
+        price: '5,500',
+        desc: '저온 추출로 깔끔하고 부드러운 풍미를 살린 데일리 콜드브루',
+        spec: 'ONLY ICE'
       }
     ];
 
