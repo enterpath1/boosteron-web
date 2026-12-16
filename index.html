@@ -827,6 +827,9 @@
       submitBtn.disabled = true;
       submitBtn.textContent = '전송 중...';
 
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+
       try {
         const res = await fetch('https://formsubmit.co/ajax/enterpath1@gmail.com', {
           method: 'POST',
@@ -840,7 +843,8 @@
             _subject: mailSubject,
             _template: 'table',
             _captcha: 'false'
-          })
+          }),
+          signal: controller.signal
         });
         const data = await res.json().catch(() => ({}));
         const ok = res.ok && (data.success === true || data.success === 'true');
@@ -852,10 +856,13 @@
           `${name}님(${phone})의 [${type}] 문의가 접수되었습니다. (주)원일 F&B 담당자가 확인 후 신속히 연락드리겠습니다.`;
       } catch (err) {
         console.error('Inquiry submit failed:', err);
-        errorText.textContent = '상담 신청 전송에 실패했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.';
+        errorText.textContent = err && err.name === 'AbortError'
+          ? '전송 확인이 지연되고 있습니다. 접수되었을 수 있으니 중복 신청은 피하시고, 급하시면 아래 이메일로 직접 보내주세요.'
+          : '상담 신청 전송에 실패했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.';
         errorBox.classList.remove('hidden');
         errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } finally {
+        clearTimeout(timer);
         submitBtn.disabled = false;
         submitBtn.textContent = originalLabel;
       }
