@@ -1588,7 +1588,7 @@
     }
 
     async function adminLogout() {
-      try { await sb.auth.signOut(); } catch (err) { console.error(err); }
+      try { await sb.auth.signOut({ scope: 'local' }); } catch (err) { console.error(err); }
       closeAdminDashboard();
     }
 
@@ -2097,8 +2097,15 @@
             if (mvBack) console.warn('Gallery move rollback warning:', mvBack);
           } catch (_) {}
         }
-        showErr(err && err.message === GALLERY_VIDEO_TOO_LARGE_MSG ? GALLERY_VIDEO_TOO_LARGE_MSG : '수정에 실패했습니다. 파일 형식과 용량, 네트워크 상태를 확인해 주세요.');
-        adminToast('수정에 실패했습니다.', true);
+        const errMsg = err && err.message ? String(err.message) : '';
+        const isAuthErr = (err && (err.status === 401 || err.status === 403)) || /jwt|auth|session|expired|unauthorized|row-level security/i.test(errMsg);
+        if (isAuthErr) {
+          showErr('로그인 세션이 만료되었습니다. 새로고침 후 다시 로그인해 주세요.');
+          adminToast('로그인 세션이 만료되었습니다. 다시 로그인해 주세요.', true);
+        } else {
+          showErr(errMsg === GALLERY_VIDEO_TOO_LARGE_MSG ? GALLERY_VIDEO_TOO_LARGE_MSG : ('수정에 실패했습니다.' + (errMsg ? ' (' + errMsg + ')' : ' 파일 형식과 용량, 네트워크 상태를 확인해 주세요.')));
+          adminToast('수정에 실패했습니다.', true);
+        }
         if (btn) { btn.disabled = false; btn.textContent = '저장'; }
       }
     }
