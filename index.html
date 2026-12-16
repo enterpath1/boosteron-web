@@ -57,10 +57,41 @@
     }
   </script>
   <style>
+    html { overflow-x: hidden; }
     body {
       font-family: 'Noto Sans KR', sans-serif;
       background-color: #1A1E20;
       color: #F4F5F7;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      -webkit-text-size-adjust: 100%;
+    }
+    /* 고정 헤더 높이만큼 앵커 이동 위치 보정 (모바일에서 섹션 제목이 가려지지 않게) */
+    section[id] { scroll-margin-top: 4.25rem; }
+    @media (min-width: 1024px) { section[id] { scroll-margin-top: 5.25rem; } }
+    /* 모바일 대메뉴 패널 (헤더 아래에 겹쳐 열려 본문 위치가 밀리지 않게) */
+    #mobile-menu {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 280ms ease, opacity 180ms ease;
+    }
+    #mobile-menu.is-open {
+      max-height: calc(100dvh - 4rem);
+      opacity: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #mobile-menu { transition: none; }
+    }
+    /* 모바일 입력칸은 16px 이상이어야 아이폰 사파리가 자동 확대하지 않음 */
+    @media (max-width: 640px) {
+      input:not([type="file"]), select, textarea { font-size: 16px !important; }
     }
     .font-display {
       font-family: 'Montserrat', 'Noto Sans KR', sans-serif;
@@ -96,24 +127,24 @@
 
   <!-- TOP NAVIGATION (NO-LOGIN UX) -->
   <header class="sticky top-0 z-50 bg-[#1A1E20]/95 backdrop-blur-md border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-20 flex items-center justify-between gap-3">
       
       <!-- Brand Lockup: BOOSTER ON (Signage Style) + (주)원일 F&B Vector Emblem -->
-      <div class="flex items-center gap-3.5 sm:gap-5">
-        <a href="#top" class="flex items-center gap-2.5 group" aria-label="BOOSTER ON 홈으로 이동">
+      <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
+        <a href="#top" class="flex items-center gap-2 sm:gap-2.5 group min-w-0" aria-label="BOOSTER ON 홈으로 이동">
           <!-- Official BOOSTER ON lightning symbol (unmodified crop of the original logo) -->
-          <img src="assets/boosteron-lightning.png" alt="" width="145" height="204" class="h-9 sm:h-10 w-auto transition-transform duration-300 group-hover:scale-105" />
+          <img src="assets/boosteron-lightning.png" alt="" width="145" height="204" class="h-8 sm:h-10 w-auto shrink-0 transition-transform duration-300 group-hover:scale-105" />
           <div class="flex flex-col leading-none">
-            <span class="font-display font-black text-xl sm:text-2xl tracking-tight text-[#C6FF00]">BOOSTER ON</span>
-            <span class="font-display font-bold text-[9px] sm:text-[10px] tracking-[0.24em] text-[#C6FF00]/90 text-right mt-0.5">NUTRITION CAFE</span>
+            <span class="font-display font-black text-lg sm:text-2xl tracking-tight text-[#C6FF00] whitespace-nowrap">BOOSTER ON</span>
+            <span class="font-display font-bold text-[7.5px] sm:text-[10px] tracking-[0.2em] sm:tracking-[0.24em] text-[#C6FF00]/90 text-right mt-0.5 whitespace-nowrap">NUTRITION CAFE</span>
           </div>
         </a>
 
         <!-- Vertical Divider -->
-        <div class="h-8 w-[1px] bg-white/15"></div>
+        <div class="hidden sm:block h-8 w-[1px] bg-white/15"></div>
 
         <!-- Parent Corporate Emblem: (주)원일 F&B (1/1 + 元日 Seal in Neon Lime) -->
-        <a href="#partnership" class="flex items-center gap-2 group" title="(주)원일 F&B 통합 본사">
+        <a href="#partnership" class="hidden sm:flex items-center gap-2 shrink-0 group" title="(주)원일 F&B 통합 본사">
           <svg class="w-8 h-7 sm:w-9 sm:h-8 text-[#C6FF00] transition-transform duration-300 group-hover:scale-105" viewBox="890 385 1005 720" fill="none" xmlns="http://www.w3.org/2000/svg">
             <!-- 1/1 Monogram -->
             <path d="M911 527 L912 607 L1035 611 L1035 1086 L1179 1086 L1499 650 L1502 1085 L1660 1085 L1660 405 L1514 405 L1191 851 L1186 405 L1055 405 C1050 440 1030 480 1008 495 C988 508 950 520 911 527 Z" fill="currentColor"/>
@@ -137,28 +168,78 @@
         <button type="button" onclick="openGallery(event)" class="hover:text-[#C6FF00] transition-colors" aria-haspopup="dialog" aria-controls="gallery-modal">GALLERY</button>
       </nav>
 
-      <!-- Direct CTA (No Login Required) -->
-      <div class="flex items-center gap-3">
-        <a href="#contact" class="px-4 sm:px-5 py-2.5 rounded-lg bg-[#C6FF00] text-[#121517] font-bold text-xs sm:text-sm tracking-tight hover:bg-[#D4FF00] transition-all neon-glow">
+      <!-- Direct CTA (No Login Required) / Mobile Hamburger -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <a href="#contact" class="hidden sm:inline-flex whitespace-nowrap px-4 sm:px-5 py-2.5 rounded-lg bg-[#C6FF00] text-[#121517] font-bold text-xs sm:text-sm tracking-tight hover:bg-[#D4FF00] transition-all neon-glow">
           가맹·제휴 문의
         </a>
+        <button type="button" id="mobile-menu-btn" onclick="toggleMobileMenu()"
+          class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-white/15 text-[#C6FF00] hover:border-[#C6FF00]/60 active:scale-95 transition-all"
+          aria-label="대메뉴 열기" aria-controls="mobile-menu" aria-expanded="false">
+          <svg id="mobile-menu-icon-open" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+          <svg id="mobile-menu-icon-close" class="hidden w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- MOBILE MAIN MENU (below lg) -->
+    <div id="mobile-menu" class="lg:hidden bg-[#16191B] border-t border-white/10 shadow-2xl">
+      <nav class="px-4 sm:px-6 py-2" aria-label="모바일 주 메뉴">
+        <a href="#brand" onclick="closeMobileMenu()" class="flex items-center justify-between gap-3 py-3.5 border-b border-white/[0.07] group">
+          <span class="font-display font-extrabold text-sm tracking-wider text-white group-hover:text-[#C6FF00] transition-colors">BRAND</span>
+          <span class="text-[11px] text-gray-400">브랜드 스토리</span>
+        </a>
+        <a href="#menu" onclick="closeMobileMenu()" class="flex items-center justify-between gap-3 py-3.5 border-b border-white/[0.07] group">
+          <span class="font-display font-extrabold text-sm tracking-wider text-white group-hover:text-[#C6FF00] transition-colors">MENU</span>
+          <span class="text-[11px] text-gray-400">13종 시그니처 메뉴</span>
+        </a>
+        <a href="#partnership" onclick="closeMobileMenu()" class="flex items-center justify-between gap-3 py-3.5 border-b border-white/[0.07] group">
+          <span class="font-display font-extrabold text-sm tracking-wider text-white group-hover:text-[#C6FF00] transition-colors">PARTNERSHIP</span>
+          <span class="text-[11px] text-gray-400">가맹 · B2B 제휴</span>
+        </a>
+        <a href="#store" onclick="closeMobileMenu()" class="flex items-center justify-between gap-3 py-3.5 border-b border-white/[0.07] group">
+          <span class="font-display font-extrabold text-sm tracking-wider text-white group-hover:text-[#C6FF00] transition-colors">STORE &amp; R&amp;D</span>
+          <span class="text-[11px] text-gray-400">성수 모델 · 하남 랩</span>
+        </a>
+        <button type="button" onclick="closeMobileMenu(); openGallery(event)" aria-haspopup="dialog" aria-controls="gallery-modal"
+          class="w-full flex items-center justify-between gap-3 py-3.5 border-b border-white/[0.07] group text-left">
+          <span class="font-display font-extrabold text-sm tracking-wider text-white group-hover:text-[#C6FF00] transition-colors">GALLERY</span>
+          <span class="text-[11px] text-gray-400">매장 · 메뉴 실사진</span>
+        </button>
+      </nav>
+      <div class="px-4 sm:px-6 pt-3 pb-5">
+        <a href="#contact" onclick="closeMobileMenu()"
+          class="block w-full text-center px-5 py-3.5 rounded-xl bg-[#C6FF00] text-[#121517] font-extrabold text-sm tracking-tight hover:bg-[#D4FF00] transition-all neon-glow">
+          가맹 · 제휴 상담 신청
+        </a>
+        <p class="mt-3 text-[11px] text-gray-500 leading-relaxed">
+          (주)원일 F&B · 하남 미사 R&amp;D 랩<br />
+          <a href="mailto:enterpath1@gmail.com" class="text-[#C6FF00] hover:underline break-all">enterpath1@gmail.com</a>
+        </p>
       </div>
     </div>
   </header>
+
+  <!-- Mobile menu backdrop (헤더 밖에 두어 fixed 위치가 헤더에 갇히지 않게) -->
+  <div id="mobile-menu-backdrop" class="hidden lg:hidden fixed inset-0 z-40 bg-[#0B0D0E]/60" onclick="closeMobileMenu()" aria-hidden="true"></div>
 
   <!-- SEC 01: HERO SECTION -->
   <section id="top" class="relative overflow-hidden bg-[#16191B] grid-bg border-b border-white/10">
     <!-- Top Neon Accent Bar -->
     <div class="h-1.5 w-full bg-[#C6FF00]"></div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-32 relative z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-28 lg:py-32 relative z-10">
       <div class="max-w-3xl">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-[#C6FF00]/40 text-[#C6FF00] text-xs font-bold tracking-widest uppercase mb-6">
           <span class="w-2 h-2 rounded-full bg-[#C6FF00] animate-pulse"></span>
           COFFEE · PROTEIN · ENERGY
         </div>
 
-        <h1 class="font-display font-black text-4xl sm:text-6xl lg:text-7xl tracking-tight text-white leading-[1.08]">
+        <h1 class="font-display font-black text-[2.15rem] sm:text-6xl lg:text-7xl tracking-tight text-white leading-[1.1] break-words">
           YOUR ENERGY <span class="text-[#C6FF00] neon-text-glow">ON</span>
         </h1>
         <p class="mt-3 text-2xl sm:text-3xl font-extrabold text-gray-100 tracking-tight">
@@ -170,28 +251,28 @@
           <strong class="text-white font-semibold">(주)원일 F&B</strong>의 식품 R&D 기술력으로 완성한 차세대 데일리 뉴트리션 카페, <strong class="text-[#C6FF00]">BOOSTER ON</strong>을 만나보세요.
         </p>
 
-        <div class="mt-9 flex flex-wrap items-center gap-4">
-          <a href="#menu" class="px-7 py-4 rounded-xl bg-[#C6FF00] text-[#121517] font-extrabold text-sm sm:text-base hover:bg-[#D4FF00] transition-all neon-glow">
+        <div class="mt-8 sm:mt-9 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
+          <a href="#menu" class="w-full sm:w-auto text-center px-7 py-4 rounded-xl bg-[#C6FF00] text-[#121517] font-extrabold text-sm sm:text-base hover:bg-[#D4FF00] transition-all neon-glow">
             시그니처 메뉴 보기
           </a>
-          <a href="#partnership" class="px-7 py-4 rounded-xl bg-white/5 border border-white/20 text-white font-bold text-sm sm:text-base hover:border-[#C6FF00] hover:text-[#C6FF00] transition-all">
+          <a href="#partnership" class="w-full sm:w-auto text-center px-7 py-4 rounded-xl bg-white/5 border border-white/20 text-white font-bold text-sm sm:text-base hover:border-[#C6FF00] hover:text-[#C6FF00] transition-all">
             가맹 · B2B 원료 제휴 안내
           </a>
         </div>
 
         <!-- Quick Key Metrics -->
-        <div class="mt-14 pt-8 border-t border-white/10 grid grid-cols-3 gap-6 max-w-xl">
-          <div>
-            <p class="font-display font-black text-2xl sm:text-3xl text-[#C6FF00]">30 SEC</p>
-            <p class="text-xs sm:text-sm text-gray-400 mt-1">프리믹스 초간편 제조</p>
+        <div class="mt-10 sm:mt-14 pt-1 sm:pt-8 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-0 sm:gap-5 lg:gap-6 max-w-xl sm:max-w-2xl divide-y divide-white/10 sm:divide-y-0">
+          <div class="flex items-baseline justify-between gap-3 py-3.5 sm:block sm:py-0">
+            <p class="font-display font-black text-lg sm:text-xl lg:text-2xl text-[#C6FF00] whitespace-nowrap">30 SEC</p>
+            <p class="text-[11px] sm:text-sm text-gray-400 sm:mt-1 text-right sm:text-left">프리믹스 초간편 제조</p>
           </div>
-          <div>
-            <p class="font-display font-black text-2xl sm:text-3xl text-white">ALL-IN-ONE</p>
-            <p class="text-xs sm:text-sm text-gray-400 mt-1">(주)원일 F&B 직접 생산·공급</p>
+          <div class="flex items-baseline justify-between gap-3 py-3.5 sm:block sm:py-0">
+            <p class="font-display font-black text-lg sm:text-xl lg:text-2xl text-white whitespace-nowrap">ALL-IN-ONE</p>
+            <p class="text-[11px] sm:text-sm text-gray-400 sm:mt-1 text-right sm:text-left">(주)원일 F&amp;B 직접 생산·공급</p>
           </div>
-          <div>
-            <p class="font-display font-black text-2xl sm:text-3xl text-[#C6FF00]">NO-LOGIN</p>
-            <p class="text-xs sm:text-sm text-gray-400 mt-1">즉시 검토 및 원클릭 상담</p>
+          <div class="flex items-baseline justify-between gap-3 py-3.5 sm:block sm:py-0">
+            <p class="font-display font-black text-lg sm:text-xl lg:text-2xl text-[#C6FF00] whitespace-nowrap">NO-LOGIN</p>
+            <p class="text-[11px] sm:text-sm text-gray-400 sm:mt-1 text-right sm:text-left">즉시 검토 및 원클릭 상담</p>
           </div>
         </div>
       </div>
@@ -204,7 +285,7 @@
   </section>
 
   <!-- SEC 02: BRAND STORY & MARKET INSIGHT (CONCRETE LIGHT GRAY) -->
-  <section id="brand" class="bg-[#F4F5F7] text-[#1A1E20] py-20 sm:py-24 border-b border-gray-300">
+  <section id="brand" class="bg-[#F4F5F7] text-[#1A1E20] py-14 sm:py-24 border-b border-gray-300">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
         <div>
@@ -220,7 +301,7 @@
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <!-- Card 1 -->
-        <div class="bg-[#1E2224] text-white rounded-2xl p-8 border-t-4 border-[#C6FF00] shadow-lg">
+        <div class="bg-[#1E2224] text-white rounded-2xl p-6 sm:p-8 border-t-4 border-[#C6FF00] shadow-lg">
           <span class="font-display text-xs font-bold tracking-widest text-[#C6FF00]">01 · GLOBAL TREND</span>
           <h3 class="mt-3 text-xl font-extrabold">에너지 드링크 카페의 급성장</h3>
           <p class="mt-3 text-sm text-gray-300 leading-relaxed">
@@ -229,7 +310,7 @@
         </div>
 
         <!-- Card 2 -->
-        <div class="bg-[#1E2224] text-white rounded-2xl p-8 border-t-4 border-[#C6FF00] shadow-lg">
+        <div class="bg-[#1E2224] text-white rounded-2xl p-6 sm:p-8 border-t-4 border-[#C6FF00] shadow-lg">
           <span class="font-display text-xs font-bold tracking-widest text-[#C6FF00]">02 · FITNESS &amp; RUNNING</span>
           <h3 class="mt-3 text-xl font-extrabold">러닝 인구 1,000만 · 단백질 8,000억</h3>
           <p class="mt-3 text-sm text-gray-300 leading-relaxed">
@@ -238,7 +319,7 @@
         </div>
 
         <!-- Card 3 -->
-        <div class="bg-[#1E2224] text-white rounded-2xl p-8 border-t-4 border-[#C6FF00] shadow-lg">
+        <div class="bg-[#1E2224] text-white rounded-2xl p-6 sm:p-8 border-t-4 border-[#C6FF00] shadow-lg">
           <span class="font-display text-xs font-bold tracking-widest text-[#C6FF00]">03 · SENIOR NUTRITION</span>
           <h3 class="mt-3 text-xl font-extrabold">시니어 맞춤 마시는 한 끼 솔루션</h3>
           <p class="mt-3 text-sm text-gray-300 leading-relaxed">
@@ -250,7 +331,7 @@
   </section>
 
   <!-- SEC 03: SIGNATURE MENU SHOWCASE -->
-  <section id="menu" class="bg-[#1A1E20] py-20 sm:py-24 border-b border-white/10">
+  <section id="menu" class="bg-[#1A1E20] py-14 sm:py-24 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
         <div>
@@ -259,17 +340,17 @@
         </div>
 
         <!-- Category Filter Tabs -->
-        <div class="flex flex-wrap gap-2" id="menu-tabs">
-          <button onclick="filterMenu('all')" data-cat="all" class="menu-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#C6FF00] text-[#121517] transition-all">
+        <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap w-full md:w-auto" id="menu-tabs">
+          <button onclick="filterMenu('all')" data-cat="all" class="menu-tab w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#C6FF00] text-[#121517] transition-all">
             전체 메뉴
           </button>
-          <button onclick="filterMenu('booster')" data-cat="booster" class="menu-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
+          <button onclick="filterMenu('booster')" data-cat="booster" class="menu-tab w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
             ENERGY BOOSTER
           </button>
-          <button onclick="filterMenu('protein')" data-cat="protein" class="menu-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
+          <button onclick="filterMenu('protein')" data-cat="protein" class="menu-tab w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
             PROTEIN SHAKE
           </button>
-          <button onclick="filterMenu('coffee')" data-cat="coffee" class="menu-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
+          <button onclick="filterMenu('coffee')" data-cat="coffee" class="menu-tab w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
             DAILY COFFEE
           </button>
         </div>
@@ -283,7 +364,7 @@
   </section>
 
   <!-- SEC 04: B2B & FRANCHISE COMPETITIVENESS ((주)원일 F&B) -->
-  <section id="partnership" class="bg-[#141719] py-20 sm:py-24 border-b border-white/10">
+  <section id="partnership" class="bg-[#141719] py-14 sm:py-24 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="max-w-3xl mb-12">
         <div class="inline-flex items-center gap-2.5 text-[#C6FF00] font-bold text-xs tracking-widest uppercase mb-3">
@@ -302,7 +383,7 @@
 
       <!-- 3 Core Pillars -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-14">
-        <div class="bg-[#1E2224] rounded-2xl p-7 border border-white/10">
+        <div class="bg-[#1E2224] rounded-2xl p-5 sm:p-7 border border-white/10">
           <div class="w-11 h-11 rounded-xl bg-[#C6FF00]/15 text-[#C6FF00] flex items-center justify-center font-display font-black text-lg mb-5">01</div>
           <h3 class="text-lg font-extrabold text-white">전용 벌크 프리믹스 직접 공급</h3>
           <p class="mt-2.5 text-sm text-gray-300 leading-relaxed">
@@ -310,7 +391,7 @@
           </p>
         </div>
 
-        <div class="bg-[#1E2224] rounded-2xl p-7 border border-white/10">
+        <div class="bg-[#1E2224] rounded-2xl p-5 sm:p-7 border border-white/10">
           <div class="w-11 h-11 rounded-xl bg-[#C6FF00]/15 text-[#C6FF00] flex items-center justify-center font-display font-black text-lg mb-5">02</div>
           <h3 class="text-lg font-extrabold text-white">30초 완성 초간편 오퍼레이션</h3>
           <p class="mt-2.5 text-sm text-gray-300 leading-relaxed">
@@ -318,7 +399,7 @@
           </p>
         </div>
 
-        <div class="bg-[#1E2224] rounded-2xl p-7 border border-white/10">
+        <div class="bg-[#1E2224] rounded-2xl p-5 sm:p-7 border border-white/10">
           <div class="w-11 h-11 rounded-xl bg-[#C6FF00]/15 text-[#C6FF00] flex items-center justify-center font-display font-black text-lg mb-5">03</div>
           <h3 class="text-lg font-extrabold text-white">본사 직영 물류 · 맞춤 레시피 지원</h3>
           <p class="mt-2.5 text-sm text-gray-300 leading-relaxed">
@@ -329,14 +410,14 @@
 
       <!-- Partnership Model Selector -->
       <div class="bg-[#1E2224] rounded-2xl p-6 sm:p-10 border border-[#C6FF00]/30">
-        <div class="flex flex-wrap gap-3 mb-8" id="model-tabs">
-          <button onclick="selectModel('flagship')" data-model="flagship" class="model-tab px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#C6FF00] text-[#121517] transition-all">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2 sm:gap-3 mb-8" id="model-tabs">
+          <button onclick="selectModel('flagship')" data-model="flagship" class="model-tab w-full sm:w-auto px-4 sm:px-5 py-3 sm:py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#C6FF00] text-[#121517] text-center transition-all">
             모델 A · 단독 플래그십 매장
           </button>
-          <button onclick="selectModel('shopinshop')" data-model="shopinshop" class="model-tab px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
+          <button onclick="selectModel('shopinshop')" data-model="shopinshop" class="model-tab w-full sm:w-auto px-4 sm:px-5 py-3 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 text-center transition-all">
             모델 B · 피트니스 · 필라테스 숍인숍
           </button>
-          <button onclick="selectModel('b2b')" data-model="b2b" class="model-tab px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
+          <button onclick="selectModel('b2b')" data-model="b2b" class="model-tab w-full sm:w-auto px-4 sm:px-5 py-3 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 text-center transition-all">
             모델 C · 기존 카페 B2B 원료 공급
           </button>
         </div>
@@ -349,7 +430,7 @@
   </section>
 
   <!-- SEC 05: STORE & R&D LOCATIONS -->
-  <section id="store" class="bg-[#F4F5F7] text-[#1A1E20] py-20 sm:py-24 border-b border-gray-300">
+  <section id="store" class="bg-[#F4F5F7] text-[#1A1E20] py-14 sm:py-24 border-b border-gray-300">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="mb-12">
         <span class="font-display font-extrabold text-xs tracking-[0.25em] text-[#1A1E20] bg-[#C6FF00] px-3 py-1 rounded">LOCATIONS</span>
@@ -358,9 +439,9 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
         <!-- Flagship Concept Store -->
-        <div class="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm flex flex-col justify-between">
+        <div class="bg-white rounded-2xl p-6 sm:p-8 border border-gray-200 shadow-sm flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <span class="px-3 py-1 rounded-md bg-[#1A1E20] text-[#C6FF00] font-display font-bold text-xs">FLAGSHIP MODEL</span>
               <span class="text-xs font-bold text-gray-500">SEONGSU CONCEPT</span>
             </div>
@@ -377,9 +458,9 @@
         </div>
 
         <!-- HQ R&D Lab -->
-        <div class="bg-[#1A1E20] text-white rounded-2xl p-8 border border-gray-800 shadow-sm flex flex-col justify-between">
+        <div class="bg-[#1A1E20] text-white rounded-2xl p-6 sm:p-8 border border-gray-800 shadow-sm flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <span class="px-3 py-1 rounded-md bg-[#C6FF00] text-[#121517] font-display font-extrabold text-xs">HQ &amp; R&D LAB</span>
               <span class="text-xs font-bold text-gray-400">(주)원일 F&B 본사</span>
             </div>
@@ -398,7 +479,7 @@
   </section>
 
   <!-- SEC 06: NO-LOGIN ONE-CLICK PARTNERSHIP INQUIRY -->
-  <section id="contact" class="bg-[#1A1E20] py-20 sm:py-24 border-b border-white/10">
+  <section id="contact" class="bg-[#1A1E20] py-14 sm:py-24 border-b border-white/10">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="text-center mb-10">
         <span class="font-display font-bold text-xs tracking-[0.25em] text-[#C6FF00]">DIRECT PARTNERSHIP</span>
@@ -489,15 +570,15 @@
   </section>
 
   <!-- OFFICIAL CORPORATE FOOTER -->
-  <footer class="bg-[#121517] text-gray-400 py-14">
+  <footer class="bg-[#121517] text-gray-400 py-12 sm:py-14">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col lg:flex-row justify-between items-start gap-10">
+      <div class="flex flex-col lg:flex-row justify-between items-start gap-8 sm:gap-10">
         
         <!-- Left Column: Brand Lockup & Official Address -->
-        <div class="space-y-4 max-w-xl">
-          <div class="flex items-center gap-3.5">
+        <div class="space-y-4 max-w-xl min-w-0">
+          <div class="flex flex-wrap items-center gap-3 sm:gap-3.5">
             <!-- Official BOOSTER ON original logo lockup (recolored to neon lime only) -->
-            <img src="assets/boosteron-logo.png" alt="BOOSTER ON NUTRITION CAFE" width="716" height="372" class="h-16 sm:h-20 w-auto" />
+            <img src="assets/boosteron-logo.png" alt="BOOSTER ON NUTRITION CAFE" width="716" height="372" class="h-12 sm:h-20 w-auto" />
 
             <div class="h-6 w-[1px] bg-white/15"></div>
 
@@ -523,8 +604,8 @@
         </div>
 
         <!-- Right Column: Quick Nav + Aligned Dual Slogan + TOP -->
-        <div class="flex flex-col items-start text-left space-y-5">
-          <div class="flex flex-wrap gap-5 text-xs font-bold tracking-wider text-gray-300">
+        <div class="flex flex-col items-start text-left space-y-5 w-full min-w-0">
+          <div class="flex flex-wrap gap-x-5 gap-y-2.5 text-xs font-bold tracking-wider text-gray-300">
             <a href="#brand" class="hover:text-[#C6FF00] transition-colors">BRAND</a>
             <a href="#menu" class="hover:text-[#C6FF00] transition-colors">MENU</a>
             <a href="#partnership" class="hover:text-[#C6FF00] transition-colors">PARTNERSHIP</a>
@@ -533,8 +614,8 @@
             <a href="#contact" class="text-[#C6FF00] hover:underline">가맹·제휴 문의</a>
           </div>
 
-          <div class="flex items-center gap-6">
-            <div class="font-display font-black text-base sm:text-lg tracking-[0.14em] text-[#C6FF00] leading-snug neon-text-glow">
+          <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+            <div class="font-display font-black text-sm sm:text-lg tracking-[0.12em] sm:tracking-[0.14em] text-[#C6FF00] leading-snug neon-text-glow">
               <div>EVERYDAY, DAY ONE</div>
               <div>YOUR ENERGY ON</div>
             </div>
@@ -543,9 +624,9 @@
             </a>
           </div>
 
-          <div class="flex items-center gap-4">
+          <div class="flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:gap-4">
             <p class="text-[11px] text-gray-500">
-              © 2026 (주)원일 F&B · BOOSTER ON. All Rights Reserved.
+              © 2026 (주)원일 F&amp;B · BOOSTER ON. All Rights Reserved.
             </p>
             <button type="button" id="admin-open-btn" onclick="openAdminPortal()"
               class="text-[10px] font-display font-bold tracking-[0.2em] text-gray-500 hover:text-[#C6FF00] border border-white/10 hover:border-[#C6FF00]/50 rounded px-2.5 py-1 transition-colors"
@@ -557,12 +638,12 @@
   </footer>
 
   <!-- GALLERY · 실사진 갤러리 모달 -->
-  <div id="gallery-modal" class="hidden fixed inset-0 z-[100] items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title">
+  <div id="gallery-modal" class="hidden fixed inset-0 z-[100] items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title">
     <!-- Backdrop -->
     <div class="absolute inset-0 bg-[#121517]/85 backdrop-blur-sm" onclick="closeGallery()" aria-hidden="true"></div>
 
     <!-- Dialog Card -->
-    <div class="gallery-modal-card relative w-full max-w-5xl max-h-[88vh] flex flex-col rounded-2xl bg-[#1A1E20] border border-[#C6FF00]/30 shadow-2xl overflow-hidden">
+    <div class="gallery-modal-card relative w-full max-w-5xl max-h-[92dvh] sm:max-h-[88vh] flex flex-col rounded-2xl bg-[#1A1E20] border border-[#C6FF00]/30 shadow-2xl overflow-hidden">
       <div class="h-1 w-full bg-[#C6FF00] shrink-0"></div>
       <div class="px-5 sm:px-8 py-5 sm:py-6 flex items-start justify-between gap-4 border-b border-white/10 shrink-0">
         <div>
@@ -586,14 +667,14 @@
   <!-- GALLERY LIGHTBOX -->
   <div id="gallery-lightbox" class="hidden fixed inset-0 z-[115] items-center justify-center p-4 sm:p-8" role="dialog" aria-modal="true" onclick="closeLightbox()">
     <div class="absolute inset-0 bg-black/90" aria-hidden="true"></div>
+    <button type="button" onclick="closeLightbox()" class="absolute top-3 right-3 sm:top-5 sm:right-5 z-10 w-10 h-10 rounded-full bg-white/10 text-white hover:bg-[#C6FF00] hover:text-[#121517] flex items-center justify-center transition-colors" aria-label="사진 닫기">✕</button>
     <div class="relative max-w-4xl w-full max-h-full flex flex-col items-center" onclick="event.stopPropagation()">
-      <img id="gallery-lightbox-img" src="" alt="" class="max-h-[70vh] w-auto max-w-full rounded-xl border border-white/10 object-contain" />
-      <div class="mt-4 text-center px-6">
+      <img id="gallery-lightbox-img" src="" alt="" class="max-h-[62vh] sm:max-h-[70vh] w-auto max-w-full rounded-xl border border-white/10 object-contain" />
+      <div class="mt-4 text-center px-2 sm:px-6">
         <span id="gallery-lightbox-cat" class="inline-block px-2 py-0.5 rounded bg-[#C6FF00]/15 text-[#C6FF00] text-[10px] font-bold tracking-wider"></span>
         <h3 id="gallery-lightbox-title" class="mt-1.5 text-lg font-extrabold text-white"></h3>
         <p id="gallery-lightbox-desc" class="mt-1 text-sm text-gray-300 max-w-xl mx-auto whitespace-pre-wrap"></p>
       </div>
-      <button type="button" onclick="closeLightbox()" class="absolute -top-10 right-0 sm:-top-2 sm:-right-12 w-10 h-10 rounded-full bg-white/10 text-white hover:bg-[#C6FF00] hover:text-[#121517] flex items-center justify-center transition-colors" aria-label="사진 닫기">✕</button>
     </div>
   </div>
 
@@ -635,9 +716,9 @@
   <!-- ADMIN DASHBOARD OVERLAY -->
   <div id="admin-app" class="hidden fixed inset-0 z-[125] bg-[#121517] overflow-y-auto">
     <header class="sticky top-0 z-20 bg-[#1A1E20]/95 backdrop-blur border-b border-white/10">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
         <div class="flex items-center gap-3">
-          <img src="assets/boosteron-lightning.png" alt="" class="h-8 w-auto" />
+          <img src="assets/boosteron-lightning.png" alt="" class="h-7 sm:h-8 w-auto shrink-0" />
           <div class="leading-none">
             <span class="font-display font-black text-base text-[#C6FF00] tracking-tight">BOOSTER ON</span>
             <span class="block font-display font-bold text-[9px] tracking-[0.24em] text-[#C6FF00]/80 mt-0.5">ADMIN CONSOLE</span>
@@ -714,7 +795,7 @@
         <div id="admin-gallery-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </section>
     </div>
-    <div id="admin-toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[130] px-5 py-3 rounded-xl text-sm font-bold shadow-2xl"></div>
+    <div id="admin-toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[130] w-max max-w-[92vw] text-center px-5 py-3 rounded-xl text-sm font-bold shadow-2xl"></div>
   </div>
 
   <!-- INTERACTIVE DATA & SCRIPTS -->
@@ -881,20 +962,20 @@
     function filterMenu(category) {
       document.querySelectorAll('.menu-tab').forEach(btn => {
         if (btn.dataset.cat === category) {
-          btn.className = 'menu-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#C6FF00] text-[#121517] transition-all';
+          btn.className = 'menu-tab w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#C6FF00] text-[#121517] transition-all';
         } else {
-          btn.className = 'menu-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all';
+          btn.className = 'menu-tab w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all';
         }
       });
 
       const filtered = category === 'all' ? menuItems : menuItems.filter(item => item.category === category);
       const grid = document.getElementById('menu-grid');
       grid.innerHTML = filtered.map(item => `
-        <div class="bg-[#22272A] rounded-2xl p-7 border border-white/10 hover:border-[#C6FF00]/60 transition-all flex flex-col justify-between group">
+        <div class="bg-[#22272A] rounded-2xl p-5 sm:p-7 border border-white/10 hover:border-[#C6FF00]/60 transition-all flex flex-col justify-between group">
           <div>
             <div class="flex items-center justify-between gap-2 mb-4">
-              <span class="px-2.5 py-1 rounded bg-[#C6FF00]/15 text-[#C6FF00] font-display font-bold text-[11px] tracking-wider">${item.tag}</span>
-              <span class="font-display font-black text-lg text-[#C6FF00]">₩${item.price}</span>
+              <span class="px-2.5 py-1 rounded bg-[#C6FF00]/15 text-[#C6FF00] font-display font-bold text-[10px] sm:text-[11px] tracking-wide sm:tracking-wider whitespace-nowrap">${item.tag}</span>
+              <span class="font-display font-black text-base sm:text-lg text-[#C6FF00] whitespace-nowrap">₩${item.price}</span>
             </div>
             <h3 class="text-xl font-extrabold text-white group-hover:text-[#C6FF00] transition-colors">${item.name}</h3>
             <p class="font-display text-[11px] font-semibold text-gray-400 tracking-wider mt-1">${item.eng}</p>
@@ -910,9 +991,9 @@
     function selectModel(key) {
       document.querySelectorAll('.model-tab').forEach(btn => {
         if (btn.dataset.model === key) {
-          btn.className = 'model-tab px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#C6FF00] text-[#121517] transition-all';
+          btn.className = 'model-tab w-full sm:w-auto px-4 sm:px-5 py-3 sm:py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#C6FF00] text-[#121517] text-center transition-all';
         } else {
-          btn.className = 'model-tab px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all';
+          btn.className = 'model-tab w-full sm:w-auto px-4 sm:px-5 py-3 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 text-center transition-all';
         }
       });
 
@@ -1332,7 +1413,7 @@
         const st = q.status || '접수';
         const opts = ['접수', '상담중', '완료'].map(s => `<option value="${s}" ${s === st ? 'selected' : ''}>${s}</option>`).join('');
         return `
-        <div class="bg-[#1A1E20] rounded-2xl border border-white/10 p-5 sm:p-6 space-y-4">
+        <div class="bg-[#1A1E20] rounded-2xl border border-white/10 p-4 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div class="flex flex-wrap items-center gap-2">
@@ -1342,7 +1423,7 @@
               </div>
               <p class="mt-1.5 text-xs text-gray-400">${escHtml(fmtDateTime(q.created_at))} · ${escHtml(q.type || '-')} · 희망 지역: ${escHtml(q.region || '-')}</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 shrink-0">
               <select onchange="adminUpdateInquiryStatus('${id}', this.value)" aria-label="상태 변경"
                 class="px-3 py-2 rounded-lg bg-[#16191B] border border-white/15 text-xs font-bold text-white focus:outline-none focus:border-[#C6FF00]">
                 ${opts}
@@ -1353,10 +1434,10 @@
           <div class="bg-[#16191B] rounded-xl border border-white/10 p-4 text-sm text-gray-200 whitespace-pre-wrap break-words">${q.message ? escHtml(q.message) : '<span class="text-gray-500">문의 내용 없음</span>'}</div>
           <div>
             <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">관리자 메모</label>
-            <div class="flex gap-2 items-start">
+            <div class="flex flex-col sm:flex-row gap-2 sm:items-start">
               <textarea id="memo-${id}" rows="2" placeholder="상담 진행 메모를 남겨주세요."
-                class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#16191B] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#C6FF00]">${escHtml(q.admin_memo || '')}</textarea>
-              <button type="button" onclick="adminSaveInquiryMemo('${id}')" class="px-4 py-2.5 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-gray-200 hover:border-[#C6FF00] hover:text-[#C6FF00] transition-colors whitespace-nowrap">메모 저장</button>
+                class="w-full sm:flex-1 px-3.5 py-2.5 rounded-xl bg-[#16191B] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#C6FF00]">${escHtml(q.admin_memo || '')}</textarea>
+              <button type="button" onclick="adminSaveInquiryMemo('${id}')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-gray-200 hover:border-[#C6FF00] hover:text-[#C6FF00] transition-colors whitespace-nowrap">메모 저장</button>
             </div>
           </div>
         </div>`;
@@ -1556,8 +1637,35 @@
       }
     }
 
+    // ── MOBILE MAIN MENU ──
+    let mobileMenuOpen = false;
+
+    function toggleMobileMenu(force) {
+      const open = typeof force === 'boolean' ? force : !mobileMenuOpen;
+      mobileMenuOpen = open;
+      const panel = document.getElementById('mobile-menu');
+      const btn = document.getElementById('mobile-menu-btn');
+      if (!panel || !btn) return;
+      panel.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.setAttribute('aria-label', open ? '대메뉴 닫기' : '대메뉴 열기');
+      document.getElementById('mobile-menu-icon-open').classList.toggle('hidden', open);
+      document.getElementById('mobile-menu-icon-close').classList.toggle('hidden', !open);
+      const backdrop = document.getElementById('mobile-menu-backdrop');
+      if (backdrop) backdrop.classList.toggle('hidden', !open);
+    }
+
+    function closeMobileMenu() {
+      if (mobileMenuOpen) toggleMobileMenu(false);
+    }
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024) closeMobileMenu();
+    });
+
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
+      if (mobileMenuOpen) { closeMobileMenu(); return; }
       if (lightboxOpen) { closeLightbox(); return; }
       const loginModal = document.getElementById('admin-login-modal');
       if (loginModal && !loginModal.classList.contains('hidden')) { closeAdminLogin(); return; }
