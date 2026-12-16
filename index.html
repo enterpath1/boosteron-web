@@ -75,6 +75,19 @@
         linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
       background-size: 48px 48px;
     }
+    /* GALLERY 안내 모달 등장 애니메이션 */
+    .gallery-modal-card {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+      transition: opacity 200ms ease-out, transform 200ms ease-out;
+    }
+    .gallery-modal-open .gallery-modal-card {
+      opacity: 1;
+      transform: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gallery-modal-card { transition: none; opacity: 1; transform: none; }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-[#C6FF00] selection:text-[#121517]">
@@ -114,11 +127,12 @@
       </div>
 
       <!-- Navigation Links -->
-      <nav class="hidden lg:flex items-center gap-8 text-sm font-semibold tracking-wider text-gray-300">
+      <nav class="hidden lg:flex items-center gap-5 xl:gap-8 text-sm font-semibold tracking-wider text-gray-300 whitespace-nowrap">
         <a href="#brand" class="hover:text-[#C6FF00] transition-colors">BRAND</a>
         <a href="#menu" class="hover:text-[#C6FF00] transition-colors">MENU</a>
         <a href="#partnership" class="hover:text-[#C6FF00] transition-colors">PARTNERSHIP</a>
         <a href="#store" class="hover:text-[#C6FF00] transition-colors">STORE &amp; R&amp;D</a>
+        <button type="button" onclick="openGallery(event)" class="hover:text-[#C6FF00] transition-colors" aria-haspopup="dialog" aria-controls="gallery-modal">GALLERY</button>
       </nav>
 
       <!-- Direct CTA (No Login Required) -->
@@ -513,6 +527,7 @@
             <a href="#menu" class="hover:text-[#C6FF00] transition-colors">MENU</a>
             <a href="#partnership" class="hover:text-[#C6FF00] transition-colors">PARTNERSHIP</a>
             <a href="#store" class="hover:text-[#C6FF00] transition-colors">STORE</a>
+            <button type="button" onclick="openGallery(event)" class="hover:text-[#C6FF00] transition-colors" aria-haspopup="dialog" aria-controls="gallery-modal">GALLERY</button>
             <a href="#contact" class="text-[#C6FF00] hover:underline">가맹·제휴 문의</a>
           </div>
 
@@ -533,6 +548,42 @@
       </div>
     </div>
   </footer>
+
+  <!-- GALLERY · 준비중 안내 모달 -->
+  <div id="gallery-modal" class="hidden fixed inset-0 z-[100] items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title" aria-describedby="gallery-modal-desc">
+    <!-- Backdrop -->
+    <div class="absolute inset-0 bg-[#121517]/85 backdrop-blur-sm" onclick="closeGallery()" aria-hidden="true"></div>
+
+    <!-- Dialog Card -->
+    <div class="gallery-modal-card relative w-full max-w-md rounded-2xl bg-[#1A1E20] border border-[#C6FF00]/30 shadow-2xl overflow-hidden">
+      <div class="h-1 w-full bg-[#C6FF00]"></div>
+      <div class="p-6 sm:p-8">
+        <div class="flex items-start justify-between gap-4">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#C6FF00]/15 text-[#C6FF00] font-display font-bold text-[11px] tracking-[0.2em]">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#C6FF00] animate-pulse"></span>GALLERY
+          </span>
+          <button type="button" onclick="closeGallery()" class="text-gray-400 hover:text-[#C6FF00] transition-colors -mt-0.5" aria-label="갤러리 안내 닫기">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/>
+            </svg>
+          </button>
+        </div>
+
+        <h2 id="gallery-modal-title" class="mt-5 text-2xl font-black text-white tracking-tight">
+          GALLERY · <span class="text-[#C6FF00]">준비중입니다</span>
+        </h2>
+        <p id="gallery-modal-desc" class="mt-3 text-sm text-gray-300 leading-relaxed">
+          부스터온 브랜드 및 매장 갤러리는 현재 준비중입니다.<br />
+          곧 공개되면 이 메뉴에서 바로 확인하실 수 있습니다.
+        </p>
+
+        <button type="button" id="gallery-modal-confirm" onclick="closeGallery()"
+          class="mt-7 w-full py-3.5 rounded-xl bg-[#C6FF00] text-[#121517] font-extrabold text-sm tracking-tight hover:bg-[#D4FF00] transition-all neon-glow">
+          확인
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- INTERACTIVE DATA & SCRIPTS -->
   <script>
@@ -816,6 +867,45 @@
       document.getElementById('inquiry-error').classList.add('hidden');
       document.getElementById('inquiry-form').classList.remove('hidden');
     }
+
+    // ── GALLERY · 준비중 안내 모달 ──
+    let galleryLastFocus = null;
+
+    function openGallery(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      const modal = document.getElementById('gallery-modal');
+      if (!modal) return;
+
+      galleryLastFocus = document.activeElement;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      requestAnimationFrame(() => modal.classList.add('gallery-modal-open'));
+
+      const confirmBtn = document.getElementById('gallery-modal-confirm');
+      if (confirmBtn) confirmBtn.focus({ preventScroll: true });
+    }
+
+    function closeGallery() {
+      const modal = document.getElementById('gallery-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+
+      modal.classList.remove('gallery-modal-open');
+      document.body.style.overflow = '';
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }, 200);
+
+      if (galleryLastFocus && typeof galleryLastFocus.focus === 'function') {
+        galleryLastFocus.focus({ preventScroll: true });
+      }
+      galleryLastFocus = null;
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeGallery();
+    });
 
     // Initialize default views
     filterMenu('all');
