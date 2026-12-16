@@ -20,6 +20,8 @@
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS SDK v2 (browser UMD build) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -541,48 +543,178 @@
             </a>
           </div>
 
-          <p class="text-[11px] text-gray-500">
-            © 2026 (주)원일 F&B · BOOSTER ON. All Rights Reserved.
-          </p>
+          <div class="flex items-center gap-4">
+            <p class="text-[11px] text-gray-500">
+              © 2026 (주)원일 F&B · BOOSTER ON. All Rights Reserved.
+            </p>
+            <button type="button" id="admin-open-btn" onclick="openAdminPortal()"
+              class="text-[10px] font-display font-bold tracking-[0.2em] text-gray-500 hover:text-[#C6FF00] border border-white/10 hover:border-[#C6FF00]/50 rounded px-2.5 py-1 transition-colors"
+              aria-label="관리자 로그인">ADMIN</button>
+          </div>
         </div>
       </div>
     </div>
   </footer>
 
-  <!-- GALLERY · 준비중 안내 모달 -->
-  <div id="gallery-modal" class="hidden fixed inset-0 z-[100] items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title" aria-describedby="gallery-modal-desc">
+  <!-- GALLERY · 실사진 갤러리 모달 -->
+  <div id="gallery-modal" class="hidden fixed inset-0 z-[100] items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title">
     <!-- Backdrop -->
     <div class="absolute inset-0 bg-[#121517]/85 backdrop-blur-sm" onclick="closeGallery()" aria-hidden="true"></div>
 
     <!-- Dialog Card -->
-    <div class="gallery-modal-card relative w-full max-w-md rounded-2xl bg-[#1A1E20] border border-[#C6FF00]/30 shadow-2xl overflow-hidden">
-      <div class="h-1 w-full bg-[#C6FF00]"></div>
-      <div class="p-6 sm:p-8">
-        <div class="flex items-start justify-between gap-4">
+    <div class="gallery-modal-card relative w-full max-w-5xl max-h-[88vh] flex flex-col rounded-2xl bg-[#1A1E20] border border-[#C6FF00]/30 shadow-2xl overflow-hidden">
+      <div class="h-1 w-full bg-[#C6FF00] shrink-0"></div>
+      <div class="px-5 sm:px-8 py-5 sm:py-6 flex items-start justify-between gap-4 border-b border-white/10 shrink-0">
+        <div>
           <span class="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#C6FF00]/15 text-[#C6FF00] font-display font-bold text-[11px] tracking-[0.2em]">
             <span class="w-1.5 h-1.5 rounded-full bg-[#C6FF00] animate-pulse"></span>GALLERY
           </span>
-          <button type="button" onclick="closeGallery()" class="text-gray-400 hover:text-[#C6FF00] transition-colors -mt-0.5" aria-label="갤러리 안내 닫기">
+          <h2 id="gallery-modal-title" class="mt-3 text-2xl sm:text-3xl font-black text-white tracking-tight">
+            BOOSTER ON <span class="text-[#C6FF00]">GALLERY</span>
+          </h2>
+        </div>
+        <button type="button" id="gallery-modal-close" onclick="closeGallery()" class="text-gray-400 hover:text-[#C6FF00] transition-colors -mt-0.5" aria-label="갤러리 닫기">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+      <div id="gallery-modal-body" class="p-5 sm:p-8 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- GALLERY LIGHTBOX -->
+  <div id="gallery-lightbox" class="hidden fixed inset-0 z-[115] items-center justify-center p-4 sm:p-8" role="dialog" aria-modal="true" onclick="closeLightbox()">
+    <div class="absolute inset-0 bg-black/90" aria-hidden="true"></div>
+    <div class="relative max-w-4xl w-full max-h-full flex flex-col items-center" onclick="event.stopPropagation()">
+      <img id="gallery-lightbox-img" src="" alt="" class="max-h-[70vh] w-auto max-w-full rounded-xl border border-white/10 object-contain" />
+      <div class="mt-4 text-center px-6">
+        <span id="gallery-lightbox-cat" class="inline-block px-2 py-0.5 rounded bg-[#C6FF00]/15 text-[#C6FF00] text-[10px] font-bold tracking-wider"></span>
+        <h3 id="gallery-lightbox-title" class="mt-1.5 text-lg font-extrabold text-white"></h3>
+        <p id="gallery-lightbox-desc" class="mt-1 text-sm text-gray-300 max-w-xl mx-auto whitespace-pre-wrap"></p>
+      </div>
+      <button type="button" onclick="closeLightbox()" class="absolute -top-10 right-0 sm:-top-2 sm:-right-12 w-10 h-10 rounded-full bg-white/10 text-white hover:bg-[#C6FF00] hover:text-[#121517] flex items-center justify-center transition-colors" aria-label="사진 닫기">✕</button>
+    </div>
+  </div>
+
+  <!-- ADMIN LOGIN MODAL -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-[120] items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="admin-login-title">
+    <div class="absolute inset-0 bg-[#121517]/85 backdrop-blur-sm" onclick="closeAdminLogin()" aria-hidden="true"></div>
+    <div class="relative w-full max-w-sm rounded-2xl bg-[#1A1E20] border border-[#C6FF00]/30 shadow-2xl overflow-hidden">
+      <div class="h-1 w-full bg-[#C6FF00]"></div>
+      <div class="p-6 sm:p-8">
+        <div class="flex items-start justify-between gap-4">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#C6FF00]/15 text-[#C6FF00] font-display font-bold text-[11px] tracking-[0.2em]">ADMIN</span>
+          <button type="button" onclick="closeAdminLogin()" class="text-gray-400 hover:text-[#C6FF00] transition-colors -mt-0.5" aria-label="관리자 로그인 닫기">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/>
             </svg>
           </button>
         </div>
-
-        <h2 id="gallery-modal-title" class="mt-5 text-2xl font-black text-white tracking-tight">
-          GALLERY · <span class="text-[#C6FF00]">준비중입니다</span>
-        </h2>
-        <p id="gallery-modal-desc" class="mt-3 text-sm text-gray-300 leading-relaxed">
-          부스터온 브랜드 및 매장 갤러리는 현재 준비중입니다.<br />
-          곧 공개되면 이 메뉴에서 바로 확인하실 수 있습니다.
-        </p>
-
-        <button type="button" id="gallery-modal-confirm" onclick="closeGallery()"
-          class="mt-7 w-full py-3.5 rounded-xl bg-[#C6FF00] text-[#121517] font-extrabold text-sm tracking-tight hover:bg-[#D4FF00] transition-all neon-glow">
-          확인
-        </button>
+        <h2 id="admin-login-title" class="mt-4 text-xl font-black text-white tracking-tight">관리자 로그인</h2>
+        <p class="mt-1.5 text-xs text-gray-400 leading-relaxed">BOOSTER ON 관계자 전용 페이지입니다.<br />상담 내역과 갤러리를 관리할 수 있습니다.</p>
+        <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="mt-6 space-y-4">
+          <div>
+            <label for="admin-email" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1.5">이메일 또는 관리자 아이디</label>
+            <input type="text" id="admin-email" name="email" required autocomplete="username" placeholder="이메일 주소 (또는 admin)"
+              class="w-full px-4 py-3 rounded-xl bg-[#16191B] border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#C6FF00] transition-colors" />
+          </div>
+          <div>
+            <label for="admin-password" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1.5">비밀번호</label>
+            <input type="password" id="admin-password" name="password" required autocomplete="current-password" placeholder="비밀번호"
+              class="w-full px-4 py-3 rounded-xl bg-[#16191B] border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#C6FF00] transition-colors" />
+          </div>
+          <div id="admin-login-error" class="hidden rounded-lg border border-red-400/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-100" role="alert"></div>
+          <button type="submit" id="admin-login-submit"
+            class="w-full py-3.5 rounded-xl bg-[#C6FF00] text-[#121517] font-extrabold text-sm tracking-tight hover:bg-[#D4FF00] transition-all neon-glow disabled:opacity-70 disabled:cursor-wait">로그인</button>
+        </form>
       </div>
     </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD OVERLAY -->
+  <div id="admin-app" class="hidden fixed inset-0 z-[125] bg-[#121517] overflow-y-auto">
+    <header class="sticky top-0 z-20 bg-[#1A1E20]/95 backdrop-blur border-b border-white/10">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="assets/boosteron-lightning.png" alt="" class="h-8 w-auto" />
+          <div class="leading-none">
+            <span class="font-display font-black text-base text-[#C6FF00] tracking-tight">BOOSTER ON</span>
+            <span class="block font-display font-bold text-[9px] tracking-[0.24em] text-[#C6FF00]/80 mt-0.5">ADMIN CONSOLE</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span id="admin-user-email" class="hidden sm:inline text-[11px] text-gray-400"></span>
+          <a href="#" onclick="closeAdminDashboard(event)" class="px-3 py-2 rounded-lg border border-white/15 text-xs font-bold text-gray-300 hover:text-[#C6FF00] hover:border-[#C6FF00]/50 transition-colors">사이트로</a>
+          <button type="button" onclick="adminLogout()" class="px-3 py-2 rounded-lg bg-white/5 border border-white/15 text-xs font-bold text-gray-200 hover:border-red-400/60 hover:text-red-200 transition-colors">로그아웃</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <div class="flex items-center gap-2 border-b border-white/10 pb-4 mb-6 overflow-x-auto">
+        <button type="button" onclick="switchAdminTab('inquiries')" data-admin-tab="inquiries" class="admin-tab-btn px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition-all">가맹·제휴 상담 내역 <span id="admin-inquiry-count" class="ml-1 text-[11px] opacity-80"></span></button>
+        <button type="button" onclick="switchAdminTab('gallery')" data-admin-tab="gallery" class="admin-tab-btn px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition-all">갤러리 관리 <span id="admin-gallery-count" class="ml-1 text-[11px] opacity-80"></span></button>
+      </div>
+
+      <!-- TAB 1: INQUIRIES -->
+      <section id="admin-tab-inquiries">
+        <div class="flex flex-wrap items-center gap-2 mb-5" id="admin-inquiry-filters"></div>
+        <div id="admin-inquiry-list" class="space-y-4"></div>
+      </section>
+
+      <!-- TAB 2: GALLERY -->
+      <section id="admin-tab-gallery" class="hidden">
+        <form id="admin-gallery-form" onsubmit="handleGalleryUpload(event)" class="bg-[#1A1E20] rounded-2xl border border-white/10 p-5 sm:p-6 mb-8 space-y-4">
+          <h3 class="font-bold text-white text-sm">새 갤러리 사진 등록</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="gallery-file" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1.5">사진 파일 *</label>
+              <input type="file" id="gallery-file" accept="image/*" multiple required
+                class="block w-full text-xs text-gray-300 file:mr-3 file:px-3.5 file:py-2 file:rounded-lg file:border-0 file:bg-[#C6FF00] file:text-[#121517] file:font-bold file:text-xs hover:file:bg-[#D4FF00] file:cursor-pointer bg-[#16191B] border border-white/15 rounded-xl px-3 py-2.5" />
+              <p class="mt-1.5 text-[11px] text-gray-500">여러 장 선택 시 제목 뒤에 번호가 붙습니다.</p>
+            </div>
+            <div>
+              <label for="gallery-title" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1.5">제목 *</label>
+              <input type="text" id="gallery-title" required placeholder="예: 성수 플래그십 인테리어"
+                class="w-full px-4 py-3 rounded-xl bg-[#16191B] border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#C6FF00] transition-colors" />
+            </div>
+            <div>
+              <label for="gallery-category" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1.5">카테고리</label>
+              <input type="text" id="gallery-category" list="gallery-category-list" value="매장·인테리어"
+                class="w-full px-4 py-3 rounded-xl bg-[#16191B] border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#C6FF00] transition-colors" />
+              <datalist id="gallery-category-list">
+                <option value="매장·인테리어"></option>
+                <option value="메뉴"></option>
+                <option value="브랜드"></option>
+                <option value="제조·R&amp;D"></option>
+                <option value="행사·파트너"></option>
+              </datalist>
+            </div>
+            <div>
+              <label for="gallery-sort" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1.5">정렬 순서</label>
+              <input type="number" id="gallery-sort" value="0" step="1"
+                class="w-full px-4 py-3 rounded-xl bg-[#16191B] border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#C6FF00] transition-colors" />
+            </div>
+          </div>
+          <div>
+            <label for="gallery-desc" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 mb-1.5">설명</label>
+            <textarea id="gallery-desc" rows="2" placeholder="사진에 대한 간단한 설명 (선택)"
+              class="w-full px-4 py-3 rounded-xl bg-[#16191B] border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#C6FF00] transition-colors"></textarea>
+          </div>
+          <div id="admin-gallery-upload-status" class="hidden text-xs rounded-lg px-3.5 py-2.5"></div>
+          <button type="submit" id="admin-gallery-submit"
+            class="px-5 py-3 rounded-xl bg-[#C6FF00] text-[#121517] font-extrabold text-sm hover:bg-[#D4FF00] transition-all neon-glow disabled:opacity-70 disabled:cursor-wait">업로드 및 등록</button>
+        </form>
+
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-white text-sm">등록된 갤러리 <span id="admin-gallery-summary" class="text-gray-500 font-normal"></span></h3>
+          <button type="button" onclick="loadAdminGallery()" class="text-xs font-bold text-gray-400 hover:text-[#C6FF00]">↻ 새로고침</button>
+        </div>
+        <div id="admin-gallery-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+    </div>
+    <div id="admin-toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[130] px-5 py-3 rounded-xl text-sm font-bold shadow-2xl"></div>
   </div>
 
   <!-- INTERACTIVE DATA & SCRIPTS -->
@@ -804,6 +936,28 @@
       `;
     }
 
+    // ── SUPABASE CONFIG ──
+    const SUPABASE_URL = 'https://xittyrsqdfuafomavxry.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_5JKQheP0CQKsGYiBt6-juw_EeZQtatG';
+    const ADMIN_EMAIL = 'enterpath1@gmail.com';
+    const ADMIN_LOGIN_IDS = ['admin', 'enterpath1'];
+    const sb = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+    if (!sb) console.warn('Supabase SDK not loaded. DB features are disabled; email fallback only.');
+
+    function escHtml(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function fmtDateTime(iso) {
+      if (!iso) return '';
+      try {
+        const d = new Date(iso);
+        return d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+      } catch (err) { return iso; }
+    }
+
     async function handleInquirySubmit(e) {
       e.preventDefault();
       const form = document.getElementById('inquiry-form');
@@ -822,47 +976,84 @@
       const mailBody = `성함/업체명: ${name}\n연락처: ${phone}\n희망 지역: ${region || '-'}\n문의 유형: ${type}\n문의 내용: ${message || '-'}`;
       mailtoLink.href = 'mailto:enterpath1@gmail.com?subject=' + encodeURIComponent(mailSubject) + '&body=' + encodeURIComponent(mailBody);
 
+      // Spam honeypot: silently ignore bot submissions
+      const honey = form.querySelector('input[name="_honey"]');
+      if (honey && honey.value.trim() !== '') return;
+
       errorBox.classList.add('hidden');
       const originalLabel = submitBtn.textContent;
       submitBtn.disabled = true;
       submitBtn.textContent = '전송 중...';
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 20000);
-
-      try {
-        const res = await fetch('https://formsubmit.co/ajax/enterpath1@gmail.com', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({
-            name,
-            phone,
-            region: region || '-',
-            type,
-            message: message || '-',
-            _subject: mailSubject,
-            _template: 'table',
-            _captcha: 'false'
-          }),
-          signal: controller.signal
-        });
-        const data = await res.json().catch(() => ({}));
-        const ok = res.ok && (data.success === true || data.success === 'true');
-        if (!ok) throw new Error(data.message || `HTTP ${res.status}`);
-
+      const showSuccess = () => {
         form.classList.add('hidden');
         document.getElementById('inquiry-success').classList.remove('hidden');
         document.getElementById('success-summary').textContent =
           `${name}님(${phone})의 [${type}] 문의가 접수되었습니다. (주)원일 F&B 담당자가 확인 후 신속히 연락드리겠습니다.`;
-      } catch (err) {
-        console.error('Inquiry submit failed:', err);
-        errorText.textContent = err && err.name === 'AbortError'
-          ? '전송 확인이 지연되고 있습니다. 접수되었을 수 있으니 중복 신청은 피하시고, 급하시면 아래 이메일로 직접 보내주세요.'
-          : '상담 신청 전송에 실패했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.';
-        errorBox.classList.remove('hidden');
-        errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+
+      // 1) Primary: save to Supabase `inquiries` table
+      let dbOk = false;
+      if (sb) {
+        try {
+          const { error } = await sb.from('inquiries').insert({
+            name,
+            phone,
+            region: region || null,
+            type,
+            message: message || null
+          });
+          if (error) throw error;
+          dbOk = true;
+        } catch (err) {
+          console.error('Supabase inquiry insert failed:', err);
+        }
+      }
+
+      // 2) Background: also notify admin by email via FormSubmit (best-effort)
+      const mailPromise = (async () => {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 15000);
+          const res = await fetch('https://formsubmit.co/ajax/enterpath1@gmail.com', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+              name,
+              phone,
+              region: region || '-',
+              type,
+              message: message || '-',
+              _subject: mailSubject,
+              _template: 'table',
+              _captcha: 'false'
+            }),
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          const data = await res.json().catch(() => ({}));
+          return res.ok && (data.success === true || data.success === 'true');
+        } catch (err) {
+          console.error('FormSubmit notify failed:', err);
+          return false;
+        }
+      })();
+
+      try {
+        if (dbOk) {
+          // Saved in DB → confirmed. Email notification continues in the background.
+          showSuccess();
+        } else {
+          const mailOk = await mailPromise;
+          if (mailOk) {
+            showSuccess();
+          } else {
+            errorText.textContent = '상담 신청 전송에 실패했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.';
+            errorBox.classList.remove('hidden');
+            errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
       } finally {
-        clearTimeout(timer);
         submitBtn.disabled = false;
         submitBtn.textContent = originalLabel;
       }
@@ -875,8 +1066,10 @@
       document.getElementById('inquiry-form').classList.remove('hidden');
     }
 
-    // ── GALLERY · 준비중 안내 모달 ──
+    // ── GALLERY (public) ──
     let galleryLastFocus = null;
+    let galleryItemsCache = [];
+    let lightboxOpen = false;
 
     function openGallery(event) {
       if (event && typeof event.preventDefault === 'function') event.preventDefault();
@@ -888,17 +1081,19 @@
       modal.classList.add('flex');
       document.body.style.overflow = 'hidden';
       requestAnimationFrame(() => modal.classList.add('gallery-modal-open'));
+      loadPublicGallery();
 
-      const confirmBtn = document.getElementById('gallery-modal-confirm');
-      if (confirmBtn) confirmBtn.focus({ preventScroll: true });
+      const closeBtn = document.getElementById('gallery-modal-close');
+      if (closeBtn) closeBtn.focus({ preventScroll: true });
     }
 
     function closeGallery() {
+      closeLightbox();
       const modal = document.getElementById('gallery-modal');
       if (!modal || modal.classList.contains('hidden')) return;
 
       modal.classList.remove('gallery-modal-open');
-      document.body.style.overflow = '';
+      if (document.getElementById('admin-app').classList.contains('hidden')) document.body.style.overflow = '';
       setTimeout(() => {
         modal.classList.add('hidden');
         modal.classList.remove('flex');
@@ -910,9 +1105,474 @@
       galleryLastFocus = null;
     }
 
+    async function loadPublicGallery() {
+      const body = document.getElementById('gallery-modal-body');
+      if (!body) return;
+      body.innerHTML = '<div class="py-16 text-center text-sm text-gray-400">갤러리를 불러오는 중입니다...</div>';
+      if (!sb) {
+        body.innerHTML = '<div class="py-16 text-center text-sm text-gray-300">갤러리를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.</div>';
+        return;
+      }
+      const { data, error } = await sb.from('gallery_items')
+        .select('id,title,category,description,image_url,sort_order,created_at')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false });
+      if (error) {
+        console.error('Gallery load failed:', error);
+        body.innerHTML = '<div class="py-16 text-center text-sm text-gray-300">갤러리를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
+        return;
+      }
+      galleryItemsCache = data || [];
+      if (!galleryItemsCache.length) {
+        body.innerHTML = `
+          <div class="py-16 text-center">
+            <div class="w-14 h-14 rounded-full bg-[#C6FF00]/10 text-[#C6FF00] flex items-center justify-center mx-auto mb-4">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5zm3 11l4-4 3 3 2-2 4 4M8.5 8.5h.01"/>
+              </svg>
+            </div>
+            <p class="text-base font-bold text-white">아직 등록된 갤러리 사진이 없습니다.</p>
+            <p class="mt-1.5 text-sm text-gray-400">곧 공개됩니다.</p>
+          </div>`;
+        return;
+      }
+      body.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">` + galleryItemsCache.map((it, i) => `
+        <button type="button" onclick="openLightbox(${i})" class="group text-left bg-[#22272A] rounded-2xl overflow-hidden border border-white/10 hover:border-[#C6FF00]/60 transition-all">
+          <div class="aspect-[4/3] overflow-hidden bg-[#16191B]">
+            <img src="${escHtml(it.image_url)}" alt="${escHtml(it.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+          </div>
+          <div class="p-4">
+            <span class="inline-block px-2 py-0.5 rounded bg-[#C6FF00]/15 text-[#C6FF00] text-[10px] font-bold tracking-wider">${escHtml(it.category || '갤러리')}</span>
+            <h3 class="mt-2 text-sm font-extrabold text-white group-hover:text-[#C6FF00] transition-colors">${escHtml(it.title)}</h3>
+            ${it.description ? `<p class="mt-1 text-xs text-gray-400 leading-relaxed whitespace-pre-wrap">${escHtml(it.description)}</p>` : ''}
+          </div>
+        </button>`).join('') + `</div>`;
+    }
+
+    function openLightbox(index) {
+      const it = galleryItemsCache[index];
+      if (!it) return;
+      const lb = document.getElementById('gallery-lightbox');
+      const img = document.getElementById('gallery-lightbox-img');
+      img.src = it.image_url;
+      img.alt = it.title || '';
+      document.getElementById('gallery-lightbox-cat').textContent = it.category || 'GALLERY';
+      document.getElementById('gallery-lightbox-title').textContent = it.title || '';
+      document.getElementById('gallery-lightbox-desc').textContent = it.description || '';
+      lb.classList.remove('hidden'); lb.classList.add('flex');
+      lightboxOpen = true;
+    }
+
+    function closeLightbox() {
+      const lb = document.getElementById('gallery-lightbox');
+      if (!lb || lb.classList.contains('hidden')) return;
+      lb.classList.add('hidden'); lb.classList.remove('flex');
+      lightboxOpen = false;
+    }
+
+    // ── ADMIN AUTH ──
+    let adminInquiries = [];
+    let adminGalleryCache = [];
+    let adminFilter = '전체';
+
+    async function openAdminPortal() {
+      if (!sb) { alert('관리자 기능을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.'); return; }
+      try {
+        const { data } = await sb.auth.getSession();
+        if (data && data.session) { openAdminDashboard(); return; }
+      } catch (err) { console.error('Session check failed:', err); }
+      openAdminLogin();
+    }
+
+    function openAdminLogin() {
+      const modal = document.getElementById('admin-login-modal');
+      const err = document.getElementById('admin-login-error');
+      err.classList.add('hidden');
+      document.getElementById('admin-login-form').reset();
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      setTimeout(() => { const inp = document.getElementById('admin-email'); if (inp) inp.focus(); }, 50);
+    }
+
+    function closeAdminLogin() {
+      const modal = document.getElementById('admin-login-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+      if (document.getElementById('admin-app').classList.contains('hidden')) document.body.style.overflow = '';
+    }
+
+    function resolveAdminEmail(input) {
+      const v = (input || '').trim();
+      if (!v) return null;
+      if (v.includes('@')) return v.toLowerCase();
+      if (ADMIN_LOGIN_IDS.includes(v.toLowerCase())) return ADMIN_EMAIL;
+      if (v.toLowerCase() === ADMIN_EMAIL.split('@')[0]) return ADMIN_EMAIL;
+      return null;
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('admin-login-error');
+      const btn = document.getElementById('admin-login-submit');
+      const raw = document.getElementById('admin-email').value;
+      const password = document.getElementById('admin-password').value;
+      errBox.classList.add('hidden');
+      const email = resolveAdminEmail(raw);
+      if (!email) {
+        errBox.textContent = '이메일 형식으로 입력해 주세요. (또는 관리자 아이디 admin)';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      btn.disabled = true; btn.textContent = '로그인 중...';
+      try {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        closeAdminLogin();
+        openAdminDashboard();
+      } catch (err) {
+        console.error('Admin login failed:', err);
+        errBox.textContent = (err && err.message && /invalid/i.test(err.message))
+          ? '이메일(아이디) 또는 비밀번호가 올바르지 않습니다.'
+          : '로그인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = '로그인';
+      }
+    }
+
+    // ── ADMIN DASHBOARD ──
+    async function openAdminDashboard() {
+      const app = document.getElementById('admin-app');
+      app.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      try {
+        const { data } = await sb.auth.getSession();
+        const email = data && data.session && data.session.user ? data.session.user.email : '';
+        document.getElementById('admin-user-email').textContent = email || '';
+      } catch (err) { console.error(err); }
+      switchAdminTab('inquiries');
+      loadAdminInquiries();
+      loadAdminGallery();
+    }
+
+    function closeAdminDashboard(ev) {
+      if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+      document.getElementById('admin-app').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    async function adminLogout() {
+      try { await sb.auth.signOut(); } catch (err) { console.error(err); }
+      closeAdminDashboard();
+    }
+
+    function switchAdminTab(tab) {
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const active = btn.dataset.adminTab === tab;
+        btn.className = 'admin-tab-btn px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition-all ' + (active
+          ? 'bg-[#C6FF00] text-[#121517]'
+          : 'bg-white/5 text-gray-300 hover:text-white border border-white/10');
+      });
+      document.getElementById('admin-tab-inquiries').classList.toggle('hidden', tab !== 'inquiries');
+      document.getElementById('admin-tab-gallery').classList.toggle('hidden', tab !== 'gallery');
+    }
+
+    function adminToast(msg, isError) {
+      const t = document.getElementById('admin-toast');
+      t.textContent = msg;
+      t.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[130] px-5 py-3 rounded-xl text-sm font-bold shadow-2xl ' + (isError ? 'bg-red-500 text-white' : 'bg-[#C6FF00] text-[#121517]');
+      t.classList.remove('hidden');
+      clearTimeout(adminToast._t);
+      adminToast._t = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    // ── ADMIN · TAB 1: INQUIRIES ──
+    async function loadAdminInquiries() {
+      const list = document.getElementById('admin-inquiry-list');
+      list.innerHTML = '<div class="py-12 text-center text-sm text-gray-400">상담 내역을 불러오는 중입니다...</div>';
+      const { data, error } = await sb.from('inquiries').select('*').order('created_at', { ascending: false });
+      if (error) {
+        console.error('Load inquiries failed:', error);
+        list.innerHTML = '<div class="py-12 text-center text-sm text-red-200">상담 내역을 불러오지 못했습니다.</div>';
+        return;
+      }
+      adminInquiries = data || [];
+      renderAdminInquiries();
+    }
+
+    function setAdminInquiryFilter(f) {
+      adminFilter = f;
+      renderAdminInquiries();
+    }
+
+    function renderAdminInquiries() {
+      const list = document.getElementById('admin-inquiry-list');
+      const countEl = document.getElementById('admin-inquiry-count');
+      countEl.textContent = adminInquiries.length ? `(${adminInquiries.length})` : '';
+      const statuses = ['전체', '접수', '상담중', '완료'];
+      const counts = { '전체': adminInquiries.length, '접수': 0, '상담중': 0, '완료': 0 };
+      adminInquiries.forEach(q => { if (counts[q.status] !== undefined) counts[q.status]++; });
+      document.getElementById('admin-inquiry-filters').innerHTML = statuses.map(s => {
+        const active = adminFilter === s;
+        return `<button type="button" onclick="setAdminInquiryFilter('${s}')" class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${active ? 'bg-[#C6FF00] text-[#121517]' : 'bg-white/5 text-gray-300 hover:text-white border border-white/10'}">${s} <span class="opacity-70">${counts[s]}</span></button>`;
+      }).join('');
+
+      const filtered = adminFilter === '전체' ? adminInquiries : adminInquiries.filter(q => q.status === adminFilter);
+      if (!filtered.length) {
+        list.innerHTML = `<div class="py-14 text-center text-sm text-gray-400 bg-[#1A1E20] rounded-2xl border border-white/10">${adminInquiries.length ? `'${escHtml(adminFilter)}' 상태의 상담 내역이 없습니다.` : '아직 접수된 상담 내역이 없습니다.'}</div>`;
+        return;
+      }
+      const badge = (st) => st === '완료'
+        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
+        : st === '상담중'
+          ? 'bg-amber-500/15 text-amber-300 border-amber-400/30'
+          : 'bg-[#C6FF00]/15 text-[#C6FF00] border-[#C6FF00]/30';
+
+      list.innerHTML = filtered.map(q => {
+        const id = escHtml(q.id);
+        const st = q.status || '접수';
+        const opts = ['접수', '상담중', '완료'].map(s => `<option value="${s}" ${s === st ? 'selected' : ''}>${s}</option>`).join('');
+        return `
+        <div class="bg-[#1A1E20] rounded-2xl border border-white/10 p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded border text-[11px] font-bold ${badge(st)}">${escHtml(st)}</span>
+                <h3 class="text-base font-extrabold text-white">${escHtml(q.name)}</h3>
+                <a href="tel:${escHtml(q.phone)}" class="text-sm font-bold text-[#C6FF00] hover:underline">${escHtml(q.phone)}</a>
+              </div>
+              <p class="mt-1.5 text-xs text-gray-400">${escHtml(fmtDateTime(q.created_at))} · ${escHtml(q.type || '-')} · 희망 지역: ${escHtml(q.region || '-')}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select onchange="adminUpdateInquiryStatus('${id}', this.value)" aria-label="상태 변경"
+                class="px-3 py-2 rounded-lg bg-[#16191B] border border-white/15 text-xs font-bold text-white focus:outline-none focus:border-[#C6FF00]">
+                ${opts}
+              </select>
+              <button type="button" onclick="adminDeleteInquiry('${id}')" class="px-3 py-2 rounded-lg border border-red-400/30 text-xs font-bold text-red-200 hover:bg-red-500/20 transition-colors">삭제</button>
+            </div>
+          </div>
+          <div class="bg-[#16191B] rounded-xl border border-white/10 p-4 text-sm text-gray-200 whitespace-pre-wrap break-words">${q.message ? escHtml(q.message) : '<span class="text-gray-500">문의 내용 없음</span>'}</div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">관리자 메모</label>
+            <div class="flex gap-2 items-start">
+              <textarea id="memo-${id}" rows="2" placeholder="상담 진행 메모를 남겨주세요."
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#16191B] border border-white/15 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#C6FF00]">${escHtml(q.admin_memo || '')}</textarea>
+              <button type="button" onclick="adminSaveInquiryMemo('${id}')" class="px-4 py-2.5 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-gray-200 hover:border-[#C6FF00] hover:text-[#C6FF00] transition-colors whitespace-nowrap">메모 저장</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function adminUpdateInquiryStatus(id, status) {
+      const { error } = await sb.from('inquiries').update({ status }).eq('id', id);
+      if (error) { console.error('Status update failed:', error); adminToast('상태 변경에 실패했습니다.', true); return; }
+      const q = adminInquiries.find(x => x.id === id);
+      if (q) q.status = status;
+      adminToast(`상태를 '${status}'(으)로 변경했습니다.`);
+      renderAdminInquiries();
+    }
+
+    async function adminSaveInquiryMemo(id) {
+      const el = document.getElementById('memo-' + id);
+      const memo = el ? el.value : '';
+      const { error } = await sb.from('inquiries').update({ admin_memo: memo }).eq('id', id);
+      if (error) { console.error('Memo save failed:', error); adminToast('메모 저장에 실패했습니다.', true); return; }
+      const q = adminInquiries.find(x => x.id === id);
+      if (q) q.admin_memo = memo;
+      adminToast('메모를 저장했습니다.');
+    }
+
+    async function adminDeleteInquiry(id) {
+      const q = adminInquiries.find(x => x.id === id);
+      const label = q ? `${q.name}님(${q.phone})의 상담 내역` : '이 상담 내역';
+      if (!confirm(`${label}을(를) 정말 삭제하시겠습니까?\n삭제한 내역은 되돌릴 수 없습니다.`)) return;
+      const { error } = await sb.from('inquiries').delete().eq('id', id);
+      if (error) { console.error('Delete inquiry failed:', error); adminToast('삭제에 실패했습니다.', true); return; }
+      adminInquiries = adminInquiries.filter(x => x.id !== id);
+      adminToast('삭제했습니다.');
+      renderAdminInquiries();
+    }
+
+    // ── ADMIN · TAB 2: GALLERY ──
+    async function loadAdminGallery() {
+      const list = document.getElementById('admin-gallery-list');
+      list.innerHTML = '<div class="col-span-full py-10 text-center text-sm text-gray-400">갤러리를 불러오는 중입니다...</div>';
+      const { data, error } = await sb.from('gallery_items')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false });
+      if (error) {
+        console.error('Load gallery (admin) failed:', error);
+        list.innerHTML = '<div class="col-span-full py-10 text-center text-sm text-red-200">갤러리를 불러오지 못했습니다.</div>';
+        return;
+      }
+      adminGalleryCache = data || [];
+      document.getElementById('admin-gallery-count').textContent = adminGalleryCache.length ? `(${adminGalleryCache.length})` : '';
+      document.getElementById('admin-gallery-summary').textContent = adminGalleryCache.length ? `· ${adminGalleryCache.length}장` : '';
+      if (!adminGalleryCache.length) {
+        list.innerHTML = '<div class="col-span-full py-14 text-center text-sm text-gray-400 bg-[#1A1E20] rounded-2xl border border-white/10">아직 등록된 갤러리 사진이 없습니다. 위에서 첫 사진을 업로드해 보세요.</div>';
+        return;
+      }
+      list.innerHTML = adminGalleryCache.map(it => `
+        <div class="bg-[#1A1E20] rounded-2xl border border-white/10 overflow-hidden">
+          <div class="aspect-[4/3] bg-[#16191B] overflow-hidden">
+            <img src="${escHtml(it.image_url)}" alt="${escHtml(it.title)}" loading="lazy" class="w-full h-full object-cover" />
+          </div>
+          <div class="p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded bg-[#C6FF00]/15 text-[#C6FF00] text-[10px] font-bold">${escHtml(it.category || '갤러리')}</span>
+              <span class="text-[10px] text-gray-500">순서 ${escHtml(it.sort_order == null ? 0 : it.sort_order)} · ${escHtml(fmtDateTime(it.created_at))}</span>
+            </div>
+            <h4 class="text-sm font-extrabold text-white break-words">${escHtml(it.title)}</h4>
+            ${it.description ? `<p class="text-xs text-gray-400 leading-relaxed break-words whitespace-pre-wrap">${escHtml(it.description)}</p>` : ''}
+            <div class="pt-2">
+              <button type="button" onclick="adminDeleteGalleryItem('${escHtml(it.id)}')" class="w-full px-3 py-2 rounded-lg border border-red-400/30 text-xs font-bold text-red-200 hover:bg-red-500/20 transition-colors">사진 삭제</button>
+            </div>
+          </div>
+        </div>`).join('');
+    }
+
+    async function adminDeleteGalleryItem(id) {
+      const it = adminGalleryCache.find(x => x.id === id);
+      const label = it ? `'${it.title}' 사진` : '이 사진';
+      if (!confirm(`${label}을(를) 삭제하시겠습니까?\n스토리지의 원본 파일도 함께 삭제됩니다.`)) return;
+      if (it && it.storage_path) {
+        try {
+          const { error: sErr } = await sb.storage.from('gallery').remove([it.storage_path]);
+          if (sErr) console.warn('Storage remove warning:', sErr);
+        } catch (err) { console.warn('Storage remove error:', err); }
+      }
+      const { error } = await sb.from('gallery_items').delete().eq('id', id);
+      if (error) { console.error('Gallery delete failed:', error); adminToast('사진 삭제에 실패했습니다.', true); return; }
+      adminToast('사진을 삭제했습니다.');
+      loadAdminGallery();
+    }
+
+    function compressImage(file, maxDim = 1920, quality = 0.85) {
+      return new Promise(resolve => {
+        if (!file || !file.type || !file.type.startsWith('image/') || file.type === 'image/gif' || file.size < 400 * 1024) { resolve(file); return; }
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            canvas.toBlob(blob => {
+              URL.revokeObjectURL(url);
+              if (blob && blob.size < file.size) {
+                resolve(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
+              } else {
+                resolve(file);
+              }
+            }, 'image/jpeg', quality);
+          } catch (err) { URL.revokeObjectURL(url); resolve(file); }
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+        img.src = url;
+      });
+    }
+
+    async function handleGalleryUpload(e) {
+      e.preventDefault();
+      const statusEl = document.getElementById('admin-gallery-upload-status');
+      const btn = document.getElementById('admin-gallery-submit');
+      const files = Array.from(document.getElementById('gallery-file').files || []);
+      const title = document.getElementById('gallery-title').value.trim();
+      const category = document.getElementById('gallery-category').value.trim() || '매장·인테리어';
+      const description = document.getElementById('gallery-desc').value.trim();
+      const sortOrder = parseInt(document.getElementById('gallery-sort').value, 10) || 0;
+      const showStatus = (msg, isErr) => {
+        statusEl.textContent = msg;
+        statusEl.className = 'text-xs rounded-lg px-3.5 py-2.5 ' + (isErr
+          ? 'border border-red-400/40 bg-red-500/10 text-red-100'
+          : 'border border-[#C6FF00]/30 bg-[#C6FF00]/10 text-[#C6FF00]');
+        statusEl.classList.remove('hidden');
+      };
+      statusEl.classList.add('hidden');
+      if (!files.length) { showStatus('업로드할 사진 파일을 선택해 주세요.', true); return; }
+      if (!title) { showStatus('제목을 입력해 주세요.', true); return; }
+      if (!sb) { showStatus('스토리지에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.', true); return; }
+
+      btn.disabled = true;
+      const origLabel = btn.textContent;
+      let okCount = 0, failCount = 0;
+      try {
+        for (let i = 0; i < files.length; i++) {
+          btn.textContent = `업로드 중... (${i + 1}/${files.length})`;
+          showStatus(`사진 ${i + 1}/${files.length} 업로드 중입니다...`, false);
+          try {
+            const file = files[i];
+            if (!file.type || !file.type.startsWith('image/')) throw new Error('이미지 파일이 아닙니다: ' + file.name);
+            const prepared = await compressImage(file);
+            const extMatch = prepared.name.match(/\.[A-Za-z0-9]+$/);
+            const ext = (extMatch ? extMatch[0] : '.jpg').toLowerCase();
+            const base = prepared.name.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40) || 'image';
+            const path = `${Date.now()}_${i}_${base}${ext}`;
+            const { error: upErr } = await sb.storage.from('gallery').upload(path, prepared, {
+              cacheControl: '3600',
+              upsert: false,
+              contentType: prepared.type || 'image/jpeg'
+            });
+            if (upErr) throw upErr;
+            const { data: pub } = sb.storage.from('gallery').getPublicUrl(path);
+            const imageUrl = pub && pub.publicUrl;
+            if (!imageUrl) throw new Error('공개 URL을 생성하지 못했습니다.');
+            const itemTitle = files.length > 1 ? `${title} ${i + 1}` : title;
+            const { error: dbErr } = await sb.from('gallery_items').insert({
+              title: itemTitle,
+              category,
+              description,
+              image_url: imageUrl,
+              storage_path: path,
+              sort_order: sortOrder + i
+            });
+            if (dbErr) {
+              try { await sb.storage.from('gallery').remove([path]); } catch (_) {}
+              throw dbErr;
+            }
+            okCount++;
+          } catch (err) {
+            console.error('Gallery upload item failed:', err);
+            failCount++;
+          }
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origLabel;
+      }
+      if (okCount > 0) {
+        document.getElementById('admin-gallery-form').reset();
+        document.getElementById('gallery-category').value = '매장·인테리어';
+        document.getElementById('gallery-sort').value = '0';
+        showStatus(failCount ? `${okCount}장을 등록했습니다. ${failCount}장은 실패했습니다.` : `${okCount}장의 사진을 갤러리에 등록했습니다.`, failCount > 0);
+        adminToast(`${okCount}장 등록 완료`);
+        loadAdminGallery();
+      } else {
+        showStatus('사진 업로드에 실패했습니다. 파일 형식과 네트워크 상태를 확인해 주세요.', true);
+      }
+    }
+
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closeGallery();
+      if (event.key !== 'Escape') return;
+      if (lightboxOpen) { closeLightbox(); return; }
+      const loginModal = document.getElementById('admin-login-modal');
+      if (loginModal && !loginModal.classList.contains('hidden')) { closeAdminLogin(); return; }
+      closeGallery();
     });
+
+    if (sb) {
+      sb.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') {
+          const app = document.getElementById('admin-app');
+          if (app && !app.classList.contains('hidden')) { app.classList.add('hidden'); document.body.style.overflow = ''; }
+        }
+      });
+    }
 
     // Initialize default views
     filterMenu('all');
