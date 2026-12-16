@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ko" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOOSTER ON — NUTRITION CAFE | (주)원일 F&B</title>
+  <meta name="description" content="당신의 에너지를 켜다. 커피를 넘어 일상의 에너지를 충전하는 차세대 뉴트리션 카페 BOOSTER ON — (주)원일 F&B 직영 R&D·제조·가맹 브랜드" />
+  <meta property="og:title" content="BOOSTER ON — NUTRITION CAFE | (주)원일 F&B" />
+  <meta property="og:description" content="EVERYDAY, DAY ONE · YOUR ENERGY ON. 차세대 뉴트리션 & 에너지 카페 BOOSTER ON 공식 브랜드·B2B 파트너십 사이트" />
+  <meta property="og:type" content="website" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            lime: {
+              neon: '#C6FF00',
+              bright: '#D4FF00',
+              dim: '#9ECC00'
+            },
+            charcoal: {
+              950: '#121517',
+              900: '#1A1E20',
+              850: '#22272A',
+              800: '#2C3236',
+              700: '#3B4247'
+            },
+            concrete: {
+              100: '#F4F5F7',
+              200: '#E6E8EC',
+              300: '#D1D5DB'
+            }
+          },
+          fontFamily: {
+            display: ['Montserrat', 'Noto Sans KR', 'sans-serif'],
+            sans: ['Noto Sans KR', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #1A1E20;
+      color: #F4F5F7;
+    }
+    .font-display {
+      font-family: 'Montserrat', 'Noto Sans KR', sans-serif;
+    }
+    .neon-glow {
+      box-shadow: 0 0 24px rgba(198, 255, 0, 0.28);
+    }
+    .neon-text-glow {
+      text-shadow: 0 0 20px rgba(198, 255, 0, 0.35);
+    }
+    .grid-bg {
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#C6FF00] selection:text-[#121517]">
+
+  <!-- TOP NAVIGATION (NO-LOGIN UX) -->
+  <header class="sticky top-0 z-50 bg-[#1A1E20]/95 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      
+      <!-- Brand Lockup: BOOSTER ON (Signage Style) + (주)원일 F&B Vector Emblem -->
+      <div class="flex items-center gap-3.5 sm:gap-5">
+        <a href="#top" class="flex items-center gap-2.5 group" aria-label="BOOSTER ON 홈으로 이동">
+          <!-- Double Lightning Outline Symbol -->
+          <svg class="w-8 h-9 sm:w-9 sm:h-10 text-[#C6FF00] transition-transform duration-300 group-hover:scale-105" viewBox="0 0 64 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M35 4L10 42H27L22 72L52 32H34L35 4Z" stroke="currentColor" stroke-width="4.2" stroke-linejoin="round"/>
+            <path d="M46 24L31 46H42L38 66L57 41H45L46 24Z" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
+          </svg>
+          <div class="flex flex-col leading-none">
+            <span class="font-display font-black text-xl sm:text-2xl tracking-tight text-[#C6FF00]">BOOSTER ON</span>
+            <span class="font-display font-bold text-[9px] sm:text-[10px] tracking-[0.24em] text-[#C6FF00]/90 text-right mt-0.5">NUTRITION CAFE</span>
+          </div>
+        </a>
+
+        <!-- Vertical Divider -->
+        <div class="h-8 w-[1px] bg-white/15"></div>
+
+        <!-- Parent Corporate Emblem: (주)원일 F&B (1/1 + 元日 Seal in Neon Lime) -->
+        <a href="#partnership" class="flex items-center gap-2 group" title="(주)원일 F&B 통합 본사">
+          <svg class="w-8 h-7 sm:w-9 sm:h-8 text-[#C6FF00] transition-transform duration-300 group-hover:scale-105" viewBox="890 385 1005 720" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- 1/1 Monogram -->
+            <path d="M911 527 L912 607 L1035 611 L1035 1086 L1179 1086 L1499 650 L1502 1085 L1660 1085 L1660 405 L1514 405 L1191 851 L1186 405 L1055 405 C1050 440 1030 480 1008 495 C988 508 950 520 911 527 Z" fill="currentColor"/>
+            <!-- 元日 Seal Badge -->
+            <rect x="1743" y="405" width="128" height="204" rx="18" fill="currentColor"/>
+            <g fill="#1A1E20">
+              <path d="M1772.40 420.10V431.60H1843.80V420.10ZM1763.30 447.30V458.90H1786.00C1784.80 475.50 1782.00 489.20 1761.10 497.00C1763.80 499.20 1767.10 503.70 1768.40 506.70C1792.60 496.90 1797.20 479.80 1798.90 458.90H1814.10V489.70C1814.10 501.40 1817.00 505.20 1828.30 505.20C1830.60 505.20 1838.10 505.20 1840.50 505.20C1850.70 505.20 1853.70 500.00 1854.90 482.00C1851.60 481.20 1846.40 479.10 1843.80 477.00C1843.30 491.50 1842.80 494.00 1839.40 494.00C1837.50 494.00 1831.70 494.00 1830.30 494.00C1827.00 494.00 1826.50 493.40 1826.50 489.60V458.90H1853.00V447.30Z"/>
+              <path d="M1785.70 552.50H1830.30V575.10H1785.70ZM1785.70 540.70V519.20H1830.30V540.70ZM1773.40 507.10V593.80H1785.70V587.20H1830.30V593.60H1843.20V507.10Z"/>
+            </g>
+          </svg>
+          <span class="hidden md:inline-block text-[11px] font-bold tracking-wider text-gray-300 group-hover:text-[#C6FF00] transition-colors">(주)원일 F&B</span>
+        </a>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="hidden lg:flex items-center gap-8 text-sm font-semibold tracking-wider text-gray-300">
+        <a href="#brand" class="hover:text-[#C6FF00] transition-colors">BRAND</a>
+        <a href="#menu" class="hover:text-[#C6FF00] transition-colors">MENU</a>
+        <a href="#partnership" class="hover:text-[#C6FF00] transition-colors">PARTNERSHIP</a>
+        <a href="#store" class="hover:text-[#C6FF00] transition-colors">STORE &amp; R&amp;D</a>
+      </nav>
+
+      <!-- Direct CTA (No Login Required) -->
+      <div class="flex items-center gap-3">
+        <a href="#contact" class="px-4 sm:px-5 py-2.5 rounded-lg bg-[#C6FF00] text-[#121517] font-bold text-xs sm:text-sm tracking-tight hover:bg-[#D4FF00] transition-all neon-glow">
+          가맹·제휴 문의
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- SEC 01: HERO SECTION -->
+  <section id="top" class="relative overflow-hidden bg-[#16191B] grid-bg border-b border-white/10">
+    <!-- Top Neon Accent Bar -->
+    <div class="h-1.5 w-full bg-[#C6FF00]"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-32 relative z-10">
+      <div class="max-w-3xl">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-[#C6FF00]/40 text-[#C6FF00] text-xs font-bold tracking-widest uppercase mb-6">
+          <span class="w-2 h-2 rounded-full bg-[#C6FF00] animate-pulse"></span>
+          COFFEE · PROTEIN · ENERGY
+        </div>
+
+        <h1 class="font-display font-black text-4xl sm:text-6xl lg:text-7xl tracking-tight text-white leading-[1.08]">
+          YOUR ENERGY <span class="text-[#C6FF00] neon-text-glow">ON</span>
+        </h1>
+        <p class="mt-3 text-2xl sm:text-3xl font-extrabold text-gray-100 tracking-tight">
+          당신의 에너지를 켜다
+        </p>
+
+        <p class="mt-6 text-base sm:text-lg text-gray-300 leading-relaxed max-w-2xl">
+          텁텁한 보충제를 넘어 카페 퀄리티의 청량한 기능성 음료로 일상을 리부트합니다. 
+          <strong class="text-white font-semibold">(주)원일 F&B</strong>의 식품 R&D 기술력으로 완성한 차세대 데일리 뉴트리션 카페, <strong class="text-[#C6FF00]">BOOSTER ON</strong>을 만나보세요.
+        </p>
+
+        <div class="mt-9 flex flex-wrap items-center gap-4">
+          <a href="#menu" class="px-7 py-4 rounded-xl bg-[#C6FF00] text-[#121517] font-extrabold text-sm sm:text-base hover:bg-[#D4FF00] transition-all neon-glow">
+            시그니처 메뉴 보기
+          </a>
+          <a href="#partnership" class="px-7 py-4 rounded-xl bg-white/5 border border-white/20 text-white font-bold text-sm sm:text-base hover:border-[#C6FF00] hover:text-[#C6FF00] transition-all">
+            가맹 · B2B 원료 제휴 안내
+          </a>
+        </div>
+
+        <!-- Quick Key Metrics -->
+        <div class="mt-14 pt-8 border-t border-white/10 grid grid-cols-3 gap-6 max-w-xl">
+          <div>
+            <p class="font-display font-black text-2xl sm:text-3xl text-[#C6FF00]">30 SEC</p>
+            <p class="text-xs sm:text-sm text-gray-400 mt-1">프리믹스 초간편 제조</p>
+          </div>
+          <div>
+            <p class="font-display font-black text-2xl sm:text-3xl text-white">ALL-IN-ONE</p>
+            <p class="text-xs sm:text-sm text-gray-400 mt-1">(주)원일 F&B 직접 생산·공급</p>
+          </div>
+          <div>
+            <p class="font-display font-black text-2xl sm:text-3xl text-[#C6FF00]">NO-LOGIN</p>
+            <p class="text-xs sm:text-sm text-gray-400 mt-1">즉시 검토 및 원클릭 상담</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Decorative Right Graphic -->
+    <div class="hidden lg:flex absolute right-8 top-1/2 -translate-y-1/2 opacity-15 pointer-events-none">
+      <svg class="w-[420px] h-[480px] text-[#C6FF00]" viewBox="0 0 64 76" fill="none">
+        <path d="M35 4L10 42H27L22 72L52 32H34L35 4Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M46 24L31 46H42L38 66L57 41H45L46 24Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- SEC 02: BRAND STORY & MARKET INSIGHT (CONCRETE LIGHT GRAY) -->
+  <section id="brand" class="bg-[#F4F5F7] text-[#1A1E20] py-20 sm:py-24 border-b border-gray-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+        <div>
+          <span class="font-display font-extrabold text-xs tracking-[0.25em] text-[#1A1E20] bg-[#C6FF00] px-3 py-1 rounded">WHY BOOSTER ON</span>
+          <h2 class="mt-4 text-3xl sm:text-4xl font-black tracking-tight text-[#121517]">
+            카페 시장의 다음 패러다임,<br class="hidden sm:inline" /> 마시는 데일리 뉴트리션
+          </h2>
+        </div>
+        <p class="text-sm sm:text-base text-gray-600 max-w-md leading-relaxed">
+          포화 상태인 저가 커피 시장을 넘어, 헬시플레저·러닝 크루·액티브 시니어까지 매일 찾는 고부가가치 기능성 음료 카테고리를 선점합니다.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Card 1 -->
+        <div class="bg-[#1E2224] text-white rounded-2xl p-8 border-t-4 border-[#C6FF00] shadow-lg">
+          <span class="font-display text-xs font-bold tracking-widest text-[#C6FF00]">01 · GLOBAL TREND</span>
+          <h3 class="mt-3 text-xl font-extrabold">에너지 드링크 카페의 급성장</h3>
+          <p class="mt-3 text-sm text-gray-300 leading-relaxed">
+            미국 7 Brew 등 커스텀 에너지 드링크·기능성 카페 모델이 폭발적으로 성장하며, 커피 외 활력 음료 수요가 Z세대부터 직장인까지 빠르게 확산되고 있습니다.
+          </p>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="bg-[#1E2224] text-white rounded-2xl p-8 border-t-4 border-[#C6FF00] shadow-lg">
+          <span class="font-display text-xs font-bold tracking-widest text-[#C6FF00]">02 · FITNESS &amp; RUNNING</span>
+          <h3 class="mt-3 text-xl font-extrabold">러닝 인구 1,000만 · 단백질 8,000억</h3>
+          <p class="mt-3 text-sm text-gray-300 leading-relaxed">
+            운동 전 타우린·비타민 부스터와 운동 후 고단백 쉐이크를 전문 바리스타 레시피로 구현해, 피트니스·필라테스 상권의 고정 단골을 확보합니다.
+          </p>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="bg-[#1E2224] text-white rounded-2xl p-8 border-t-4 border-[#C6FF00] shadow-lg">
+          <span class="font-display text-xs font-bold tracking-widest text-[#C6FF00]">03 · SENIOR NUTRITION</span>
+          <h3 class="mt-3 text-xl font-extrabold">시니어 맞춤 마시는 한 끼 솔루션</h3>
+          <p class="mt-3 text-sm text-gray-300 leading-relaxed">
+            65세 이상 시니어의 단백질 섭취 부족 문제를 해결하기 위해, 속이 편안하고 목넘김이 부드러운 곡물·말차·흑임자 뉴트리션 쉐이크 라인업을 갖췄습니다.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEC 03: SIGNATURE MENU SHOWCASE -->
+  <section id="menu" class="bg-[#1A1E20] py-20 sm:py-24 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div>
+          <span class="font-display font-bold text-xs tracking-[0.25em] text-[#C6FF00]">SIGNATURE LINEUP</span>
+          <h2 class="mt-2 text-3xl sm:text-4xl font-black text-white tracking-tight">BOOSTER ON 메뉴보드</h2>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="flex flex-wrap gap-2" id="menu-tabs">
+          <button onclick="filterMenu('all')" data-cat="all" class="menu-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#C6FF00] text-[#121517] transition-all">
+            전체 메뉴
+          </button>
+          <button onclick="filterMenu('booster')" data-cat="booster" class="menu-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
+            ENERGY BOOSTER
+          </button>
+          <button onclick="filterMenu('protein')" data-cat="protein" class="menu-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
+            PROTEIN SHAKE
+          </button>
+          <button onclick="filterMenu('coffee')" data-cat="coffee" class="menu-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
+            DAILY COFFEE
+          </button>
+        </div>
+      </div>
+
+      <!-- Menu Grid -->
+      <div id="menu-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- SEC 04: B2B & FRANCHISE COMPETITIVENESS ((주)원일 F&B) -->
+  <section id="partnership" class="bg-[#141719] py-20 sm:py-24 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-3xl mb-12">
+        <div class="inline-flex items-center gap-2.5 text-[#C6FF00] font-bold text-xs tracking-widest uppercase mb-3">
+          <span>INTEGRATED HQ SYSTEM</span>
+          <span class="text-white/30">|</span>
+          <span>(주)원일 F&B</span>
+        </div>
+        <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">
+          R&D · 제조 · 물류 · 가맹까지<br />
+          <span class="text-[#C6FF00]">(주)원일 F&B</span>가 직접 총괄하는 통합 구조
+        </h2>
+        <p class="mt-4 text-gray-300 text-sm sm:text-base leading-relaxed">
+          외부 OEM에 의존하지 않고 본사 <strong class="text-white">(주)원일 F&B</strong>가 직접 배합 설계·생산한 전용 벌크 프리믹스를 전국 파트너에게 원스톱으로 공급하여 압도적인 원가 경쟁력과 균일한 맛을 보장합니다.
+        </p>
+      </div>
+
+      <!-- 3 Core Pillars -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-14">
+        <div class="bg-[#1E2224] rounded-2xl p-7 border border-white/10">
+          <div class="w-11 h-11 rounded-xl bg-[#C6FF00]/15 text-[#C6FF00] flex items-center justify-center font-display font-black text-lg mb-5">01</div>
+          <h3 class="text-lg font-extrabold text-white">전용 벌크 프리믹스 직접 공급</h3>
+          <p class="mt-2.5 text-sm text-gray-300 leading-relaxed">
+            소포장 스틱 대비 포장 원가를 획기적으로 낮춘 B2B 벌크 프리믹스 공급으로 가맹점 및 제휴 매장의 매출총이익률(GP)을 극대화합니다.
+          </p>
+        </div>
+
+        <div class="bg-[#1E2224] rounded-2xl p-7 border border-white/10">
+          <div class="w-11 h-11 rounded-xl bg-[#C6FF00]/15 text-[#C6FF00] flex items-center justify-center font-display font-black text-lg mb-5">02</div>
+          <h3 class="text-lg font-extrabold text-white">30초 완성 초간편 오퍼레이션</h3>
+          <p class="mt-2.5 text-sm text-gray-300 leading-relaxed">
+            찬물·우유에도 뭉침 없이 녹는 R&D 용해 기술로 전문 바리스타 없이 아르바이트 인력만으로도 30초 내 균일한 메뉴 제조가 가능합니다.
+          </p>
+        </div>
+
+        <div class="bg-[#1E2224] rounded-2xl p-7 border border-white/10">
+          <div class="w-11 h-11 rounded-xl bg-[#C6FF00]/15 text-[#C6FF00] flex items-center justify-center font-display font-black text-lg mb-5">03</div>
+          <h3 class="text-lg font-extrabold text-white">본사 직영 물류 · 맞춤 레시피 지원</h3>
+          <p class="mt-2.5 text-sm text-gray-300 leading-relaxed">
+            하남 미사 R&D 랩에서 계절별 신메뉴 개발부터 매장별 상권 특성에 맞춘 전용 시그니처 배합까지 본사가 직접 지원합니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- Partnership Model Selector -->
+      <div class="bg-[#1E2224] rounded-2xl p-6 sm:p-10 border border-[#C6FF00]/30">
+        <div class="flex flex-wrap gap-3 mb-8" id="model-tabs">
+          <button onclick="selectModel('flagship')" data-model="flagship" class="model-tab px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#C6FF00] text-[#121517] transition-all">
+            모델 A · 단독 플래그십 매장
+          </button>
+          <button onclick="selectModel('shopinshop')" data-model="shopinshop" class="model-tab px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
+            모델 B · 피트니스 · 필라테스 숍인숍
+          </button>
+          <button onclick="selectModel('b2b')" data-model="b2b" class="model-tab px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all">
+            모델 C · 기존 카페 B2B 원료 공급
+          </button>
+        </div>
+
+        <div id="model-detail" class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEC 05: STORE & R&D LOCATIONS -->
+  <section id="store" class="bg-[#F4F5F7] text-[#1A1E20] py-20 sm:py-24 border-b border-gray-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-12">
+        <span class="font-display font-extrabold text-xs tracking-[0.25em] text-[#1A1E20] bg-[#C6FF00] px-3 py-1 rounded">LOCATIONS</span>
+        <h2 class="mt-4 text-3xl sm:text-4xl font-black text-[#121517] tracking-tight">플래그십 컨셉 &amp; 본사 R&D 거점</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- Flagship Concept Store -->
+        <div class="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-md bg-[#1A1E20] text-[#C6FF00] font-display font-bold text-xs">FLAGSHIP MODEL</span>
+              <span class="text-xs font-bold text-gray-500">SEONGSU CONCEPT</span>
+            </div>
+            <h3 class="text-2xl font-black text-[#121517]">BOOSTER ON 성수 플래그십 모델</h3>
+            <p class="mt-3 text-sm text-gray-600 leading-relaxed">
+              콘크리트 그레이 텍스처와 네온 라임 조명 라인이 조화를 이루는 도심형 뉴트리션 카페 표준 인테리어 모델입니다. 테이크아웃 바 중심의 고효율 동선으로 소형 평수에서도 높은 회전율을 구현합니다.
+            </p>
+          </div>
+          <div class="mt-6 pt-5 border-t border-gray-100 flex flex-wrap gap-2 text-xs font-semibold text-gray-700">
+            <span class="px-2.5 py-1 bg-gray-100 rounded">#네온라임_차콜그레이</span>
+            <span class="px-2.5 py-1 bg-gray-100 rounded">#소형평수_고효율바</span>
+            <span class="px-2.5 py-1 bg-gray-100 rounded">#표준매뉴얼완비</span>
+          </div>
+        </div>
+
+        <!-- HQ R&D Lab -->
+        <div class="bg-[#1A1E20] text-white rounded-2xl p-8 border border-gray-800 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-md bg-[#C6FF00] text-[#121517] font-display font-extrabold text-xs">HQ &amp; R&D LAB</span>
+              <span class="text-xs font-bold text-gray-400">(주)원일 F&B 본사</span>
+            </div>
+            <h3 class="text-2xl font-black text-white">(주)원일 F&B 하남 미사 R&D 랩</h3>
+            <p class="mt-3 text-sm text-gray-300 leading-relaxed">
+              전용 프리믹스 배합 연구, B2B 샘플 시음 테스트, 가맹점주 실전 오퍼레이션 교육이 진행되는 본사 핵심 거점입니다. 사전 예약 시 전 라인업 시음 및 원가 시뮬레이션 상담이 가능합니다.
+            </p>
+          </div>
+          <div class="mt-6 pt-5 border-t border-white/10 text-xs sm:text-sm text-gray-300 space-y-1">
+            <p><strong class="text-[#C6FF00]">주소:</strong> 경기도 하남시 미사대로 510, 10층 1039호(덕풍동, 한강미사 아이에스 비즈)</p>
+            <p><strong class="text-[#C6FF00]">업태/종목:</strong> 전문, 과학 및 기술서비스업 / 식품 연구 개발업</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEC 06: NO-LOGIN ONE-CLICK PARTNERSHIP INQUIRY -->
+  <section id="contact" class="bg-[#1A1E20] py-20 sm:py-24 border-b border-white/10">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-10">
+        <span class="font-display font-bold text-xs tracking-[0.25em] text-[#C6FF00]">DIRECT PARTNERSHIP</span>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-black text-white tracking-tight">간편 파트너십 · 가맹 상담 신청</h2>
+        <p class="mt-3 text-sm sm:text-base text-gray-400">
+          복잡한 회원가입이나 로그인 없이 아래 항목만 남겨주시면 <strong class="text-white">(주)원일 F&B</strong> 담당자가 빠르게 연락드립니다.
+        </p>
+      </div>
+
+      <div class="bg-[#22272A] rounded-2xl p-6 sm:p-10 border border-white/10 shadow-xl">
+        <!-- NOTE: Replace action URL with your Formspree or Web3Forms endpoint for live email delivery -->
+        <form id="inquiry-form" onsubmit="handleInquirySubmit(event)" class="space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label for="name" class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-2">성함 / 업체명 *</label>
+              <input type="text" id="name" name="name" required placeholder="예: 홍길동 / OO피트니스"
+                class="w-full px-4 py-3.5 rounded-xl bg-[#16191B] border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#C6FF00] transition-colors" />
+            </div>
+            <div>
+              <label for="phone" class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-2">연락처 *</label>
+              <input type="tel" id="phone" name="phone" required placeholder="예: 010-0000-0000"
+                class="w-full px-4 py-3.5 rounded-xl bg-[#16191B] border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#C6FF00] transition-colors" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label for="region" class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-2">희망 지역</label>
+              <input type="text" id="region" name="region" placeholder="예: 서울 성수 / 경기 하남 / 전국"
+                class="w-full px-4 py-3.5 rounded-xl bg-[#16191B] border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#C6FF00] transition-colors" />
+            </div>
+            <div>
+              <label for="type" class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-2">문의 유형 *</label>
+              <select id="type" name="type" required
+                class="w-full px-4 py-3.5 rounded-xl bg-[#16191B] border border-white/15 text-white text-sm focus:outline-none focus:border-[#C6FF00] transition-colors">
+                <option value="단독 가맹 문의">단독 플래그십 가맹 문의</option>
+                <option value="숍인숍 입점 문의">피트니스·필라테스 숍인숍 입점</option>
+                <option value="B2B 벌크 프리믹스 원료 제휴">기존 카페 B2B 벌크 프리믹스 공급</option>
+                <option value="미사 R&D 랩 시음 신청">하남 미사 R&D 랩 샘플 시음 신청</option>
+                <option value="기타 제휴">기타 비즈니스 제휴</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="message" class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-2">문의 내용</label>
+            <textarea id="message" name="message" rows="4" placeholder="매장 평수, 현재 운영 업종, 궁금하신 프리믹스 품목 등을 자유롭게 적어주세요."
+              class="w-full px-4 py-3.5 rounded-xl bg-[#16191B] border border-white/15 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#C6FF00] transition-colors"></textarea>
+          </div>
+
+          <button type="submit"
+            class="w-full py-4 rounded-xl bg-[#C6FF00] text-[#121517] font-black text-base tracking-tight hover:bg-[#D4FF00] transition-all neon-glow">
+            무료 상담 및 제안서 신청하기
+          </button>
+        </form>
+
+        <!-- Success Confirmation Message -->
+        <div id="inquiry-success" class="hidden text-center py-8">
+          <div class="w-14 h-14 rounded-full bg-[#C6FF00]/20 text-[#C6FF00] flex items-center justify-center mx-auto mb-4">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+            </svg>
+          </div>
+          <h3 class="text-xl font-black text-white">상담 신청이 정상 접수되었습니다</h3>
+          <p class="mt-2 text-sm text-gray-300" id="success-summary"></p>
+          <button onclick="resetInquiryForm()" class="mt-6 px-5 py-2.5 rounded-lg border border-white/20 text-xs font-bold text-gray-300 hover:border-[#C6FF00] hover:text-[#C6FF00] transition-colors">
+            추가 문의 작성하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OFFICIAL CORPORATE FOOTER -->
+  <footer class="bg-[#121517] text-gray-400 py-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row justify-between items-start gap-10">
+        
+        <!-- Left Column: Brand Lockup & Official Address -->
+        <div class="space-y-4 max-w-xl">
+          <div class="flex items-center gap-3.5">
+            <div class="flex items-center gap-2">
+              <svg class="w-7 h-8 text-[#C6FF00]" viewBox="0 0 64 76" fill="none">
+                <path d="M35 4L10 42H27L22 72L52 32H34L35 4Z" stroke="currentColor" stroke-width="4.2" stroke-linejoin="round"/>
+                <path d="M46 24L31 46H42L38 66L57 41H45L46 24Z" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
+              </svg>
+              <div class="flex flex-col leading-none">
+                <span class="font-display font-black text-lg tracking-tight text-[#C6FF00]">BOOSTER ON</span>
+                <span class="font-display font-bold text-[8px] tracking-[0.24em] text-[#C6FF00]/90 text-right mt-0.5">NUTRITION CAFE</span>
+              </div>
+            </div>
+
+            <div class="h-6 w-[1px] bg-white/15"></div>
+
+            <div class="flex items-center gap-2">
+              <svg class="w-7 h-6 text-[#C6FF00]" viewBox="890 385 1005 720" fill="none">
+                <path d="M911 527 L912 607 L1035 611 L1035 1086 L1179 1086 L1499 650 L1502 1085 L1660 1085 L1660 405 L1514 405 L1191 851 L1186 405 L1055 405 C1050 440 1030 480 1008 495 C988 508 950 520 911 527 Z" fill="currentColor"/>
+                <rect x="1743" y="405" width="128" height="204" rx="18" fill="currentColor"/>
+                <g fill="#121517">
+                  <path d="M1772.40 420.10V431.60H1843.80V420.10ZM1763.30 447.30V458.90H1786.00C1784.80 475.50 1782.00 489.20 1761.10 497.00C1763.80 499.20 1767.10 503.70 1768.40 506.70C1792.60 496.90 1797.20 479.80 1798.90 458.90H1814.10V489.70C1814.10 501.40 1817.00 505.20 1828.30 505.20C1830.60 505.20 1838.10 505.20 1840.50 505.20C1850.70 505.20 1853.70 500.00 1854.90 482.00C1851.60 481.20 1846.40 479.10 1843.80 477.00C1843.30 491.50 1842.80 494.00 1839.40 494.00C1837.50 494.00 1831.70 494.00 1830.30 494.00C1827.00 494.00 1826.50 493.40 1826.50 489.60V458.90H1853.00V447.30Z"/>
+                  <path d="M1785.70 552.50H1830.30V575.10H1785.70ZM1785.70 540.70V519.20H1830.30V540.70ZM1773.40 507.10V593.80H1785.70V587.20H1830.30V593.60H1843.20V507.10Z"/>
+                </g>
+              </svg>
+              <span class="text-xs font-extrabold text-white tracking-wider">(주)원일 F&B</span>
+            </div>
+          </div>
+
+          <div class="text-xs leading-relaxed text-gray-400 space-y-1">
+            <p><strong class="text-gray-200">상호:</strong> (주)원일 F&B &nbsp;|&nbsp; <strong class="text-gray-200">대표자:</strong> 박태승</p>
+            <p><strong class="text-gray-200">사업장소재지:</strong> 경기도 하남시 미사대로 510, 10층 1039호(덕풍동, 한강미사 아이에스 비즈)</p>
+            <p><strong class="text-gray-200">업태 / 종목:</strong> 전문, 과학 및 기술서비스업 / 식품 연구 개발업</p>
+          </div>
+        </div>
+
+        <!-- Right Column: Quick Nav + Aligned Dual Slogan + TOP -->
+        <div class="flex flex-col items-start text-left space-y-5">
+          <div class="flex flex-wrap gap-5 text-xs font-bold tracking-wider text-gray-300">
+            <a href="#brand" class="hover:text-[#C6FF00] transition-colors">BRAND</a>
+            <a href="#menu" class="hover:text-[#C6FF00] transition-colors">MENU</a>
+            <a href="#partnership" class="hover:text-[#C6FF00] transition-colors">PARTNERSHIP</a>
+            <a href="#store" class="hover:text-[#C6FF00] transition-colors">STORE</a>
+            <a href="#contact" class="text-[#C6FF00] hover:underline">가맹·제휴 문의</a>
+          </div>
+
+          <div class="flex items-center gap-6">
+            <div class="font-display font-black text-base sm:text-lg tracking-[0.14em] text-[#C6FF00] leading-snug neon-text-glow">
+              <div>EVERYDAY, DAY ONE</div>
+              <div>YOUR ENERGY ON</div>
+            </div>
+            <a href="#top" class="px-3.5 py-2 rounded-lg bg-white/5 border border-white/15 text-xs font-display font-bold text-[#C6FF00] hover:bg-[#C6FF00] hover:text-[#121517] transition-all">
+              TOP ↑
+            </a>
+          </div>
+
+          <p class="text-[11px] text-gray-500">
+            © 2026 (주)원일 F&B · BOOSTER ON. All Rights Reserved.
+          </p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- INTERACTIVE DATA & SCRIPTS -->
+  <script>
+    const menuItems = [
+      {
+        category: 'booster',
+        tag: 'ENERGY BOOSTER',
+        name: '퓨얼부스터 시그니처 퍼플 에너지',
+        eng: 'SIGNATURE PURPLE ENERGY BOOSTER',
+        price: '6,500',
+        desc: '타우린·비타민 B군·천연 카페인을 황금비율로 배합한 시그니처 리부트 스파클링 부스터',
+        spec: '타우린 1,000mg · 비타민 B군 복합'
+      },
+      {
+        category: 'booster',
+        tag: 'ENERGY BOOSTER',
+        name: '네온 라임 시트러스 부스터',
+        eng: 'NEON LIME CITRUS BOOSTER',
+        price: '6,500',
+        desc: '상큼한 라임·유자 베이스에 활력 아미노산을 더해 운동 전 집중력을 끌어올리는 청량 음료',
+        spec: 'BCAA · 비타민 C 고함량'
+      },
+      {
+        category: 'protein',
+        tag: 'PROTEIN SHAKE',
+        name: '오리지널 밀크 프로틴 쉐이크',
+        eng: 'ORIGINAL MILK PROTEIN SHAKE',
+        price: '6,500',
+        desc: '특유의 비린맛 없이 우유 본연의 고소함과 깔끔한 목넘김을 살린 데일리 고단백 쉐이크',
+        spec: '단백질 28g · 저당 설계'
+      },
+      {
+        category: 'protein',
+        tag: 'PROTEIN SHAKE',
+        name: '제주 말차 · 흑임자 뉴트리션 쉐이크',
+        eng: 'MATCHA / BLACK SESAME PROTEIN SHAKE',
+        price: '6,800',
+        desc: '프리미엄 제주 말차와 고소한 국내산 흑임자 블렌딩으로 시니어와 여성 고객 선호도 1위 라인',
+        spec: '단백질 26g · 식이섬유 함유'
+      },
+      {
+        category: 'protein',
+        tag: 'PROTEIN SHAKE',
+        name: '딥 다크 초콜릿 프로틴 쉐이크',
+        eng: 'DEEP DARK CHOCOLATE SHAKE',
+        price: '6,800',
+        desc: '네덜란드산 코코아 파우더의 진한 풍미로 운동 후 보상 심리까지 채워주는 리커버리 쉐이크',
+        spec: '단백질 30g · L-글루타민 함유'
+      },
+      {
+        category: 'coffee',
+        tag: 'DAILY COFFEE',
+        name: '부스터 스페셜티 아메리카노 / 라떼',
+        eng: 'SPECIALTY AMERICANO & LATTE',
+        price: '4,500 ~ 5,500',
+        desc: '산미와 바디감의 밸런스가 뛰어난 스페셜티 원두 블렌드 및 콜드브루 데일리 커피 라인',
+        spec: '아메리카노 4,500 · 라떼 5,000 · 콜드브루 5,500'
+      }
+    ];
+
+    const partnershipModels = {
+      flagship: {
+        badge: 'MODEL A · FLAGSHIP',
+        title: 'BOOSTER ON 단독 플래그십 매장 창업',
+        desc: '성수점 표준 인테리어 매뉴얼과 (주)원일 F&B 전용 프리믹스 풀 라인업을 도입하는 정통 뉴트리션 카페 모델입니다.',
+        points: [
+          '10~15평형 고회전 테이크아웃 & 바(Bar) 특화 설계',
+          '본사 직영 벌크 프리믹스 공급으로 높은 매장 수익률 확보',
+          '오픈 전 하남 미사 R&D 랩 1:1 실전 레시피·운영 교육'
+        ],
+        target: '추천 상권: 오피스 밀집 지역, 역세권, 러닝 코스 인접 상권'
+      },
+      shopinshop: {
+        badge: 'MODEL B · SHOP-IN-SHOP',
+        title: '피트니스 · 필라테스 · 골프 숍인숍 입점',
+        desc: '기존 운동 시설 내 유휴 공간(2~3평)에 최소 설비만으로 BOOSTER ON 전용 뉴트리션 바를 구축하여 부가 매출을 창출합니다.',
+        points: [
+          '별도 주방 공사 최소화 · 블렌더 및 냉장 설비만으로 즉시 운영',
+          '회원권 연계 음료 패키지(운동 전 부스터 + 운동 후 쉐이크) 운영 가능',
+          '전문 바리스타 없이 기존 인포메이션 인력으로 30초 제조'
+        ],
+        target: '추천 대상: 대형 피트니스 센터, 필라테스 스튜디오, 실내 골프·크로스핏'
+      },
+      b2b: {
+        badge: 'MODEL C · B2B SUPPLY',
+        title: '기존 개인 카페 · 프랜차이즈 B2B 원료 공급',
+        desc: '상호 변경 없이 현재 운영 중인 카페 메뉴판에 고마진 프로틴 쉐이크·에너지 부스터 신메뉴를 즉시 추가할 수 있습니다.',
+        points: [
+          '(주)원일 F&B 제조 대용량 벌크 프리믹스 직접 납품',
+          '계절 비수기 매출 보완 및 객단가(6,500~6,800원) 상승 효과',
+          '매장 전용 홍보물(메뉴보드 디자인 시안) 및 레시피 가이드 제공'
+        ],
+        target: '추천 대상: 객단가 상승이 필요한 개인 카페, 베이커리 카페, 스터디카페'
+      }
+    };
+
+    function filterMenu(category) {
+      document.querySelectorAll('.menu-tab').forEach(btn => {
+        if (btn.dataset.cat === category) {
+          btn.className = 'menu-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#C6FF00] text-[#121517] transition-all';
+        } else {
+          btn.className = 'menu-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all';
+        }
+      });
+
+      const filtered = category === 'all' ? menuItems : menuItems.filter(item => item.category === category);
+      const grid = document.getElementById('menu-grid');
+      grid.innerHTML = filtered.map(item => `
+        <div class="bg-[#22272A] rounded-2xl p-7 border border-white/10 hover:border-[#C6FF00]/60 transition-all flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <span class="px-2.5 py-1 rounded bg-[#C6FF00]/15 text-[#C6FF00] font-display font-bold text-[11px] tracking-wider">${item.tag}</span>
+              <span class="font-display font-black text-lg text-[#C6FF00]">₩${item.price}</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-white group-hover:text-[#C6FF00] transition-colors">${item.name}</h3>
+            <p class="font-display text-[11px] font-semibold text-gray-400 tracking-wider mt-1">${item.eng}</p>
+            <p class="mt-4 text-sm text-gray-300 leading-relaxed">${item.desc}</p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-white/10 text-xs font-semibold text-gray-400">
+            <span class="text-[#C6FF00]">●</span> ${item.spec}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function selectModel(key) {
+      document.querySelectorAll('.model-tab').forEach(btn => {
+        if (btn.dataset.model === key) {
+          btn.className = 'model-tab px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#C6FF00] text-[#121517] transition-all';
+        } else {
+          btn.className = 'model-tab px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/5 text-gray-300 hover:text-white border border-white/10 transition-all';
+        }
+      });
+
+      const m = partnershipModels[key];
+      document.getElementById('model-detail').innerHTML = `
+        <div class="lg:col-span-2 space-y-4">
+          <span class="inline-block px-3 py-1 rounded bg-[#C6FF00]/15 text-[#C6FF00] font-display font-bold text-xs tracking-wider">${m.badge}</span>
+          <h3 class="text-2xl sm:text-3xl font-black text-white">${m.title}</h3>
+          <p class="text-sm sm:text-base text-gray-300 leading-relaxed">${m.desc}</p>
+          <ul class="space-y-2.5 pt-2">
+            ${m.points.map(p => `<li class="flex items-start gap-2.5 text-sm text-gray-200"><span class="text-[#C6FF00] font-bold">✓</span><span>${p}</span></li>`).join('')}
+          </ul>
+        </div>
+        <div class="bg-[#16191B] rounded-xl p-6 border border-white/10 space-y-4">
+          <p class="text-xs font-bold text-[#C6FF00] uppercase tracking-wider">TARGET &amp; FIT</p>
+          <p class="text-sm text-gray-200 leading-relaxed font-medium">${m.target}</p>
+          <a href="#contact" class="block w-full text-center py-3 rounded-lg bg-[#C6FF00] text-[#121517] font-extrabold text-sm hover:bg-[#D4FF00] transition-colors">
+            이 모델로 상담 신청 →
+          </a>
+        </div>
+      `;
+    }
+
+    function handleInquirySubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const type = document.getElementById('type').value;
+
+      document.getElementById('inquiry-form').classList.add('hidden');
+      document.getElementById('inquiry-success').classList.remove('hidden');
+      document.getElementById('success-summary').textContent =
+        `${name}님(${phone})의 [${type}] 문의가 접수되었습니다. (주)원일 F&B 담당자가 확인 후 신속히 연락드리겠습니다.`;
+    }
+
+    function resetInquiryForm() {
+      document.getElementById('inquiry-form').reset();
+      document.getElementById('inquiry-success').classList.add('hidden');
+      document.getElementById('inquiry-form').classList.remove('hidden');
+    }
+
+    // Initialize default views
+    filterMenu('all');
+    selectModel('flagship');
+  </script>
+</body>
+</html>
