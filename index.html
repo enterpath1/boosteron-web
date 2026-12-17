@@ -241,9 +241,79 @@
         max-height: min(86vh, calc(100dvh - 168px));
       }
     }
+    /* ── 모바일 스플래시 인트로 (1280px 미만만) ──
+       열거나 새로고침할 때 아웃트로 영상을 소리와 함께 1회 재생하고 본문으로 넘어간다. */
+    #splash-intro { display: none; opacity: 1; }
+    @media (max-width: 1279.98px) {
+      #splash-intro:not(.splash-done) { display: flex; }
+      /* 스플래시가 떠 있는 동안 뒷배경 스크롤 잠금 (JS 준비 전에도 바로 적용) */
+      html:has(#splash-intro:not(.splash-done)),
+      html:has(#splash-intro:not(.splash-done)) body { overflow: hidden; }
+    }
+    #splash-intro.splash-done { display: none !important; }
+    #splash-intro.is-leaving {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 600ms ease;
+    }
+    #splash-video {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      background: transparent;
+      /* 영상의 검은 배경을 지워 스플래시 배경과 이어지게 (히어로 아웃트로와 같은 방식) */
+      mix-blend-mode: screen;
+    }
+    .splash-btn {
+      position: absolute;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      min-height: 2.5rem;
+      padding: 0 0.95rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.5);
+      color: #F4F5F7;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      line-height: 1.15;
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+    .splash-btn:active {
+      background: rgba(198, 255, 0, 0.2);
+      border-color: rgba(198, 255, 0, 0.55);
+    }
+    #splash-skip {
+      top: calc(0.85rem + env(safe-area-inset-top, 0px));
+      right: calc(0.85rem + env(safe-area-inset-right, 0px));
+    }
+    #splash-sound {
+      bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px));
+      right: calc(0.85rem + env(safe-area-inset-right, 0px));
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #splash-intro.is-leaving { transition: none; }
+      .splash-btn { transition: none; }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-[#C6FF00] selection:text-[#121517]">
+
+  <!-- 모바일 스플래시 인트로 (1280px 미만만): 열거나 새로고침할 때 아웃트로 영상을 1회 재생하고 본문으로 -->
+  <div id="splash-intro" class="fixed inset-0 z-[9999] bg-[#16191b] items-center justify-center" aria-label="BOOSTER ON 인트로">
+    <video id="splash-video" src="assets/hero-outro.mp4?v=20261217f" poster="assets/hero-outro-poster.jpg?v=20261217f"
+           muted playsinline preload="auto" disablepictureinpicture aria-label="BOOSTER ON 인트로 영상"></video>
+    <button id="splash-skip" type="button" class="splash-btn" aria-label="인트로 건너뛰기">건너뛰기</button>
+    <button id="splash-sound" type="button" class="splash-btn" aria-pressed="false" aria-label="영상 소리 켜기">🔇 소리 켜기</button>
+  </div>
+  <noscript><style>#splash-intro { display: none !important; }</style></noscript>
 
   <!-- TOP NAVIGATION (NO-LOGIN UX) -->
   <header class="sticky top-0 z-50 bg-[#1A1E20]/95 backdrop-blur-md border-b border-white/10">
@@ -2500,6 +2570,119 @@
         }
         paintSound();
       });
+    })();
+
+    // 모바일 스플래시 인트로: 열거나 새로고침할 때 아웃트로 영상을 (소리와 함께) 1회 재생하고 본문으로 넘어간다
+    (function splashIntro() {
+      const el = document.getElementById('splash-intro');
+      if (!el) return;
+      const video = document.getElementById('splash-video');
+      const skipBtn = document.getElementById('splash-skip');
+      const soundBtn = document.getElementById('splash-sound');
+      const isDesktop = window.matchMedia('(min-width: 1280px)').matches;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let done = false;
+      let timer = null;
+
+      function unlockScroll() {
+        document.documentElement.style.removeProperty('overflow');
+        document.body.style.removeProperty('overflow');
+      }
+
+      // instant=true면 페이드 없이 바로 정리 (데스크톱·모션 최소화·재생 불가)
+      function hide(instant) {
+        if (done) return;
+        done = true;
+        if (timer) { window.clearTimeout(timer); timer = null; }
+        unlockScroll();
+        el.setAttribute('aria-hidden', 'true');
+        const remove = () => {
+          el.classList.add('splash-done');
+          el.style.display = 'none';
+          if (video) { try { video.pause(); } catch (err) {} }
+        };
+        if (instant) { remove(); return; }
+        el.classList.add('is-leaving');
+        window.setTimeout(remove, 620);
+      }
+
+      if (!video || isDesktop || reduceMotion) { hide(true); return; }
+
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+
+      function paintSound() {
+        const on = !video.muted;
+        soundBtn.textContent = on ? '🔊 소리 끄기' : '🔇 소리 켜기';
+        soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        soundBtn.setAttribute('aria-label', on ? '영상 소리 끄기' : '영상 소리 켜기');
+      }
+
+      // 브라우저에 막혀 음소거로 시작된 경우, 화면을 한 번 탭하면 바로 소리를 켠다
+      function unmute() {
+        if (!video.muted) return;
+        video.muted = false;
+        video.volume = 1;
+        paintSound();
+        if (video.paused) {
+          const p = video.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      }
+
+      // 소리 있는 자동재생을 먼저 시도하고, 브라우저가 막을 때만 음소거로 재생한다
+      function start() {
+        video.muted = false;
+        video.volume = 1;
+        paintSound();
+        const p = video.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            video.muted = true;
+            paintSound();
+            const p2 = video.play();
+            if (p2 && typeof p2.catch === 'function') p2.catch(() => hide(false));
+          });
+        }
+        // 안전장치: 영상이 안 끝나도 7.5초 뒤에는 본문으로
+        timer = window.setTimeout(() => hide(false), 7500);
+      }
+
+      // 마지막 장면을 잠깐 보여 준 뒤 부드럽게 본문으로
+      let playbackStarted = false;
+      video.addEventListener('playing', () => {
+        if (playbackStarted) return;
+        playbackStarted = true;
+        // 재생이 늦게 시작됐어도 영상 끝까지 보여 준다 (안전장치 연장)
+        if (timer) { window.clearTimeout(timer); timer = null; }
+        const rest = ((video.duration || 6.3) - video.currentTime) * 1000;
+        timer = window.setTimeout(() => hide(false), rest + 2500);
+      });
+      video.addEventListener('ended', () => window.setTimeout(() => hide(false), 400));
+      video.addEventListener('error', () => hide(false));
+
+      skipBtn.addEventListener('click', (e) => { e.stopPropagation(); hide(false); });
+      soundBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (video.muted) {
+          unmute();
+        } else {
+          video.muted = true;
+          paintSound();
+        }
+      });
+
+      // 스피커·건너뛰기 버튼을 제외하고 스플래시 화면 어디든 첫 터치에 소리를 켠다
+      const firstTouch = (e) => {
+        const t = e.target;
+        if (t && t.closest && t.closest('#splash-skip, #splash-sound')) return;
+        unmute();
+      };
+      el.addEventListener('pointerdown', firstTouch, { capture: true, passive: true });
+      el.addEventListener('touchstart', firstTouch, { capture: true, passive: true });
+
+      paintSound();
+      start();
     })();
 
     // 새로고침해도 브라우저가 이전 스크롤 위치를 되돌려 놓지 않게 (로고 클릭 → 맨 위에서 새로고침)
