@@ -433,8 +433,10 @@
   </section>
 
   <!-- SEC 05: STORE & R&D LOCATIONS -->
-  <section id="store" class="bg-[#F4F5F7] text-[#1A1E20] py-14 sm:py-24 border-b border-gray-300">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  <section id="store" class="relative overflow-hidden bg-[#F4F5F7] text-[#1A1E20] py-14 sm:py-24 border-b border-gray-300">
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-cover bg-center" style="background-image: url('./assets/locations-rd-bg.jpg'); opacity: 0.42;"></div>
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#F4F5F7]/45 via-[#F4F5F7]/15 to-[#F4F5F7]/45"></div>
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="mb-12">
         <span class="font-display font-extrabold text-xs tracking-[0.25em] text-[#1A1E20] bg-[#C6FF00] px-3 py-1 rounded">LOCATIONS</span>
         <h2 class="mt-4 text-2xl sm:text-4xl font-black text-[#121517] tracking-tight">플래그십 컨셉 &amp; 본사 R&D 거점</h2>
@@ -472,9 +474,10 @@
               전용 프리믹스 배합 연구, B2B 샘플 시음 테스트, 가맹점주 실전 오퍼레이션 교육이 진행되는 본사 핵심 거점입니다. 사전 예약 시 전 라인업 시음 및 원가 시뮬레이션 상담이 가능합니다.
             </p>
           </div>
-          <div class="mt-6 pt-5 border-t border-white/10 text-xs sm:text-sm text-gray-300 space-y-1">
-            <p><strong class="text-[#C6FF00]">주소:</strong> 경기도 하남시 미사대로 510, 10층 1039호(덕풍동, 한강미사 아이에스 비즈)</p>
-            <p><strong class="text-[#C6FF00]">업태/종목:</strong> 전문, 과학 및 기술서비스업 / 식품 연구 개발업</p>
+          <div class="mt-6 pt-5 border-t border-white/10 flex flex-wrap gap-2 text-xs font-semibold text-[#C6FF00]">
+            <span class="px-3 py-1 rounded-full bg-white/10 border border-[#C6FF00]/30">#자체프리믹스배합</span>
+            <span class="px-3 py-1 rounded-full bg-white/10 border border-[#C6FF00]/30">#원가·레시피표준화</span>
+            <span class="px-3 py-1 rounded-full bg-white/10 border border-[#C6FF00]/30">#B2B사전시음·실전교육</span>
           </div>
         </div>
       </div>
