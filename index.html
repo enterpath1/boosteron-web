@@ -1238,6 +1238,41 @@
       return groups;
     }
 
+    // 영상 카드 썸네일: 영상 앞부분이 까맣게 나오는 문제를 막기 위해, 영상마다 대표 장면 이미지를 poster로 보여 준다.
+    // 강남 플래그십 쇼츠 카드 = 오프닝 5.6초(번개 로고에 빨대까지 다 꽂힌 완성 장면)만 담은 이미지.
+    // 새 쇼츠를 올릴 때는 아래 목록에 파일명 조각(정규식)과 이미지 경로만 추가하면 된다. (frame은 poster가 없을 때 쓸 예비 프레임)
+    const GALLERY_VIDEO_POSTERS = [
+      { match: /boosteron-gangnam-shorts/i, poster: 'assets/shorts-thumb.jpg', frame: 5.6 }
+    ];
+    const GALLERY_VIDEO_FALLBACK_FRAME = 1;
+
+    function galleryVideoPosterMatch(item) {
+      if (!item) return null;
+      const hay = [item.storage_path, item.image_url, item.title].filter(Boolean).join(' ');
+      return GALLERY_VIDEO_POSTERS.find(x => x.match.test(hay)) || null;
+    }
+
+    function galleryVideoPoster(item) {
+      const hit = galleryVideoPosterMatch(item);
+      return hit ? hit.poster : '';
+    }
+
+    // 카드 안 미리보기용 주소 — poster가 없으면 영상 중간 프레임(#t=..)에서 멈춘 그림을 보여 준다.
+    function galleryVideoCardSrc(item) {
+      if (!item || !item.image_url) return '';
+      const base = String(item.image_url).split('#')[0];
+      if (galleryVideoPoster(item)) return base;
+      const hit = galleryVideoPosterMatch(item);
+      const frame = hit && hit.frame ? hit.frame : GALLERY_VIDEO_FALLBACK_FRAME;
+      return base + '#t=' + frame;
+    }
+
+    function galleryVideoCardAttrs(item) {
+      const poster = galleryVideoPoster(item);
+      const preload = poster ? 'none' : 'metadata';
+      return (poster ? ` poster="${escHtml(poster)}"` : '') + ` preload="${preload}"`;
+    }
+
     const GALLERY_VIDEO_BADGE = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/75 text-[#C6FF00] text-[10px] font-display font-bold tracking-wider">▶ VIDEO</span>`;
 
     function galleryCountBadge(count) {
@@ -1366,7 +1401,7 @@
         <button type="button" onclick="openLightboxByKey('${escHtml(g.key)}', 0)" class="group text-left min-w-0 bg-[#22272A] rounded-2xl overflow-hidden border border-white/10 hover:border-[#C6FF00]/60 transition-all">
           <div class="relative aspect-[4/3] overflow-hidden bg-[#16191B]">
             ${isVid
-              ? `<video src="${escHtml(g.cover.image_url)}" muted playsinline preload="metadata" aria-label="${escHtml(g.title)}" class="w-full h-full object-cover pointer-events-none"></video>`
+              ? `<video src="${escHtml(galleryVideoCardSrc(g.cover))}"${galleryVideoCardAttrs(g.cover)} muted playsinline aria-label="${escHtml(g.title)}" class="w-full h-full object-cover pointer-events-none"></video>`
               : `<img src="${escHtml(g.cover.image_url)}" alt="${escHtml(g.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />`}
             ${galleryBadges(g)}
           </div>
@@ -1440,7 +1475,10 @@
         img.removeAttribute('src');
         img.alt = '';
         if (video) {
-          video.src = it.image_url;
+          // 라이트박스는 항상 영상 처음(0초)부터 재생한다 — 카드용 #t= 조각·poster를 쓰지 않고 원본 주소로 되돌린다. (원하는 그대로 클릭하면 처음부터)
+          video.poster = '';
+          video.src = String(it.image_url).split('#')[0];
+          try { video.currentTime = 0; } catch (err) {}
           try {
             const p = video.play();
             if (p && typeof p.catch === 'function') p.catch(() => {});
@@ -1474,7 +1512,7 @@
             return `<button type="button" onclick="lightboxGoTo(${i})" aria-label="${i + 1}번째 항목 보기"
               class="relative shrink-0 w-14 h-10 sm:w-16 sm:h-11 rounded-lg overflow-hidden border-2 ${active ? 'border-[#C6FF00]' : 'border-white/15 opacity-70 hover:opacity-100'} transition">
               ${xv
-                ? `<video src="${escHtml(x.image_url)}" muted playsinline preload="metadata" class="w-full h-full object-cover pointer-events-none"></video><span class="absolute inset-0 flex items-center justify-center text-[10px] text-white bg-black/30 pointer-events-none">▶</span>`
+                ? `<video src="${escHtml(galleryVideoCardSrc(x))}"${galleryVideoCardAttrs(x)} muted playsinline class="w-full h-full object-cover pointer-events-none"></video><span class="absolute inset-0 flex items-center justify-center text-[10px] text-white bg-black/30 pointer-events-none">▶</span>`
                 : `<img src="${escHtml(x.image_url)}" alt="" class="w-full h-full object-cover pointer-events-none" />`}
             </button>`;
           }).join('');
@@ -1764,7 +1802,7 @@
         const isVid = isVideoItem(g.cover);
         const count = g.items.length;
         const coverMedia = isVid
-          ? `<video src="${escHtml(g.cover.image_url)}" muted playsinline preload="metadata" aria-label="${escHtml(g.title)}" class="w-full h-full object-cover"></video>`
+          ? `<video src="${escHtml(galleryVideoCardSrc(g.cover))}"${galleryVideoCardAttrs(g.cover)} muted playsinline aria-label="${escHtml(g.title)}" class="w-full h-full object-cover"></video>`
           : `<img src="${escHtml(g.cover.image_url)}" alt="${escHtml(g.title)}" loading="lazy" class="w-full h-full object-cover" />`;
         const badges = galleryBadges(g);
 
@@ -1777,7 +1815,7 @@
             return `<div class="flex items-center gap-2 bg-[#16191B] rounded-lg border border-white/10 p-2 min-w-0">
               <div class="w-12 h-9 rounded overflow-hidden bg-black/40 shrink-0">
                 ${xv
-                  ? `<video src="${escHtml(x.image_url)}" muted playsinline preload="metadata" class="w-full h-full object-cover"></video>`
+                  ? `<video src="${escHtml(galleryVideoCardSrc(x))}"${galleryVideoCardAttrs(x)} muted playsinline class="w-full h-full object-cover"></video>`
                   : `<img src="${escHtml(x.image_url)}" alt="" class="w-full h-full object-cover" />`}
               </div>
               <span class="text-[11px] text-gray-300 truncate flex-1 min-w-0">${escHtml(x.storage_path || ('미디어 ' + (i + 1)))}</span>
