@@ -115,9 +115,30 @@
       height: clamp(23rem, 36vw, 34rem);
       width: auto;
       mix-blend-mode: screen;
-      filter: contrast(1.32) brightness(1.03) saturate(1.05);
+      filter: contrast(1.06) brightness(1) saturate(1.02);
       -webkit-mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 62%, transparent 98%);
       mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 62%, transparent 98%);
+      opacity: 1;
+      transition: opacity 1.8s ease-out, filter 1.8s ease-out;
+    }
+    /* 영상이 끝나면 그 자리에 이전 버전의 은은한 정지 로고(빛이 줄어든 상태)가 서서히 떠오른다 */
+    .hero-outro-still {
+      position: absolute;
+      left: calc(clamp(23rem, 36vw, 34rem) * 0.430);   /* 영상 속 심벌 중심과 일치 */
+      top: calc(clamp(23rem, 36vw, 34rem) * 0.355);
+      height: calc(clamp(23rem, 36vw, 34rem) * 0.516); /* 영상 속 심벌 크기와 일치 */
+      width: auto;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1.8s ease-out 0.25s;
+    }
+    .hero-outro-slot.is-faded .hero-outro {
+      opacity: 0;
+      filter: contrast(1.06) brightness(0.5) saturate(1);
+    }
+    .hero-outro-slot.is-faded .hero-outro-still {
+      opacity: 0.15;
     }
     .hero-outro-sound {
       position: absolute;
@@ -147,6 +168,8 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .hero-outro-sound { transition: none; }
+      .hero-outro,
+      .hero-outro-still { transition: none; }
     }
     .grid-bg {
       background-image: 
@@ -327,7 +350,9 @@
 
     <!-- Decorative Right: outro motion logo — 새로고침 시 한 번만 재생하고 완성 프레임에서 멈춤 -->
     <div class="hero-outro-slot hidden xl:block">
-      <video id="hero-outro" class="hero-outro" src="assets/hero-outro.mp4?v=20261217"
+      <!-- 영상 종료 후 서서히 나타나는 이전 버전의 은은한 정지 로고 (영상 속 심벌과 같은 위치·크기) -->
+      <img id="hero-outro-still" class="hero-outro-still" src="assets/boosteron-symbol.png" alt="" width="427" height="534" aria-hidden="true" />
+      <video id="hero-outro" class="hero-outro" src="assets/hero-outro.mp4?v=20261217e"
              poster="assets/hero-outro-poster.jpg?v=20261217b" width="800" height="928"
              muted playsinline preload="metadata" disablepictureinpicture
              aria-label="BOOSTER ON 아웃트로 영상"></video>
@@ -2385,7 +2410,14 @@
       const btn = document.getElementById('hero-outro-sound');
       if (!video || !btn) return;
       const icon = document.getElementById('hero-outro-sound-icon');
+      const slot = video.closest('.hero-outro-slot') || video.parentElement;
       const isDesktop = () => window.matchMedia('(min-width: 1280px)').matches;
+
+      // 영상이 끝나면 영상 빛이 서서히 줄고 이전 버전의 은은한 정지 로고가 떠오른다
+      function setFaded(on) {
+        if (!slot) return;
+        slot.classList.toggle('is-faded', !!on);
+      }
 
       function paintSound() {
         const on = !video.muted;
@@ -2398,12 +2430,17 @@
       function playOnce() {
         video.muted = true;
         paintSound();
+        setFaded(false);
         const p = video.play();
-        if (p && typeof p.catch === 'function') p.catch(() => {});
+        if (p && typeof p.catch === 'function') p.catch(() => setFaded(true));
       }
+
+      // 다시 재생되면 영상이 다시 밝아지고 정지 로고는 사라진다
+      video.addEventListener('play', () => setFaded(false));
 
       // 자동재생이 막히거나 모션 최소화 설정이면 완성(마지막) 프레임으로 둔다
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setFaded(true);
         video.addEventListener('loadedmetadata', () => {
           if (video.duration) video.currentTime = Math.max(0, video.duration - 0.05);
         });
@@ -2413,6 +2450,8 @@
 
       video.addEventListener('ended', () => {
         try { video.pause(); } catch (err) {}
+        // 완성 프레임을 잠깐 보여 준 뒤 서서히 이전 버전 로고로 넘긴다
+        window.setTimeout(() => { if (video.ended) setFaded(true); }, 700);
       });
 
       // 창을 넓혀 데스크톱 레이아웃이 되면 그때 한 번만 시작 (loop 없음)
@@ -2425,6 +2464,7 @@
         if (video.muted) {
           video.muted = false;
           if (video.ended || video.currentTime >= video.duration - 0.2) video.currentTime = 0;
+          setFaded(false);
           const p = video.play();
           if (p && typeof p.catch === 'function') p.catch(() => {});
         } else {
