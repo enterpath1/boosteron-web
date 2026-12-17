@@ -2474,6 +2474,11 @@
       });
     })();
 
+    // 새로고침해도 브라우저가 이전 스크롤 위치를 되돌려 놓지 않게 (로고 클릭 → 맨 위에서 새로고침)
+    if ('scrollRestoration' in history) {
+      try { history.scrollRestoration = 'manual'; } catch (err) {}
+    }
+
     // 좌측 상단 BOOSTER ON 로고: 클릭하면 해시 이동 대신 페이지를 맨 위에서 새로고침 (히어로 아웃트로 영상이 처음부터 다시 재생됨)
     function reloadHome(event) {
       if (event && typeof event.preventDefault === 'function') event.preventDefault();
