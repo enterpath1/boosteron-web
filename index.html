@@ -58,6 +58,10 @@
   </script>
   <style>
     html { overflow-x: hidden; }
+    /* 상단 대메뉴 클릭 시 섹션으로 부드럽게 이동 (모션 최소화 설정이면 즉시 이동) */
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+    }
     body {
       font-family: 'Noto Sans KR', sans-serif;
       background-color: #1A1E20;
@@ -177,19 +181,6 @@
         linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
       background-size: 48px 48px;
     }
-    /* GALLERY 안내 모달 등장 애니메이션 */
-    .gallery-modal-card {
-      opacity: 0;
-      transform: translateY(10px) scale(0.98);
-      transition: opacity 200ms ease-out, transform 200ms ease-out;
-    }
-    .gallery-modal-open .gallery-modal-card {
-      opacity: 1;
-      transform: none;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .gallery-modal-card { transition: none; opacity: 1; transform: none; }
-    }
   </style>
 </head>
 <body class="antialiased selection:bg-[#C6FF00] selection:text-[#121517]">
@@ -234,8 +225,8 @@
         <a href="#brand" class="hover:text-[#C6FF00] transition-colors">BRAND</a>
         <a href="#menu" class="hover:text-[#C6FF00] transition-colors">MENU</a>
         <a href="#partnership" class="hover:text-[#C6FF00] transition-colors">PARTNERSHIP</a>
+        <a href="#gallery" class="hover:text-[#C6FF00] transition-colors whitespace-nowrap">GALLERY &amp; MEDIA</a>
         <a href="#store" class="hover:text-[#C6FF00] transition-colors">STORE &amp; R&amp;D</a>
-        <button type="button" onclick="openGallery(event)" class="hover:text-[#C6FF00] transition-colors whitespace-nowrap" aria-haspopup="dialog" aria-controls="gallery-modal">GALLERY &amp; MEDIA</button>
       </nav>
 
       <!-- Direct CTA (No Login Required) / Mobile Hamburger -->
@@ -271,15 +262,14 @@
           <span class="font-display font-extrabold text-sm tracking-wider text-white group-hover:text-[#C6FF00] transition-colors">PARTNERSHIP</span>
           <span class="text-[11px] text-gray-400">가맹 · B2B 제휴</span>
         </a>
+        <a href="#gallery" onclick="closeMobileMenu()" class="flex items-center justify-between gap-3 py-3.5 border-b border-white/[0.07] group">
+          <span class="font-display font-extrabold text-sm tracking-wider text-white group-hover:text-[#C6FF00] transition-colors">GALLERY &amp; MEDIA</span>
+          <span class="text-[11px] text-gray-400">매장 · 메뉴 실사진 · 영상</span>
+        </a>
         <a href="#store" onclick="closeMobileMenu()" class="flex items-center justify-between gap-3 py-3.5 border-b border-white/[0.07] group">
           <span class="font-display font-extrabold text-sm tracking-wider text-white group-hover:text-[#C6FF00] transition-colors">STORE &amp; R&amp;D</span>
           <span class="text-[11px] text-gray-400">성수 모델 · 하남 랩</span>
         </a>
-        <button type="button" onclick="closeMobileMenu(); openGallery(event)" aria-haspopup="dialog" aria-controls="gallery-modal"
-          class="w-full flex items-center justify-between gap-3 py-3.5 border-b border-white/[0.07] group text-left">
-          <span class="font-display font-extrabold text-sm tracking-wider text-white group-hover:text-[#C6FF00] transition-colors">GALLERY &amp; MEDIA</span>
-          <span class="text-[11px] text-gray-400">매장 · 메뉴 실사진 · 영상</span>
-        </button>
       </nav>
       <div class="px-4 sm:px-6 pt-3 pb-5">
         <a href="#contact" onclick="closeMobileMenu()"
@@ -509,7 +499,31 @@
     </div>
   </section>
 
-  <!-- SEC 05: STORE & R&D LOCATIONS -->
+  <!-- SEC 05: GALLERY & MEDIA (본문 인라인 섹션) -->
+  <section id="gallery" class="bg-[#1A1E20] py-14 sm:py-24 border-b border-white/10" aria-labelledby="gallery-section-title">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-3xl mb-10 sm:mb-12">
+        <div class="inline-flex items-center gap-2.5 text-[#C6FF00] font-bold text-xs tracking-widest uppercase mb-3">
+          <span>GALLERY &amp; MEDIA</span>
+          <span class="text-white/30">|</span>
+          <span>STORE · MENU · VIDEO</span>
+        </div>
+        <h2 id="gallery-section-title" class="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
+          매장과 메뉴를 <span class="text-[#C6FF00]">실사진·영상</span>으로 먼저 확인하세요
+        </h2>
+        <p class="mt-4 text-gray-300 text-sm sm:text-base leading-relaxed">
+          강남·성수 플래그십 매장의 실제 인테리어와 시그니처 메뉴, 현장 영상을 그대로 담았습니다. 카드를 누르면 크게 보기로 이어지고, 묶음 사진·영상은 좌우로 넘겨 볼 수 있습니다.
+        </p>
+      </div>
+
+      <!-- 필터 탭 · 카드 목록 (JS 렌더링) -->
+      <div id="gallery-inline-body" class="min-w-0">
+        <div class="py-16 text-center text-sm text-gray-400">갤러리를 불러오는 중입니다...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEC 06: STORE & R&D LOCATIONS -->
   <section id="store" class="relative overflow-hidden bg-[#F4F5F7] text-[#1A1E20] py-14 sm:py-24 border-b border-gray-300">
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-cover bg-center" style="background-image: url('./assets/locations-rd-bg.jpg'); opacity: 0.42;"></div>
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#F4F5F7]/45 via-[#F4F5F7]/15 to-[#F4F5F7]/45"></div>
@@ -561,7 +575,7 @@
     </div>
   </section>
 
-  <!-- SEC 06: NO-LOGIN ONE-CLICK PARTNERSHIP INQUIRY -->
+  <!-- SEC 07: NO-LOGIN ONE-CLICK PARTNERSHIP INQUIRY -->
   <section id="contact" class="bg-[#1A1E20] py-14 sm:py-24 border-b border-white/10">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="text-center mb-10">
@@ -692,8 +706,8 @@
             <a href="#brand" class="hover:text-[#C6FF00] transition-colors">BRAND</a>
             <a href="#menu" class="hover:text-[#C6FF00] transition-colors">MENU</a>
             <a href="#partnership" class="hover:text-[#C6FF00] transition-colors">PARTNERSHIP</a>
+            <a href="#gallery" class="hover:text-[#C6FF00] transition-colors">GALLERY &amp; MEDIA</a>
             <a href="#store" class="hover:text-[#C6FF00] transition-colors">STORE</a>
-            <button type="button" onclick="openGallery(event)" class="hover:text-[#C6FF00] transition-colors" aria-haspopup="dialog" aria-controls="gallery-modal">GALLERY &amp; MEDIA</button>
             <a href="#contact" class="text-[#C6FF00] hover:underline">가맹·제휴 문의</a>
           </div>
 
@@ -719,33 +733,6 @@
       </div>
     </div>
   </footer>
-
-  <!-- GALLERY · 실사진 갤러리 모달 -->
-  <div id="gallery-modal" class="hidden fixed inset-0 z-[100] items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title">
-    <!-- Backdrop -->
-    <div class="absolute inset-0 bg-[#121517]/85 backdrop-blur-sm" onclick="closeGallery()" aria-hidden="true"></div>
-
-    <!-- Dialog Card -->
-    <div class="gallery-modal-card relative w-full max-w-5xl max-h-[92dvh] sm:max-h-[88vh] flex flex-col rounded-2xl bg-[#1A1E20] border border-[#C6FF00]/30 shadow-2xl overflow-hidden">
-      <div class="h-1 w-full bg-[#C6FF00] shrink-0"></div>
-      <div class="px-5 sm:px-8 py-5 sm:py-6 flex items-start justify-between gap-4 border-b border-white/10 shrink-0">
-        <div>
-          <span class="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#C6FF00]/15 text-[#C6FF00] font-display font-bold text-[11px] tracking-[0.2em]">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#C6FF00] animate-pulse"></span>GALLERY &amp; MEDIA
-          </span>
-          <h2 id="gallery-modal-title" class="mt-3 text-2xl sm:text-3xl font-black text-white tracking-tight">
-            BOOSTER ON <span class="text-[#C6FF00]">GALLERY &amp; MEDIA</span>
-          </h2>
-        </div>
-        <button type="button" id="gallery-modal-close" onclick="closeGallery()" class="text-gray-400 hover:text-[#C6FF00] transition-colors -mt-0.5" aria-label="갤러리 닫기">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/>
-          </svg>
-        </button>
-      </div>
-      <div id="gallery-modal-body" class="p-5 sm:p-8 overflow-y-auto"></div>
-    </div>
-  </div>
 
   <!-- GALLERY LIGHTBOX (묶음 넘겨보기 지원) -->
   <div id="gallery-lightbox" class="hidden fixed inset-0 z-[115] items-center justify-center p-3 sm:p-8" role="dialog" aria-modal="true" aria-label="갤러리 크게 보기" onclick="closeLightbox()">
@@ -1364,7 +1351,6 @@
       return `<div class="absolute top-2 right-2 flex flex-col items-end gap-1 pointer-events-none">${html}</div>`;
     }
 
-    let galleryLastFocus = null;
     let galleryItemsCache = [];
     let galleryGroupsCache = [];
     let galleryCategoriesCache = ['전체'];
@@ -1374,42 +1360,8 @@
     let lightboxIndex = 0;
     let lightboxTouchX = null;
 
-    function openGallery(event) {
-      if (event && typeof event.preventDefault === 'function') event.preventDefault();
-      const modal = document.getElementById('gallery-modal');
-      if (!modal) return;
-
-      galleryLastFocus = document.activeElement;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      document.body.style.overflow = 'hidden';
-      requestAnimationFrame(() => modal.classList.add('gallery-modal-open'));
-      loadPublicGallery();
-
-      const closeBtn = document.getElementById('gallery-modal-close');
-      if (closeBtn) closeBtn.focus({ preventScroll: true });
-    }
-
-    function closeGallery() {
-      closeLightbox();
-      const modal = document.getElementById('gallery-modal');
-      if (!modal || modal.classList.contains('hidden')) return;
-
-      modal.classList.remove('gallery-modal-open');
-      if (document.getElementById('admin-app').classList.contains('hidden')) document.body.style.overflow = '';
-      setTimeout(() => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }, 200);
-
-      if (galleryLastFocus && typeof galleryLastFocus.focus === 'function') {
-        galleryLastFocus.focus({ preventScroll: true });
-      }
-      galleryLastFocus = null;
-    }
-
     async function loadPublicGallery() {
-      const body = document.getElementById('gallery-modal-body');
+      const body = document.getElementById('gallery-inline-body');
       if (!body) return;
       body.innerHTML = '<div class="py-16 text-center text-sm text-gray-400">갤러리를 불러오는 중입니다...</div>';
       if (!sb) {
@@ -1436,7 +1388,7 @@
     }
 
     function renderPublicGallery() {
-      const body = document.getElementById('gallery-modal-body');
+      const body = document.getElementById('gallery-inline-body');
       if (!body) return;
       if (!galleryGroupsCache.length) {
         body.innerHTML = `
@@ -1705,6 +1657,8 @@
       if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
       document.getElementById('admin-app').classList.add('hidden');
       document.body.style.overflow = '';
+      // 관리자가 갤러리를 고쳤을 수 있으니 본문 인라인 갤러리를 다시 읽는다
+      if (typeof loadPublicGallery === 'function') loadPublicGallery();
     }
 
     async function adminLogout() {
@@ -2386,7 +2340,6 @@
         if (lightboxOpen) { closeLightbox(); return; }
         const loginModal = document.getElementById('admin-login-modal');
         if (loginModal && !loginModal.classList.contains('hidden')) { closeAdminLogin(); return; }
-        closeGallery();
         return;
       }
       if (lightboxOpen && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
@@ -2492,6 +2445,7 @@
     // Initialize default views
     filterMenu('all');
     selectModel('flagship');
+    loadPublicGallery();
   </script>
 </body>
 </html>
