@@ -107,7 +107,7 @@
       position: absolute;
       top: 50%;
       right: 7.5rem;            /* 기존 정지 로고(right-8)보다 왼쪽으로 */
-      transform: translateY(-50%);
+      margin-top: -17rem;       /* .hero-outro 높이(34rem)의 반 → 세로 중앙 (transform은 섞임 방지를 깨서 사용 안 함) */
       pointer-events: none;
     }
     .hero-outro {
@@ -115,14 +115,14 @@
       height: 34rem;            /* 544px */
       width: auto;
       mix-blend-mode: screen;
-      filter: contrast(1.3) brightness(1.02) saturate(1.05);
-      -webkit-mask-image: radial-gradient(ellipse 74% 72% at 50% 50%, #000 60%, transparent 98%);
-      mask-image: radial-gradient(ellipse 74% 72% at 50% 50%, #000 60%, transparent 98%);
+      filter: contrast(1.32) brightness(1.03) saturate(1.05);
+      -webkit-mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 62%, transparent 98%);
+      mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 62%, transparent 98%);
     }
     .hero-outro-sound {
       position: absolute;
-      right: 0.15rem;
-      bottom: 0.9rem;
+      right: 0.1rem;
+      bottom: 3.1rem;
       width: 2rem;
       height: 2rem;
       display: inline-flex;
@@ -146,7 +146,7 @@
       outline: none;
     }
     @media (max-width: 1279px) {
-      .hero-outro-slot { right: 3.5rem; }
+      .hero-outro-slot { right: 3.5rem; margin-top: -13rem; }
       .hero-outro { height: 26rem; }
     }
     .grid-bg {
