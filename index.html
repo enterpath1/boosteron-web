@@ -181,6 +181,66 @@
         linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
       background-size: 48px 48px;
     }
+    /* ── 갤러리 라이트박스: 사진은 그대로 두고, 영상만 크게 ──
+       모바일은 여백 없는 전체 화면(100vw × 100dvh), PC는 9:16 기준 86vh 수준까지. */
+    #gallery-lightbox.lb-video { padding: 0; }
+    #gallery-lightbox.lb-video .lb-close {
+      top: calc(0.75rem + env(safe-area-inset-top, 0px));
+      right: calc(0.75rem + env(safe-area-inset-right, 0px));
+      width: 2.75rem;
+      height: 2.75rem;
+      font-size: 1rem;
+      background-color: rgba(0, 0, 0, 0.62);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    }
+    @media (max-width: 767.98px) {
+      #gallery-lightbox.lb-video { background: #000; }
+      #gallery-lightbox.lb-video #gallery-lightbox-frame {
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        max-height: 100%;
+        overflow: visible;
+      }
+      #gallery-lightbox.lb-video #gallery-lightbox-video {
+        position: absolute;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        border: 0;
+        border-radius: 0;
+        background: #000;
+        object-fit: contain;
+      }
+      /* 전체 화면 영상에서는 제목·설명을 덮지 않는다 (화면만 꽉 차게) */
+      #gallery-lightbox.lb-video #gallery-lightbox-info { display: none; }
+      #gallery-lightbox.lb-video #gallery-lightbox-prev { left: calc(0.5rem + env(safe-area-inset-left, 0px)); }
+      #gallery-lightbox.lb-video #gallery-lightbox-next { right: calc(0.5rem + env(safe-area-inset-right, 0px)); }
+      /* 묶음 영상이면 몇 번째인지는 작게 띄운다 */
+      #gallery-lightbox.lb-video.lb-multi #gallery-lightbox-badge {
+        top: calc(1rem + env(safe-area-inset-top, 0px));
+        left: calc(1rem + env(safe-area-inset-left, 0px));
+        display: block;
+      }
+    }
+    @media (min-width: 768px) {
+      #gallery-lightbox.lb-video { padding: 0.5rem 2rem; }
+      #gallery-lightbox.lb-video #gallery-lightbox-badge { display: none; }
+      #gallery-lightbox.lb-video #gallery-lightbox-video {
+        max-height: min(86vh, calc(100dvh - 112px));
+        max-width: 90vw;
+        width: auto;
+      }
+      /* 썸네일 줄까지 있는 묶음은 제목·설명이 잘리지 않게 조금 낮춘다 */
+      #gallery-lightbox.lb-video.lb-multi #gallery-lightbox-video {
+        max-height: min(86vh, calc(100dvh - 168px));
+      }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-[#C6FF00] selection:text-[#121517]">
@@ -737,13 +797,14 @@
   <!-- GALLERY LIGHTBOX (묶음 넘겨보기 지원) -->
   <div id="gallery-lightbox" class="hidden fixed inset-0 z-[115] items-center justify-center p-3 sm:p-8" role="dialog" aria-modal="true" aria-label="갤러리 크게 보기" onclick="closeLightbox()">
     <div class="absolute inset-0 bg-black/90" aria-hidden="true"></div>
-    <button type="button" onclick="closeLightbox()" class="absolute top-3 right-3 sm:top-5 sm:right-5 z-30 w-10 h-10 rounded-full bg-white/10 text-white hover:bg-[#C6FF00] hover:text-[#121517] flex items-center justify-center transition-colors" aria-label="갤러리 크게 보기 닫기">✕</button>
+    <button type="button" id="gallery-lightbox-close" onclick="closeLightbox()" class="lb-close absolute top-3 right-3 sm:top-5 sm:right-5 z-30 w-10 h-10 rounded-full bg-white/10 text-white hover:bg-[#C6FF00] hover:text-[#121517] flex items-center justify-center transition-colors" aria-label="갤러리 크게 보기 닫기">✕</button>
+    <span id="gallery-lightbox-badge" class="hidden absolute top-4 left-4 z-30 px-2.5 py-1 rounded-full bg-black/60 text-white text-[11px] font-bold tabular-nums backdrop-blur-sm pointer-events-none" aria-hidden="true"></span>
     <button type="button" id="gallery-lightbox-prev" onclick="event.stopPropagation(); lightboxStep(-1)" class="hidden absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/60 sm:bg-white/10 border border-white/20 text-white hover:bg-[#C6FF00] hover:text-[#121517] items-center justify-center text-2xl leading-none transition-colors" aria-label="이전 항목">‹</button>
     <button type="button" id="gallery-lightbox-next" onclick="event.stopPropagation(); lightboxStep(1)" class="hidden absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/60 sm:bg-white/10 border border-white/20 text-white hover:bg-[#C6FF00] hover:text-[#121517] items-center justify-center text-2xl leading-none transition-colors" aria-label="다음 항목">›</button>
-    <div class="relative max-w-4xl w-full max-h-full overflow-y-auto flex flex-col items-center" onclick="event.stopPropagation()" ontouchstart="lightboxTouchStart(event)" ontouchend="lightboxTouchEnd(event)">
+    <div id="gallery-lightbox-frame" class="relative max-w-4xl w-full max-h-full overflow-y-auto flex flex-col items-center" onclick="event.stopPropagation()" ontouchstart="lightboxTouchStart(event)" ontouchend="lightboxTouchEnd(event)">
       <img id="gallery-lightbox-img" src="" alt="" class="max-h-[60vh] sm:max-h-[68vh] w-auto max-w-full rounded-xl border border-white/10 object-contain" />
       <video id="gallery-lightbox-video" class="hidden max-h-[60vh] sm:max-h-[68vh] w-auto max-w-full rounded-xl border border-white/10 object-contain bg-black" controls playsinline autoplay preload="metadata"></video>
-      <div class="mt-3 text-center px-2 sm:px-6 w-full">
+      <div id="gallery-lightbox-info" class="mt-3 text-center px-2 sm:px-6 w-full">
         <div class="flex items-center justify-center gap-2 flex-wrap">
           <span id="gallery-lightbox-cat" class="inline-block px-2 py-0.5 rounded bg-[#C6FF00]/15 text-[#C6FF00] text-[10px] font-bold tracking-wider"></span>
           <span id="gallery-lightbox-counter" class="text-[11px] font-bold text-gray-300 tabular-nums"></span>
@@ -1524,6 +1585,17 @@
       document.getElementById('gallery-lightbox-desc').textContent = it.description || lightboxGroup.description || '';
 
       const multi = items.length > 1;
+      // 영상이면 라이트박스가 커지는 모드 (모바일 전체 화면 / PC 86vh)
+      const lbRoot = document.getElementById('gallery-lightbox');
+      if (lbRoot) {
+        lbRoot.classList.toggle('lb-video', isVid);
+        lbRoot.classList.toggle('lb-multi', multi);
+      }
+      const badge = document.getElementById('gallery-lightbox-badge');
+      if (badge) {
+        badge.textContent = multi ? `${lightboxIndex + 1} / ${items.length}` : '';
+        badge.classList.toggle('hidden', !(isVid && multi));
+      }
       document.getElementById('gallery-lightbox-counter').textContent = multi ? `${lightboxIndex + 1} / ${items.length}` : '';
       ['gallery-lightbox-prev', 'gallery-lightbox-next', 'gallery-lightbox-strip'].forEach(id => {
         const el = document.getElementById(id);
@@ -1563,6 +1635,9 @@
       lightboxGroup = null;
       lightboxIndex = 0;
       lightboxTouchX = null;
+      if (lb) { lb.classList.remove('lb-video'); lb.classList.remove('lb-multi'); }
+      const badge = document.getElementById('gallery-lightbox-badge');
+      if (badge) { badge.textContent = ''; badge.classList.add('hidden'); }
       if (!lb || lb.classList.contains('hidden')) return;
       lb.classList.add('hidden'); lb.classList.remove('flex');
       lightboxOpen = false;
