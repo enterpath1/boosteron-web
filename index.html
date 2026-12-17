@@ -1103,6 +1103,53 @@
     let currentMenuCategory = 'all';
     let currentModelKey = 'flagship';
 
+    /* ── 상호 표기((주)원일 F&B) 언어별 전환 ──
+       한국어 원문의 '(주)'는 주식회사(株) 약자다. 영어·중국어 화면에서는
+       한국어 글자를 남기지 않고 WONIL F&B Co., Ltd. / WONIL F&B 股份有限公司로
+       바꾼다. 사전에 키가 없어 번역되지 않은 정적 마크업(헤더 배지·푸터 등)까지
+       빠짐없이 처리하도록, 언어 적용이 끝난 뒤 DOM을 한 번 더 훑는 후처리를 둔다. */
+    const COMPANY_TXT = {
+      ko: '(주)\u2060원일 F&B',
+      en: 'WONIL F&B Co., Ltd.',
+      zh: 'WONIL F&B 股份有限公司'
+    };
+    const COMPANY_RE_SRC = '\\(주\\)[\\u2060\\u200B\\u200C\\u200D\\uFEFF]?\\s*원일\\s*F&B';
+
+    function localizeCompany(str, lang) {
+      const l = lang || currentLang;
+      if (l === 'ko' || !COMPANY_TXT[l] || typeof str !== 'string') return str;
+      return str.replace(new RegExp(COMPANY_RE_SRC, 'g'), COMPANY_TXT[l]);
+    }
+
+    function applyCompanyName(lang) {
+      const target = COMPANY_TXT[lang];
+      if (lang === 'ko' || !target) return;
+      const re = new RegExp(COMPANY_RE_SRC, 'g');
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const p = node.parentNode;
+          if (!p) return NodeFilter.FILTER_REJECT;
+          const tag = p.nodeName;
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return NodeFilter.FILTER_REJECT;
+          if (p.closest && p.closest('#admin-app, #admin-login-modal')) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(node => {
+        const v = node.nodeValue;
+        if (v && v.indexOf('원일') !== -1) node.nodeValue = v.replace(re, target);
+      });
+      document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => {
+        if (el.closest && el.closest('#admin-app, #admin-login-modal')) return;
+        ATTR_NAMES.forEach(a => {
+          const v = el.getAttribute(a);
+          if (v && v.indexOf('원일') !== -1) el.setAttribute(a, v.replace(re, target));
+        });
+      });
+    }
+
     /* ── 메뉴 가격 환율 환산 ──
        2026-12-18 기준 실측 환율. 원화(priceKrw)를 하나의 기준값으로 두고
        언어를 바꿀 때마다 다시 계산하므로, 환율만 고치면 세 언어가 함께 맞는다. */
@@ -1143,12 +1190,20 @@
         '매장 · 메뉴 이미지 · 영상': 'Stores · menu images · video',
         '성수 모델 · 하남 랩': 'Seongsu model · Hanam lab',
         '가맹 · 제휴 상담 신청': 'Franchise · Partnership inquiry',
-        '(주)원일 F&B · 하남 미사 R&D 랩': '(주)원일 F&B · Hanam Misa R&D Lab',
+        '(주)원일 F&B · 하남 미사 R&D 랩': 'WONIL F&B Co., Ltd. · Hanam Misa R&D Lab',
         '당신의 에너지를 켜다': 'Turn your energy on',
         '시그니처 메뉴 보기': 'See the signature menu',
         '가맹 · B2B 원료 제휴 안내': 'Franchise · B2B ingredient partnership',
         '프리믹스 초간편 제조': 'Ultra-simple premix prep',
-        '(주)원일 F&B 직접 생산·공급': '(주)원일 F&B in-house production & supply',
+        '(주)원일 F&B 직접 생산·공급': 'WONIL F&B Co., Ltd. in-house production & supply',
+        '상호:': 'Company:',
+        '대표자:': 'CEO:',
+        '사업장소재지:': 'Address:',
+        '업태 / 종목:': 'Industry:',
+        '이메일:': 'Email:',
+        '박태승': 'Taeseung Park',
+        '경기도 하남시 미사대로 510, 10층 1039호(덕풍동, 한강미사 아이에스 비즈)': '10F #1039, 510 Misa-daero, Hanam-si, Gyeonggi-do, Korea (Deokpung-dong, Hangang Misa IS Biz)',
+        '전문, 과학 및 기술서비스업 / 식품 연구 개발업': 'Professional, scientific & technical services / Food research & development',
         '즉시 검토 및 원클릭 상담': 'Instant review · one-click inquiry',
         '카페 시장의 다음 패러다임,': 'The next paradigm of the café market,',
         '마시는 데일리 뉴트리션': 'drinkable daily nutrition',
@@ -1196,8 +1251,8 @@
         '#네온라임_차콜그레이': '#NeonLime_CharcoalGrey',
         '#소형평수_고효율바': '#SmallSpace_HighEfficiencyBar',
         '#표준매뉴얼완비': '#StandardManualReady',
-        '(주)원일 F&B 본사': '(주)원일 F&B HQ',
-        '(주)원일 F&B 하남 미사 R&D 랩': '(주)원일 F&B Hanam Misa R&D Lab',
+        '(주)원일 F&B 본사': 'WONIL F&B Co., Ltd. HQ',
+        '(주)원일 F&B 하남 미사 R&D 랩': 'WONIL F&B Co., Ltd. Hanam Misa R&D Lab',
         '전용 프리믹스 배합 연구, B2B 샘플 시음 테스트, 가맹점주 실전 오퍼레이션 교육이 진행되는 본사 핵심 거점입니다. 사전 예약 시 전 라인업 시음 및 원가 시뮬레이션 상담이 가능합니다.': 'This is the HQ core base for dedicated premix formulation research, B2B sample tastings and hands-on operation training for franchisees. With a reservation you can taste the full lineup and receive a cost simulation consultation.',
         '#자체프리믹스배합': '#InHousePremixBlending',
         '#원가·레시피표준화': '#Cost_RecipeStandardization',
@@ -1244,7 +1299,7 @@
         'BOOSTER ON 아웃트로 영상': 'BOOSTER ON outro video',
         'BOOSTER ON 인트로': 'BOOSTER ON intro',
         'BOOSTER ON 인트로 영상': 'BOOSTER ON intro video',
-        '(주)원일 F&B 통합 본사': '(주)원일 F&B integrated HQ',
+        '(주)원일 F&B 통합 본사': 'WONIL F&B Co., Ltd. integrated HQ',
         '갤러리 크게 보기': 'View gallery larger',
         '갤러리 크게 보기 닫기': 'Close gallery viewer',
         '이전 항목': 'Previous item',
@@ -1274,12 +1329,20 @@
         '매장 · 메뉴 이미지 · 영상': '门店 · 菜单图片 · 视频',
         '성수 모델 · 하남 랩': '圣水模型 · 河南实验室',
         '가맹 · 제휴 상담 신청': '加盟 · 合作咨询申请',
-        '(주)원일 F&B · 하남 미사 R&D 랩': '(주)원일 F&B · 河南美沙 R&D 实验室',
+        '(주)원일 F&B · 하남 미사 R&D 랩': 'WONIL F&B 股份有限公司 · 河南美沙 R&D 实验室',
         '당신의 에너지를 켜다': '点燃你的能量',
         '시그니처 메뉴 보기': '查看招牌菜单',
         '가맹 · B2B 원료 제휴 안내': '加盟 · B2B 原料合作说明',
         '프리믹스 초간편 제조': '预混粉极简制作',
-        '(주)원일 F&B 직접 생산·공급': '(주)원일 F&B 自主生产供应',
+        '(주)원일 F&B 직접 생산·공급': 'WONIL F&B 股份有限公司 自主生产供应',
+        '상호:': '公司名称：',
+        '대표자:': '代表人：',
+        '사업장소재지:': '地址：',
+        '업태 / 종목:': '行业/品类：',
+        '이메일:': '邮箱：',
+        '박태승': '朴泰承',
+        '경기도 하남시 미사대로 510, 10층 1039호(덕풍동, 한강미사 아이에스 비즈)': '京畿道河南市美沙大路510号 10层 1039室（德豊洞，汉江美沙IS Biz）',
+        '전문, 과학 및 기술서비스업 / 식품 연구 개발업': '专业、科学与技术服务 / 食品研究开发',
         '즉시 검토 및 원클릭 상담': '即时了解 · 一键咨询',
         '카페 시장의 다음 패러다임,': '咖啡市场的下一个范式，',
         '마시는 데일리 뉴트리션': '喝下去的日常营养',
@@ -1327,8 +1390,8 @@
         '#네온라임_차콜그레이': '#霓虹青柠_炭灰',
         '#소형평수_고효율바': '#小面积_高效吧台',
         '#표준매뉴얼완비': '#标准手册齐备',
-        '(주)원일 F&B 본사': '(주)원일 F&B 总部',
-        '(주)원일 F&B 하남 미사 R&D 랩': '(주)원일 F&B 河南美沙 R&D 实验室',
+        '(주)원일 F&B 본사': 'WONIL F&B 股份有限公司 总部',
+        '(주)원일 F&B 하남 미사 R&D 랩': 'WONIL F&B 股份有限公司 河南美沙 R&D 实验室',
         '전용 프리믹스 배합 연구, B2B 샘플 시음 테스트, 가맹점주 실전 오퍼레이션 교육이 진행되는 본사 핵심 거점입니다. 사전 예약 시 전 라인업 시음 및 원가 시뮬레이션 상담이 가능합니다.': '这里是开展专用预混粉配方研究、B2B 样品试饮测试、加盟店主实战运营培训的总部核心基地。提前预约即可试饮全系列并获得成本模拟咨询。',
         '#자체프리믹스배합': '#自主预混配方',
         '#원가·레시피표준화': '#成本·配方标准化',
@@ -1375,7 +1438,7 @@
         'BOOSTER ON 아웃트로 영상': 'BOOSTER ON 片尾视频',
         'BOOSTER ON 인트로': 'BOOSTER ON 开场',
         'BOOSTER ON 인트로 영상': 'BOOSTER ON 开场视频',
-        '(주)원일 F&B 통합 본사': '(주)원일 F&B 综合总部',
+        '(주)원일 F&B 통합 본사': 'WONIL F&B 股份有限公司 综合总部',
         '갤러리 크게 보기': '放大查看图库',
         '갤러리 크게 보기 닫기': '关闭图库查看',
         '이전 항목': '上一项',
@@ -1402,13 +1465,13 @@
     /* 문장 안에 굵은 글씨·색 span 이 섞여 있어 통째로 바꾸는 문단 (id 기준) */
     const HTML_TXT = {
       en: {
-        'hero-lede': 'Beyond chalky supplements, we reboot your day with café-quality refreshing functional drinks. Meet <strong class="text-[#C6FF00]">BOOSTER ON</strong>, the next-generation daily nutrition café crafted with the food R&amp;D expertise of <strong class="text-white font-semibold">(주)원일 F&amp;B</strong>.',
-        'partnership-lede': 'Rather than depending on outside OEMs, our own HQ <strong class="text-white">(주)원일 F&amp;B</strong> designs and produces its dedicated bulk premix in-house and supplies it one-stop to partners nationwide — guaranteeing overwhelming cost competitiveness and consistent taste.',
+        'hero-lede': 'Beyond chalky supplements, we reboot your day with café-quality refreshing functional drinks. Meet <strong class="text-[#C6FF00]">BOOSTER ON</strong>, the next-generation daily nutrition café crafted with the food R&amp;D expertise of <strong class="text-white font-semibold">WONIL F&amp;B Co., Ltd.</strong>.',
+        'partnership-lede': 'Rather than depending on outside OEMs, our own HQ <strong class="text-white">WONIL F&amp;B Co., Ltd.</strong> designs and produces its dedicated bulk premix in-house and supplies it one-stop to partners nationwide — guaranteeing overwhelming cost competitiveness and consistent taste.',
         'gallery-section-title': 'See the stores and menu in <span class="text-[#C6FF00]">images &amp; video</span> before you visit'
       },
       zh: {
-        'hero-lede': '超越粗糙难咽的补充剂，以咖啡店品质的清爽功能性饮品重启每一天。认识由 <strong class="text-white font-semibold">(주)원일 F&amp;B</strong> 的食品研发实力打造的新一代日常营养咖啡厅 <strong class="text-[#C6FF00]">BOOSTER ON</strong>。',
-        'partnership-lede': '不依赖外部 OEM，由总公司 <strong class="text-white">(주)원일 F&amp;B</strong> 自行设计配方并生产专用大包装预混粉，一站式供应全国合作伙伴，确保压倒性的成本竞争力与统一口味。',
+        'hero-lede': '超越粗糙难咽的补充剂，以咖啡店品质的清爽功能性饮品重启每一天。认识由 <strong class="text-white font-semibold">WONIL F&amp;B 股份有限公司</strong> 的食品研发实力打造的新一代营养咖啡厅 <strong class="text-[#C6FF00]">BOOSTER ON</strong>。',
+        'partnership-lede': '不依赖外部 OEM，由总公司 <strong class="text-white">WONIL F&amp;B 股份有限公司</strong> 自行设计配方并生产专用大包装预混粉，一站式供应全国合作伙伴，确保压倒性的成本竞争力与统一口味。',
         'gallery-section-title': '先用<span class="text-[#C6FF00]">图片·视频</span>了解门店与菜单'
       }
     };
@@ -1416,8 +1479,8 @@
     /* 탭 제목·설명(검색·공유 미리보기) */
     const DOC_TXT = {
       ko: { title: 'BOOSTER ON — NUTRITION CAFE | (주)⁠원일 F&B', desc: '당신의 에너지를 켜다. 커피를 넘어 일상의 에너지를 충전하는 차세대 뉴트리션 카페 BOOSTER ON — (주)⁠원일 F&B 직영 R&D·제조·가맹 브랜드' },
-      en: { title: 'BOOSTER ON — NUTRITION CAFE | (주)⁠원일 F&B', desc: 'Turn your energy on. BOOSTER ON — the next-generation nutrition café that recharges everyday energy beyond coffee, run in-house by (주)⁠원일 F&B.' },
-      zh: { title: 'BOOSTER ON — NUTRITION CAFE | (주)⁠원일 F&B', desc: '点燃你的能量。超越咖啡、为日常能量充电的新一代营养咖啡厅 BOOSTER ON，由 (주)⁠원일 F&B 直营。' }
+      en: { title: 'BOOSTER ON — NUTRITION CAFE | WONIL F&B Co., Ltd.', desc: 'Turn your energy on. BOOSTER ON — the next-generation nutrition café that recharges everyday energy beyond coffee, run in-house by WONIL F&B Co., Ltd..' },
+      zh: { title: 'BOOSTER ON — NUTRITION CAFE | WONIL F&B 股份有限公司', desc: '点燃你的能量。超越咖啡、为日常能量充电的新一代营养咖啡厅 BOOSTER ON，由 WONIL F&B 股份有限公司 直营。' }
     };
 
     /* 13종 메뉴 (이름·설명·스펙) */
@@ -1459,7 +1522,7 @@
       en: {
         flagship: {
           title: 'Open a standalone BOOSTER ON flagship',
-          desc: 'A classic nutrition café model adopting the Seongsu store\'s standard interior manual and the full (주)⁠원일 F&B dedicated premix lineup.',
+          desc: 'A classic nutrition café model adopting the Seongsu store\'s standard interior manual and the full WONIL F&B Co., Ltd. dedicated premix lineup.',
           points: [
             'Designed for 33–50㎡ high-turnover takeout and bar operations',
             'High store margins through HQ-direct bulk premix supply',
@@ -1481,7 +1544,7 @@
           title: 'B2B ingredient supply for independent cafés and franchises',
           desc: 'Add high-margin protein shakes and energy boosters to your current menu right away — no rebranding needed.',
           points: [
-            'Direct delivery of (주)⁠원일 F&B bulk premix in large volumes',
+            'Direct delivery of WONIL F&B Co., Ltd. bulk premix in large volumes',
             'Offsets seasonal slowdowns and lifts the average ticket ($4.84–$5.07)',
             'Store promo materials (menu board design draft) and a recipe guide included'
           ],
@@ -1491,7 +1554,7 @@
       zh: {
         flagship: {
           title: '开设 BOOSTER ON 独立旗舰店',
-          desc: '采用圣水店标准装修手册与 (주)⁠원일 F&B 专用预混粉全套产品线的正统营养咖啡厅模式。',
+          desc: '采用圣水店标准装修手册与 WONIL F&B 股份有限公司 专用预混粉全套产品线的正统营养咖啡厅模式。',
           points: [
             '为 10~15 坪（约 33~50㎡）高翻台外带与吧台专门设计',
             '以总部直营大包装预混粉供应确保高门店收益率',
@@ -1513,7 +1576,7 @@
           title: '现有个人咖啡厅 · 连锁品牌 B2B 原料供应',
           desc: '无需更换商号，即可在现有咖啡厅菜单上立即加入高毛利蛋白奶昔与能量饮新品。',
           points: [
-            '直接供货 (주)⁠원일 F&B 生产的大容量预混粉',
+            '直接供货 WONIL F&B 股份有限公司 生产的大容量预混粉',
             '弥补季节性淡季营收，并提升客单价（¥32.4~¥33.9）',
             '提供门店专用宣传物料（菜单板设计稿）与配方指南'
           ],
@@ -1605,9 +1668,9 @@
 
     function applyDocMeta(lang) {
       const m = DOC_TXT[lang] || DOC_TXT.ko;
-      if (m.title) document.title = m.title;
+      if (m.title) document.title = localizeCompany(m.title, lang);
       const d = document.querySelector('meta[name="description"]');
-      if (d && m.desc) d.setAttribute('content', m.desc);
+      if (d && m.desc) d.setAttribute('content', localizeCompany(m.desc, lang));
     }
 
     function localizeMenuItem(item) {
@@ -1670,8 +1733,8 @@
     }
 
     function inquirySummary(name, phone, type) {
-      if (currentLang === 'zh') return name + '（' + phone + '）的 [' + type + '] 咨询已收到。(주)원일 F&B 负责人将尽快与您联系。';
-      if (currentLang === 'en') return 'Thank you, ' + name + ' (' + phone + '). Your [' + type + '] inquiry has been received — a (주)원일 F&B representative will contact you shortly.';
+      if (currentLang === 'zh') return name + '（' + phone + '）的 [' + type + '] 咨询已收到。WONIL F&B 股份有限公司 负责人将尽快与您联系。';
+      if (currentLang === 'en') return 'Thank you, ' + name + ' (' + phone + '). Your [' + type + '] inquiry has been received — a WONIL F&B Co., Ltd. representative will contact you shortly.';
       return name + '님(' + phone + ')의 [' + type + '] 문의가 접수되었습니다. (주)원일 F&B 담당자가 확인 후 신속히 연락드리겠습니다.';
     }
 
@@ -1710,6 +1773,7 @@
       if (typeof selectModel === 'function') selectModel(currentModelKey);
       if (typeof renderPublicGallery === 'function' && galleryGroupsCache.length) renderPublicGallery();
       if (lightboxOpen && typeof renderLightbox === 'function') renderLightbox();
+      applyCompanyName(currentLang);
     }
 
     function toggleLangMenu(e) {
