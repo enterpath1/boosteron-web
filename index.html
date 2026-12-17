@@ -632,6 +632,9 @@
       <div id="menu-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <!-- Populated by JS -->
       </div>
+
+      <!-- 환율 환산 안내 (영어·중국어 모드에서만 표시) -->
+      <p id="menu-fx-note" class="hidden mt-6 text-[11px] sm:text-xs text-gray-400 leading-relaxed" aria-live="polite"></p>
     </div>
   </section>
 
@@ -1100,6 +1103,36 @@
     let currentMenuCategory = 'all';
     let currentModelKey = 'flagship';
 
+    /* ── 메뉴 가격 환율 환산 ──
+       2026-12-18 기준 실측 환율. 원화(priceKrw)를 하나의 기준값으로 두고
+       언어를 바꿀 때마다 다시 계산하므로, 환율만 고치면 세 언어가 함께 맞는다. */
+    const FX = {
+      usd: 1342.24,   // 1 USD = 1,342.24 KRW
+      cny: 200.33     // 1 CNY = 200.33 KRW
+    };
+
+    function priceLabel(krw) {
+      const n = Number(krw) || 0;
+      if (currentLang === 'en') return '$' + (n / FX.usd).toFixed(2);
+      if (currentLang === 'zh') return '¥' + (n / FX.cny).toFixed(1);
+      return '₩' + n.toLocaleString('en-US');
+    }
+
+    /* 메뉴판 아래 환산 근거 문구 — 한국어 모드에서는 감춘다 */
+    function updateMenuFxNote() {
+      const el = document.getElementById('menu-fx-note');
+      if (!el) return;
+      if (currentLang === 'ko') {
+        el.textContent = '';
+        el.classList.add('hidden');
+        return;
+      }
+      el.textContent = currentLang === 'zh'
+        ? '* 人民币价格按韩元汇率换算（1 CNY ≈ ₩200.3）'
+        : '* USD prices converted from KRW (1 USD ≈ ₩1,342)';
+      el.classList.remove('hidden');
+    }
+
     /* 화면 텍스트 사전 — 키 = 한국어 원문(공백 정리본) */
     const TXT = {
       en: {
@@ -1122,7 +1155,7 @@
         '포화 상태인 저가 커피 시장을 넘어, 헬시플레저·러닝 크루·액티브 시니어까지 매일 찾는 고부가가치 기능성 음료 카테고리를 선점합니다.': 'Beyond the saturated low-cost coffee market, we claim the high-value functional beverage category that healthy-pleasure seekers, running crews and active seniors reach for every day.',
         '에너지 드링크 카페의 급성장': 'The rapid rise of energy-drink cafés',
         '미국 7 Brew 등 커스텀 에너지 드링크·기능성 카페 모델이 폭발적으로 성장하며, 커피 외 활력 음료 수요가 Z세대부터 직장인까지 빠르게 확산되고 있습니다.': 'Custom energy-drink and functional café models such as 7 Brew in the U.S. are growing explosively, and demand for vitality drinks beyond coffee is spreading quickly from Gen Z to office workers.',
-        '러닝 인구 1,000만 · 단백질 8,000억': '10M runners · KRW 800bn protein market',
+        '러닝 인구 1,000만 · 단백질 8,000억': '10M runners · $600M protein market',
         '운동 전 타우린·비타민 부스터와 운동 후 고단백 쉐이크를 전문 바리스타 레시피로 구현해, 피트니스·필라테스 상권의 고정 단골을 확보합니다.': 'We turn pre-workout taurine and vitamin boosters and post-workout high-protein shakes into barista-grade recipes, securing loyal regulars in fitness and Pilates trade areas.',
         '시니어 맞춤 마시는 한 끼 솔루션': 'Drinkable meal solutions for seniors',
         '65세 이상 시니어의 단백질 섭취 부족 문제를 해결하기 위해, 속이 편안하고 목넘김이 부드러운 곡물·말차·흑임자 뉴트리션 쉐이크 라인업을 갖췄습니다.': 'To solve protein shortfalls among people over 65, we offer a grain, matcha and black sesame nutrition shake lineup that is gentle on the stomach and smooth to swallow.',
@@ -1253,7 +1286,7 @@
         '포화 상태인 저가 커피 시장을 넘어, 헬시플레저·러닝 크루·액티브 시니어까지 매일 찾는 고부가가치 기능성 음료 카테고리를 선점합니다.': '超越已饱和的低价咖啡市场，抢先占据健康愉悦族、跑步团队与活力长者每天都想喝的高附加值功能性饮品品类。',
         '에너지 드링크 카페의 급성장': '能量饮品咖啡厅的快速成长',
         '미국 7 Brew 등 커스텀 에너지 드링크·기능성 카페 모델이 폭발적으로 성장하며, 커피 외 활력 음료 수요가 Z세대부터 직장인까지 빠르게 확산되고 있습니다.': '以美国 7 Brew 等为代表的定制能量饮品与功能性咖啡厅模式正爆发式增长，咖啡之外的活力饮品需求正从 Z 世代迅速扩散到上班族。',
-        '러닝 인구 1,000만 · 단백질 8,000억': '千万跑步人口 · 8000 亿韩元蛋白质市场',
+        '러닝 인구 1,000만 · 단백질 8,000억': '千万跑步人口 · 40亿人民币蛋白质市场',
         '운동 전 타우린·비타민 부스터와 운동 후 고단백 쉐이크를 전문 바리스타 레시피로 구현해, 피트니스·필라테스 상권의 고정 단골을 확보합니다.': '以专业咖啡师配方呈现运动前的牛磺酸·维生素能量饮与运动后的高蛋白奶昔，锁定健身·普拉提商圈的高频常客。',
         '시니어 맞춤 마시는 한 끼 솔루션': '为长者定制的流质一餐方案',
         '65세 이상 시니어의 단백질 섭취 부족 문제를 해결하기 위해, 속이 편안하고 목넘김이 부드러운 곡물·말차·흑임자 뉴트리션 쉐이크 라인업을 갖췄습니다.': '为解决 65 岁以上长者蛋白质摄入不足的问题，推出温和不刺激、顺滑易吞咽的谷物·抹茶·黑芝麻营养奶昔系列。',
@@ -1449,7 +1482,7 @@
           desc: 'Add high-margin protein shakes and energy boosters to your current menu right away — no rebranding needed.',
           points: [
             'Direct delivery of (주)⁠원일 F&B bulk premix in large volumes',
-            'Offsets seasonal slowdowns and lifts the average ticket (KRW 6,500–6,800)',
+            'Offsets seasonal slowdowns and lifts the average ticket ($4.84–$5.07)',
             'Store promo materials (menu board design draft) and a recipe guide included'
           ],
           target: 'Recommended for: independent cafés, bakery cafés and study cafés that need a higher ticket'
@@ -1481,7 +1514,7 @@
           desc: '无需更换商号，即可在现有咖啡厅菜单上立即加入高毛利蛋白奶昔与能量饮新品。',
           points: [
             '直接供货 (주)⁠원일 F&B 生产的大容量预混粉',
-            '弥补季节性淡季营收，并提升客单价（6,500~6,800 韩元）',
+            '弥补季节性淡季营收，并提升客单价（¥32.4~¥33.9）',
             '提供门店专用宣传物料（菜单板设计稿）与配方指南'
           ],
           target: '推荐对象：需要提升客单价的个人咖啡厅、烘焙咖啡厅、自习咖啡厅'
@@ -1588,6 +1621,7 @@
         // 영어 모드에서는 작은 회색 줄에 한국어 원어 이름을 두어 매장에서 바로 통하게 한다
         eng: currentLang === 'en' ? item.name : item.eng,
         price: item.price,
+        priceKrw: item.priceKrw,
         name: t.name || item.name,
         desc: t.desc || item.desc,
         spec: t.spec || item.spec
@@ -1671,6 +1705,7 @@
         b.setAttribute('aria-selected', b.dataset.lang === currentLang ? 'true' : 'false');
       });
       syncSoundLabels();
+      updateMenuFxNote();
       if (typeof filterMenu === 'function') filterMenu(currentMenuCategory);
       if (typeof selectModel === 'function') selectModel(currentModelKey);
       if (typeof renderPublicGallery === 'function' && galleryGroupsCache.length) renderPublicGallery();
@@ -1722,6 +1757,7 @@
         name: '시그니처 퍼플 에너지 쉐이크',
         eng: 'SIGNATURE PURPLE ENERGY SHAKE',
         price: '6,800',
+        priceKrw: 6800,
         desc: '타우린·비타민 B군·천연 카페인을 황금비율로 배합한 시그니처 리부트 에너지',
         spec: '타우린 1,000mg · 비타민 B군 복합'
       },
@@ -1731,6 +1767,7 @@
         name: '그린 에너지 스무디',
         eng: 'GREEN ENERGY SMOOTHIE',
         price: '6,500',
+        priceKrw: 6500,
         desc: '새콤달콤한 그린 과일 베이스에 활력 아미노산을 더한 청량 스무디',
         spec: 'BCAA · 비타민 C'
       },
@@ -1740,6 +1777,7 @@
         name: '트로피컬 에너지',
         eng: 'TROPICAL ENERGY',
         price: '6,800',
+        priceKrw: 6800,
         desc: '열대과일의 화사한 풍미로 기분까지 끌어올리는 청량 에너지 드링크',
         spec: '타우린 · 비타민 B군'
       },
@@ -1749,6 +1787,7 @@
         name: '베리 에너지',
         eng: 'BERRY ENERGY',
         price: '6,800',
+        priceKrw: 6800,
         desc: '상큼한 베리 믹스에 활력 비타민을 더해 운동 전 집중력을 높이는 청량 음료',
         spec: '비타민 B군 · 아미노산'
       },
@@ -1758,6 +1797,7 @@
         name: '시트러스 에너지',
         eng: 'CITRUS ENERGY',
         price: '6,800',
+        priceKrw: 6800,
         desc: '라임·유자의 상큼한 산미와 청량감을 살린 시트러스 에너지 드링크',
         spec: 'BCAA · 비타민 C 고함량'
       },
@@ -1768,6 +1808,7 @@
         name: '오리지널 프로틴 쉐이크',
         eng: 'ORIGINAL MILK PROTEIN SHAKE',
         price: '6,500',
+        priceKrw: 6500,
         desc: '특유의 비린맛 없이 우유 본연의 고소함과 깔끔한 목넘김을 살린 데일리 고단백 쉐이크',
         spec: '단백질 28g · 저당 설계'
       },
@@ -1777,6 +1818,7 @@
         name: '초콜릿 프로틴 쉐이크',
         eng: 'CHOCOLATE PROTEIN SHAKE',
         price: '6,800',
+        priceKrw: 6800,
         desc: '진한 코코아의 풍미로 운동 후 보상까지 채워주는 리커버리 쉐이크',
         spec: '단백질 30g · L-글루타민 함유'
       },
@@ -1786,6 +1828,7 @@
         name: '말차 프로틴 쉐이크',
         eng: 'MATCHA PROTEIN SHAKE',
         price: '6,800',
+        priceKrw: 6800,
         desc: '프리미엄 제주 말차의 쌉싸름한 풍미와 고단백을 담은 쉐이크',
         spec: '단백질 26g · 식이섬유 함유'
       },
@@ -1795,6 +1838,7 @@
         name: '흑임자 프로틴 쉐이크',
         eng: 'BLACK SESAME PROTEIN SHAKE',
         price: '6,800',
+        priceKrw: 6800,
         desc: '고소한 국내산 흑임자 블렌딩으로 시니어와 여성 고객 선호도가 높은 라인',
         spec: '단백질 26g · 식이섬유 함유'
       },
@@ -1805,6 +1849,7 @@
         name: '아메리카노',
         eng: 'AMERICANO',
         price: '4,500',
+        priceKrw: 4500,
         desc: '산미와 바디감의 밸런스가 뛰어난 스페셜티 원두 블렌드 데일리 커피',
         spec: 'HOT · ICE'
       },
@@ -1814,6 +1859,7 @@
         name: '카페라떼',
         eng: 'CAFE LATTE',
         price: '5,000',
+        priceKrw: 5000,
         desc: '고소한 우유와 스페셜티 에스프레소가 부드럽게 어우러진 라떼',
         spec: 'HOT · ICE'
       },
@@ -1823,6 +1869,7 @@
         name: '바닐라라떼',
         eng: 'VANILLA LATTE',
         price: '5,500',
+        priceKrw: 5500,
         desc: '향긋한 바닐라와 우유, 에스프레소가 어우러진 달콤한 라떼',
         spec: 'HOT · ICE'
       },
@@ -1832,6 +1879,7 @@
         name: '콜드브루',
         eng: 'COLD BREW',
         price: '5,500',
+        priceKrw: 5500,
         desc: '저온 추출로 깔끔하고 부드러운 풍미를 살린 데일리 콜드브루',
         spec: 'ONLY ICE'
       }
@@ -1890,7 +1938,7 @@
           <div>
             <div class="flex items-center justify-between gap-2 mb-4">
               <span class="px-2.5 py-1 rounded bg-[#C6FF00]/15 text-[#C6FF00] font-display font-bold text-[10px] sm:text-[11px] tracking-wide sm:tracking-wider whitespace-nowrap">${item.tag}</span>
-              <span class="font-display font-black text-base sm:text-lg text-[#C6FF00] whitespace-nowrap">₩${item.price}</span>
+              <span class="font-display font-black text-base sm:text-lg text-[#C6FF00] whitespace-nowrap">${priceLabel(item.priceKrw)}</span>
             </div>
             <h3 class="text-xl font-extrabold text-white group-hover:text-[#C6FF00] transition-colors">${item.name}</h3>
             <p class="font-display text-[11px] font-semibold text-gray-400 tracking-wider mt-1">${item.eng}</p>
