@@ -303,7 +303,7 @@
       .splash-btn { transition: none; }
     }
     /* ── 다국어 전환 (한국어 · English · 中文) ──
-       가맹·제휴 문의 버튼 옆의 작은 네온 라임 사각 아이콘과 3개 카테고리 드롭다운 */
+       가맹·제휴 문의 버튼 우측의 작은 네온 라임 사각 아이콘과 3개 카테고리 드롭다운 */
     #lang-btn:focus-visible,
     .lang-option:focus-visible {
       outline: 2px solid #C6FF00;
@@ -383,7 +383,10 @@
 
       <!-- Direct CTA (No Login Required) / Language Switcher / Mobile Hamburger -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        <!-- 다국어 전환: 작은 네온 라임 네모 아이콘 → 한국어 · English · 中文 -->
+        <a href="#contact" class="hidden sm:inline-flex whitespace-nowrap px-4 sm:px-5 py-2.5 rounded-lg bg-[#C6FF00] text-[#121517] font-bold text-xs sm:text-sm tracking-tight hover:bg-[#D4FF00] transition-all neon-glow">
+          가맹·제휴 문의
+        </a>
+        <!-- 다국어 전환: 작은 네온 라임 네모 아이콘 → 한국어 · English · 中文 (가맹·제휴 문의 우측) -->
         <div class="relative shrink-0" id="lang-switch">
           <button type="button" id="lang-btn" onclick="toggleLangMenu(event)"
             class="inline-flex items-center justify-center gap-1.5 w-[3.25rem] h-10 px-1.5 rounded-lg bg-[#C6FF00] text-[#121517] font-display font-extrabold text-[13px] tracking-tight whitespace-nowrap hover:bg-[#D4FF00] active:scale-95 transition-all"
@@ -406,9 +409,6 @@
             </button>
           </div>
         </div>
-        <a href="#contact" class="hidden sm:inline-flex whitespace-nowrap px-4 sm:px-5 py-2.5 rounded-lg bg-[#C6FF00] text-[#121517] font-bold text-xs sm:text-sm tracking-tight hover:bg-[#D4FF00] transition-all neon-glow">
-          가맹·제휴 문의
-        </a>
         <button type="button" id="mobile-menu-btn" onclick="toggleMobileMenu()"
           class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-white/15 text-[#C6FF00] hover:border-[#C6FF00]/60 active:scale-95 transition-all"
           aria-label="대메뉴 열기" aria-controls="mobile-menu" aria-expanded="false">
