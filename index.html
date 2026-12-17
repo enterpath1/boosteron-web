@@ -2618,16 +2618,30 @@
         soundBtn.setAttribute('aria-label', on ? '영상 소리 끄기' : '영상 소리 켜기');
       }
 
-      // 브라우저에 막혀 음소거로 시작된 경우, 화면을 한 번 탭하면 바로 소리를 켠다
-      function unmute() {
-        if (!video.muted) return;
+      function playSafe() {
+        const p = video.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+        return p;
+      }
+
+      // 사용자가 직접 소리를 켜 달라고 한 뒤에는 자동재생 실패 콜백이 다시 음소거하지 않는다
+      let soundRequested = false;
+      // 영상이 실제로 재생을 시작했는지 (자동재생 가능 여부를 판정하는 동안과 구분)
+      let playbackStarted = false;
+
+      // 소리 켜기: 보던 지점에서 그대로 이어서, 누른 그 순간에 소리가 나도록 (제스처 안에서 play()까지 호출)
+      function soundOn() {
+        soundRequested = true;
         video.muted = false;
         video.volume = 1;
         paintSound();
-        if (video.paused) {
-          const p = video.play();
-          if (p && typeof p.catch === 'function') p.catch(() => {});
-        }
+        playSafe();
+      }
+
+      // 소리 끄기: 재생은 그대로 두고 음소거만
+      function soundOff() {
+        video.muted = true;
+        paintSound();
       }
 
       // 소리 있는 자동재생을 먼저 시도하고, 브라우저가 막을 때만 음소거로 재생한다
@@ -2638,6 +2652,8 @@
         const p = video.play();
         if (p && typeof p.catch === 'function') {
           p.catch(() => {
+            // 그사이 사용자가 소리를 켰다면 이 실패 콜백이 다시 꺼 버리지 않게 한다
+            if (soundRequested) return;
             video.muted = true;
             paintSound();
             const p2 = video.play();
@@ -2649,7 +2665,6 @@
       }
 
       // 마지막 장면을 잠깐 보여 준 뒤 부드럽게 본문으로
-      let playbackStarted = false;
       video.addEventListener('playing', () => {
         if (playbackStarted) return;
         playbackStarted = true;
@@ -2661,25 +2676,30 @@
       video.addEventListener('ended', () => window.setTimeout(() => hide(false), 400));
       video.addEventListener('error', () => hide(false));
 
-      skipBtn.addEventListener('click', (e) => { e.stopPropagation(); hide(false); });
-      soundBtn.addEventListener('click', (e) => {
+      video.addEventListener('volumechange', paintSound);
+
+      skipBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (video.muted) {
-          unmute();
-        } else {
-          video.muted = true;
-          paintSound();
-        }
+        hide(false);
       });
 
-      // 스피커·건너뛰기 버튼을 제외하고 스플래시 화면 어디든 첫 터치에 소리를 켠다
-      const firstTouch = (e) => {
+      // 소리 켜기/끄기 버튼: 화면 탭 처리와 겹치지 않게 여기서 한 번만, 현재 상태 기준으로 정확히 뒤집는다
+      soundBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        // 아직 재생이 시작되기 전(자동재생 판정 중)이라면 누구나 '소리 켜기'를 원한 것이므로 켠다
+        if (!playbackStarted || video.muted) soundOn();
+        else soundOff();
+      });
+
+      // 버튼이 아닌 화면 아무 데나 첫 탭 한 번이면 소리를 켠다 (버튼 탭은 제외, 한 번 동작하고 리스너는 스스로 정리)
+      const backgroundUnmute = (e) => {
         const t = e.target;
-        if (t && t.closest && t.closest('#splash-skip, #splash-sound')) return;
-        unmute();
+        if (t && t.closest && t.closest('button')) return;
+        if (!playbackStarted || video.muted) soundOn();
+        el.removeEventListener('click', backgroundUnmute);
       };
-      el.addEventListener('pointerdown', firstTouch, { capture: true, passive: true });
-      el.addEventListener('touchstart', firstTouch, { capture: true, passive: true });
+      el.addEventListener('click', backgroundUnmute);
 
       paintSound();
       start();
