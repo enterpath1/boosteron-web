@@ -326,7 +326,7 @@
     </div>
 
     <!-- Decorative Right: outro motion logo — 새로고침 시 한 번만 재생하고 완성 프레임에서 멈춤 -->
-    <div class="hero-outro-slot hidden lg:block">
+    <div class="hero-outro-slot hidden xl:block">
       <video id="hero-outro" class="hero-outro" src="assets/hero-outro.mp4?v=20261217"
              poster="assets/hero-outro-poster.jpg?v=20261217" width="800" height="928"
              muted playsinline preload="metadata" disablepictureinpicture
@@ -2385,7 +2385,7 @@
       const btn = document.getElementById('hero-outro-sound');
       if (!video || !btn) return;
       const icon = document.getElementById('hero-outro-sound-icon');
-      const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
+      const isDesktop = () => window.matchMedia('(min-width: 1280px)').matches;
 
       function paintSound() {
         const on = !video.muted;
@@ -2414,6 +2414,11 @@
       video.addEventListener('ended', () => {
         try { video.pause(); } catch (err) {}
       });
+
+      // 창을 넓혀 데스크톱 레이아웃이 되면 그때 한 번만 시작 (loop 없음)
+      window.addEventListener('resize', () => {
+        if (isDesktop() && video.paused && !video.ended && video.currentTime === 0) playOnce();
+      }, { passive: true });
 
       // 소리 버튼: 누르면 소리를 켜고(이미 끝났으면 처음부터 다시 재생), 다시 누르면 끔다
       btn.addEventListener('click', () => {
