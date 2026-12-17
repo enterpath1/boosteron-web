@@ -102,6 +102,53 @@
     .neon-text-glow {
       text-shadow: 0 0 20px rgba(198, 255, 0, 0.35);
     }
+    /* HERO 우측 아웃트로 영상 — 어두운 배경을 지워 격자 위에 로고가 떠 있는 느낌으로 */
+    .hero-outro-slot {
+      position: absolute;
+      top: 50%;
+      right: 7.5rem;            /* 기존 정지 로고(right-8)보다 왼쪽으로 */
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    .hero-outro {
+      display: block;
+      height: 34rem;            /* 544px */
+      width: auto;
+      mix-blend-mode: screen;
+      filter: contrast(1.3) brightness(1.02) saturate(1.05);
+      -webkit-mask-image: radial-gradient(ellipse 74% 72% at 50% 50%, #000 60%, transparent 98%);
+      mask-image: radial-gradient(ellipse 74% 72% at 50% 50%, #000 60%, transparent 98%);
+    }
+    .hero-outro-sound {
+      position: absolute;
+      right: 0.15rem;
+      bottom: 0.9rem;
+      width: 2rem;
+      height: 2rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      line-height: 1;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #C6FF00;
+      opacity: 0.75;
+      pointer-events: auto;
+      transition: opacity 160ms ease, border-color 160ms ease, background-color 160ms ease;
+    }
+    .hero-outro-sound:hover,
+    .hero-outro-sound:focus-visible {
+      opacity: 1;
+      border-color: rgba(198, 255, 0, 0.55);
+      background: rgba(198, 255, 0, 0.08);
+      outline: none;
+    }
+    @media (max-width: 1279px) {
+      .hero-outro-slot { right: 3.5rem; }
+      .hero-outro { height: 26rem; }
+    }
     .grid-bg {
       background-image: 
         linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
@@ -279,9 +326,15 @@
       </div>
     </div>
 
-    <!-- Decorative Right Graphic: official BOOSTER ON straw+lightning (unmodified crop of the new logo) -->
-    <div class="hidden lg:flex absolute right-8 top-1/2 -translate-y-1/2 opacity-15 pointer-events-none" aria-hidden="true">
-      <img src="assets/boosteron-symbol.png" alt="" width="427" height="534" class="h-[440px] w-auto" />
+    <!-- Decorative Right: outro motion logo — 새로고침 시 한 번만 재생하고 완성 프레임에서 멈춤 -->
+    <div class="hero-outro-slot hidden lg:block">
+      <video id="hero-outro" class="hero-outro" src="assets/hero-outro.mp4"
+             poster="assets/hero-outro-poster.jpg" width="1000" height="1160"
+             muted playsinline preload="metadata" disablepictureinpicture
+             aria-label="BOOSTER ON 아웃트로 영상"></video>
+      <button id="hero-outro-sound" type="button" class="hero-outro-sound" aria-label="영상 소리 켜기" aria-pressed="false" title="소리 켜기">
+        <span id="hero-outro-sound-icon" aria-hidden="true">🔇</span>
+      </button>
     </div>
   </section>
 
@@ -2326,6 +2379,56 @@
         }
       });
     }
+
+    // HERO 아웃트로 영상: 페이지가 열리거나 새로고침될 때 한 번만 재생 → 끝나면 완성 프레임에서 멈춤
+    (function heroOutro() {
+      const video = document.getElementById('hero-outro');
+      const btn = document.getElementById('hero-outro-sound');
+      if (!video || !btn) return;
+      const icon = document.getElementById('hero-outro-sound-icon');
+      const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
+
+      function paintSound() {
+        const on = !video.muted;
+        if (icon) icon.textContent = on ? '🔊' : '🔇';
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.setAttribute('aria-label', on ? '영상 소리 끄기' : '영상 소리 켜기');
+        btn.title = on ? '소리 끄기' : '소리 켜기';
+      }
+
+      function playOnce() {
+        video.muted = true;
+        paintSound();
+        const p = video.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+
+      // 자동재생이 막히거나 모션 최소화 설정이면 완성(마지막) 프레임으로 둔다
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        video.addEventListener('loadedmetadata', () => {
+          if (video.duration) video.currentTime = Math.max(0, video.duration - 0.05);
+        });
+      } else if (isDesktop()) {
+        playOnce();
+      }
+
+      video.addEventListener('ended', () => {
+        try { video.pause(); } catch (err) {}
+      });
+
+      // 소리 버튼: 누르면 소리를 켜고(이미 끝났으면 처음부터 다시 재생), 다시 누르면 끔다
+      btn.addEventListener('click', () => {
+        if (video.muted) {
+          video.muted = false;
+          if (video.ended || video.currentTime >= video.duration - 0.2) video.currentTime = 0;
+          const p = video.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } else {
+          video.muted = true;
+        }
+        paintSound();
+      });
+    })();
 
     // Initialize default views
     filterMenu('all');
