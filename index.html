@@ -24,7 +24,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&family=Noto+Sans+SC:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
@@ -302,6 +302,28 @@
       #splash-intro.is-leaving { transition: none; }
       .splash-btn { transition: none; }
     }
+    /* ── 다국어 전환 (한국어 · English · 中文) ──
+       가맹·제휴 문의 버튼 옆의 작은 네온 라임 사각 아이콘과 3개 카테고리 드롭다운 */
+    #lang-btn:focus-visible,
+    .lang-option:focus-visible {
+      outline: 2px solid #C6FF00;
+      outline-offset: 2px;
+    }
+    #lang-menu {
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+    .lang-option[aria-selected="true"] {
+      background: rgba(198, 255, 0, 0.15);
+      color: #C6FF00;
+    }
+    /* 중국어는 전용 폰트로 (한자 모양이 자연스럽게) */
+    html[lang="zh-CN"] body {
+      font-family: 'Noto Sans SC', 'Noto Sans KR', sans-serif;
+    }
+    html[lang="zh-CN"] .font-display {
+      font-family: 'Montserrat', 'Noto Sans SC', 'Noto Sans KR', sans-serif;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-[#C6FF00] selection:text-[#121517]">
@@ -359,8 +381,31 @@
         <a href="#store" class="hover:text-[#C6FF00] transition-colors">STORE &amp; R&amp;D</a>
       </nav>
 
-      <!-- Direct CTA (No Login Required) / Mobile Hamburger -->
+      <!-- Direct CTA (No Login Required) / Language Switcher / Mobile Hamburger -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- 다국어 전환: 작은 네온 라임 네모 아이콘 → 한국어 · English · 中文 -->
+        <div class="relative shrink-0" id="lang-switch">
+          <button type="button" id="lang-btn" onclick="toggleLangMenu(event)"
+            class="inline-flex items-center justify-center gap-1 w-10 h-9 px-1 rounded-lg bg-[#C6FF00] text-[#121517] font-display font-black text-[9px] tracking-tight whitespace-nowrap hover:bg-[#D4FF00] active:scale-95 transition-all"
+            aria-haspopup="listbox" aria-expanded="false" aria-controls="lang-menu" aria-label="언어 선택 / Language" title="한국어 · English · 中文">
+            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3 12h18M12 3c2.4 2.6 3.7 5.8 3.7 9s-1.3 6.4-3.7 9c-2.4-2.6-3.7-5.8-3.7-9S9.6 5.6 12 3z" />
+            </svg>
+            <span id="lang-btn-label" class="leading-none whitespace-nowrap">KO</span>
+          </button>
+          <div id="lang-menu" class="hidden absolute right-0 top-full mt-2 w-40 rounded-xl bg-[#16191B] border border-[#C6FF00]/45 shadow-2xl overflow-hidden z-[60]" role="listbox" aria-label="Language">
+            <button type="button" data-lang="ko" onclick="setLang('ko')" aria-selected="true" class="lang-option w-full flex items-center gap-2 px-3.5 py-2.5 text-left text-xs font-bold transition-colors" role="option">
+              <span aria-hidden="true">🇰🇷</span> 한국어
+            </button>
+            <button type="button" data-lang="en" onclick="setLang('en')" aria-selected="false" class="lang-option w-full flex items-center gap-2 px-3.5 py-2.5 text-left text-xs font-bold transition-colors" role="option">
+              <span aria-hidden="true">🇺🇸</span> English
+            </button>
+            <button type="button" data-lang="zh" onclick="setLang('zh')" aria-selected="false" class="lang-option w-full flex items-center gap-2 px-3.5 py-2.5 text-left text-xs font-bold transition-colors" role="option">
+              <span aria-hidden="true">🇨🇳</span> 中文
+            </button>
+          </div>
+        </div>
         <a href="#contact" class="hidden sm:inline-flex whitespace-nowrap px-4 sm:px-5 py-2.5 rounded-lg bg-[#C6FF00] text-[#121517] font-bold text-xs sm:text-sm tracking-tight hover:bg-[#D4FF00] transition-all neon-glow">
           가맹·제휴 문의
         </a>
@@ -436,7 +481,7 @@
           당신의 에너지를 켜다
         </p>
 
-        <p class="mt-6 text-base sm:text-lg text-gray-300 leading-relaxed max-w-2xl">
+        <p id="hero-lede" class="mt-6 text-base sm:text-lg text-gray-300 leading-relaxed max-w-2xl">
           텁텁한 보충제를 넘어 카페 퀄리티의 청량한 기능성 음료로 일상을 리부트합니다. 
           <strong class="text-white font-semibold">(주)⁠원일 F&B</strong>의 식품 R&D 기술력으로 완성한 차세대 데일리 뉴트리션 카페, <strong class="text-[#C6FF00]">BOOSTER ON</strong>을 만나보세요.
         </p>
@@ -603,7 +648,7 @@
           R&amp;D <span class="whitespace-nowrap">· 제조</span> <span class="whitespace-nowrap">· 물류</span> <span class="whitespace-nowrap">· 가맹까지</span><br />
           <span class="text-[#C6FF00]">(주)⁠원일 F&B</span>가 직접 총괄하는 통합 구조
         </h2>
-        <p class="mt-4 text-gray-300 text-sm sm:text-base leading-relaxed">
+        <p id="partnership-lede" class="mt-4 text-gray-300 text-sm sm:text-base leading-relaxed">
           외부 OEM에 의존하지 않고 본사 <strong class="text-white">(주)⁠원일 F&B</strong>가 직접 배합 설계·생산한 전용 벌크 프리믹스를 전국 파트너에게 원스톱으로 공급하여 압도적인 원가 경쟁력과 균일한 맛을 보장합니다.
         </p>
       </div>
@@ -665,7 +710,7 @@
           <span class="text-white/30">|</span>
           <span>STORE · MENU · VIDEO</span>
         </div>
-        <h2 id="gallery-section-title" class="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
+        <h2 id="gallery-section-title" data-i18n-html="gallery-title" class="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
           매장과 메뉴를 <span class="text-[#C6FF00]">이미지·영상</span>으로 먼저 확인하세요
         </h2>
         <p class="mt-4 text-gray-300 text-sm sm:text-base leading-relaxed">
@@ -1035,6 +1080,640 @@
 
   <!-- INTERACTIVE DATA & SCRIPTS -->
   <script>
+    /* ══════════════════════════════════════════════════════════════════════
+       다국어 전환 (한국어 · English · 中文)
+       - 한국어 원문을 키로 쓰는 사전(TXT)으로 화면의 텍스트 노드·placeholder·
+         aria-label 을 바꿔 끼운다. 마크업을 다시 쓰지 않으므로 ADMIN 콘솔·
+         갤러리·히어로 영상 같은 기존 기능은 그대로 유지된다.
+       - 굵은 글씨·색이 섞인 문장 3곳(HTML_TXT)과 메뉴·제휴 모델·갤러리 UI 는
+         따로 사전을 둔다.
+       - 선택 언어는 localStorage('boosteron.lang')에 저장되고 새로고침해도 유지되며
+         <html lang> 도 함께 바뀐다.
+    ══════════════════════════════════════════════════════════════════════ */
+    const LANG_KEY = 'boosteron.lang';
+    const LANGS = {
+      ko: { short: 'KO', html: 'ko' },
+      en: { short: 'EN', html: 'en' },
+      zh: { short: 'ZH', html: 'zh-CN' }
+    };
+    let currentLang = 'ko';
+    let currentMenuCategory = 'all';
+    let currentModelKey = 'flagship';
+
+    /* 화면 텍스트 사전 — 키 = 한국어 원문(공백 정리본) */
+    const TXT = {
+      en: {
+        '가맹·제휴 문의': 'Franchise & Partnership',
+        '브랜드 스토리': 'Brand story',
+        '13종 시그니처 메뉴': '13 signature menus',
+        '가맹 · B2B 제휴': 'Franchise · B2B partnership',
+        '매장 · 메뉴 이미지 · 영상': 'Stores · menu images · video',
+        '성수 모델 · 하남 랩': 'Seongsu model · Hanam lab',
+        '가맹 · 제휴 상담 신청': 'Franchise · Partnership inquiry',
+        '(주)원일 F&B · 하남 미사 R&D 랩': '(주)원일 F&B · Hanam Misa R&D Lab',
+        '당신의 에너지를 켜다': 'Turn your energy on',
+        '시그니처 메뉴 보기': 'See the signature menu',
+        '가맹 · B2B 원료 제휴 안내': 'Franchise · B2B ingredient partnership',
+        '프리믹스 초간편 제조': 'Ultra-simple premix prep',
+        '(주)원일 F&B 직접 생산·공급': '(주)원일 F&B in-house production & supply',
+        '즉시 검토 및 원클릭 상담': 'Instant review · one-click inquiry',
+        '카페 시장의 다음 패러다임,': 'The next paradigm of the café market,',
+        '마시는 데일리 뉴트리션': 'drinkable daily nutrition',
+        '포화 상태인 저가 커피 시장을 넘어, 헬시플레저·러닝 크루·액티브 시니어까지 매일 찾는 고부가가치 기능성 음료 카테고리를 선점합니다.': 'Beyond the saturated low-cost coffee market, we claim the high-value functional beverage category that healthy-pleasure seekers, running crews and active seniors reach for every day.',
+        '에너지 드링크 카페의 급성장': 'The rapid rise of energy-drink cafés',
+        '미국 7 Brew 등 커스텀 에너지 드링크·기능성 카페 모델이 폭발적으로 성장하며, 커피 외 활력 음료 수요가 Z세대부터 직장인까지 빠르게 확산되고 있습니다.': 'Custom energy-drink and functional café models such as 7 Brew in the U.S. are growing explosively, and demand for vitality drinks beyond coffee is spreading quickly from Gen Z to office workers.',
+        '러닝 인구 1,000만 · 단백질 8,000억': '10M runners · KRW 800bn protein market',
+        '운동 전 타우린·비타민 부스터와 운동 후 고단백 쉐이크를 전문 바리스타 레시피로 구현해, 피트니스·필라테스 상권의 고정 단골을 확보합니다.': 'We turn pre-workout taurine and vitamin boosters and post-workout high-protein shakes into barista-grade recipes, securing loyal regulars in fitness and Pilates trade areas.',
+        '시니어 맞춤 마시는 한 끼 솔루션': 'Drinkable meal solutions for seniors',
+        '65세 이상 시니어의 단백질 섭취 부족 문제를 해결하기 위해, 속이 편안하고 목넘김이 부드러운 곡물·말차·흑임자 뉴트리션 쉐이크 라인업을 갖췄습니다.': 'To solve protein shortfalls among people over 65, we offer a grain, matcha and black sesame nutrition shake lineup that is gentle on the stomach and smooth to swallow.',
+        '바쁜 직장인 에너지 부스터': 'Energy boosters for busy office workers',
+        '출근길과 오후 피로 시간대, 습관처럼 마시던 아메리카노 대신 타우린·비타민 부스터와 가벼운 쉐이크로 집중력을 채우는 오피스 상권 핵심 데일리 수요를 흡수합니다.': 'On the commute and through the afternoon slump, we capture core daily demand in office districts — replacing the habitual americano with taurine and vitamin boosters and light shakes that refill focus.',
+        '헬시플레저 · 저당 식단 관리': 'Healthy pleasure · low-sugar diet care',
+        '맛과 포만감을 챙기면서도 당·칼로리 부담 없이 한 끼를 대체하려는 2030 다이어터와 바디 케어 고객층을 겨냥해 일반 카페보다 높은 매일 재방문율을 만듭니다.': 'Targeting 20–30s dieters and body-care customers who want taste and satiety while replacing a meal without sugar or calorie guilt, we build a higher daily revisit rate than ordinary cafés.',
+        '30초 제조 · 높은 객단가 수익 모델': '30-second prep · high-ticket profit model',
+        '본사 직영 프리믹스 표준화로 바리스타 숙련도 없이 30초 만에 균일한 품질을 구현해 인건비를 낮추고, 저가 커피 대비 높은 객단가로 안정적인 매장 수익을 확보합니다.': 'HQ-direct premix standardization delivers consistent quality in 30 seconds without barista skill, lowering labor cost and securing stable store profit through a higher ticket than low-cost coffee.',
+        'BOOSTER ON 메뉴보드': 'BOOSTER ON Menu Board',
+        '전체 메뉴': 'All menus',
+        '전체': 'All',
+        '갤러리': 'Gallery',
+        '· 제조': '· Production',
+        '· 물류': '· Logistics',
+        '· 가맹까지': '· Franchising',
+        '가 직접 총괄하는 통합 구조': ' — one integrated structure, run in-house',
+        '전용 벌크 프리믹스 직접 공급': 'Direct supply of dedicated bulk premix',
+        '소포장 스틱 대비 포장 원가를 획기적으로 낮춘 B2B 벌크 프리믹스 공급으로 가맹점 및 제휴 매장의 매출총이익률(GP)을 극대화합니다.': 'B2B bulk premix supply with packaging costs far below small stick packs maximizes gross profit (GP) for franchise and partner stores.',
+        '30초 완성 초간편 오퍼레이션': '30-second, ultra-simple operation',
+        '찬물·우유에도 뭉침 없이 녹는 R&D 용해 기술로 전문 바리스타 없이 아르바이트 인력만으로도 30초 내 균일한 메뉴 제조가 가능합니다.': 'R&D dissolution technology that mixes without clumps even in cold water or milk makes consistent drinks within 30 seconds with part-time staff alone — no professional barista needed.',
+        '본사 직영 물류 · 맞춤 레시피 지원': 'HQ-direct logistics · tailored recipe support',
+        '하남 미사 R&D 랩에서 계절별 신메뉴 개발부터 매장별 상권 특성에 맞춘 전용 시그니처 배합까지 본사가 직접 지원합니다.': 'From seasonal new-menu development at the Hanam Misa R&D Lab to signature blends tailored to each store trade area, HQ supports you directly.',
+        '모델 A · 단독 플래그십 매장': 'Model A · Standalone flagship',
+        '모델 B · 피트니스 · 필라테스 숍인숍': 'Model B · Fitness · Pilates shop-in-shop',
+        '모델 C · 기존 카페 B2B 원료 공급': 'Model C · B2B supply for existing cafés',
+        '이 모델로 상담 신청 →': 'Request a consultation on this model →',
+        '강남·성수 플래그십 매장의 실제 인테리어와 시그니처 메뉴, 현장 영상을 그대로 담았습니다. 카드를 누르면 크게 보기로 이어지고, 묶음 사진·영상은 좌우로 넘겨 볼 수 있습니다.': 'Real interiors, signature menu shots and on-site video from our Gangnam and Seongsu flagship stores. Tap a card to view it larger, and swipe through albums left and right.',
+        '갤러리를 불러오는 중입니다...': 'Loading the gallery...',
+        '갤러리를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.': 'The gallery cannot be loaded right now. Please try again shortly.',
+        '갤러리를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.': 'Failed to load the gallery. Please try again shortly.',
+        '아직 등록된 갤러리 사진·동영상이 없습니다.': 'No gallery photos or videos have been registered yet.',
+        '곧 공개됩니다.': 'Coming soon.',
+        '갤러리 카테고리 필터': 'Gallery category filter',
+        '플래그십 컨셉 & 본사 R&D 거점': 'Flagship concept & HQ R&D base',
+        'BOOSTER ON 성수 플래그십 모델': 'BOOSTER ON Seongsu flagship model',
+        '콘크리트 그레이 텍스처와 네온 라임 조명 라인이 조화를 이루는 도심형 뉴트리션 카페 표준 인테리어 모델입니다. 테이크아웃 바 중심의 고효율 동선으로 소형 평수에서도 높은 회전율을 구현합니다.': 'A standard urban nutrition café interior where concrete-gray texture meets neon-lime light lines. A high-efficiency layout centered on a takeout bar delivers high turnover even in small spaces.',
+        '#네온라임_차콜그레이': '#NeonLime_CharcoalGrey',
+        '#소형평수_고효율바': '#SmallSpace_HighEfficiencyBar',
+        '#표준매뉴얼완비': '#StandardManualReady',
+        '(주)원일 F&B 본사': '(주)원일 F&B HQ',
+        '(주)원일 F&B 하남 미사 R&D 랩': '(주)원일 F&B Hanam Misa R&D Lab',
+        '전용 프리믹스 배합 연구, B2B 샘플 시음 테스트, 가맹점주 실전 오퍼레이션 교육이 진행되는 본사 핵심 거점입니다. 사전 예약 시 전 라인업 시음 및 원가 시뮬레이션 상담이 가능합니다.': 'This is the HQ core base for dedicated premix formulation research, B2B sample tastings and hands-on operation training for franchisees. With a reservation you can taste the full lineup and receive a cost simulation consultation.',
+        '#자체프리믹스배합': '#InHousePremixBlending',
+        '#원가·레시피표준화': '#Cost_RecipeStandardization',
+        '#B2B사전시음·실전교육': '#B2BSampling_HandsOnTraining',
+        '간편 파트너십 · 가맹 상담 신청': 'Simple partnership · franchise inquiry',
+        '이메일 문의': 'Email inquiry',
+        '성함 / 업체명 *': 'Name / Company *',
+        '연락처 *': 'Phone *',
+        '희망 지역': 'Preferred area',
+        '문의 유형 *': 'Inquiry type *',
+        '단독 플래그십 가맹 문의': 'Standalone flagship franchise',
+        '피트니스·필라테스 숍인숍 입점': 'Fitness / Pilates shop-in-shop',
+        '기존 카페 B2B 벌크 프리믹스 공급': 'B2B bulk premix supply for existing cafés',
+        '하남 미사 R&D 랩 샘플 시음 신청': 'Hanam Misa R&D Lab sample tasting',
+        '기타 비즈니스 제휴': 'Other business partnership',
+        '문의 내용': 'Message',
+        '무료 상담 및 제안서 신청하기': 'Request a free consultation & proposal',
+        '상담 신청 전송에 실패했습니다. 잠시 후 다시 시도해 주세요.': 'Your inquiry could not be sent. Please try again in a moment.',
+        '상담 신청 전송에 실패했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.': 'Your inquiry could not be sent. Check your network connection and try again.',
+        '계속 문제가 있으면 아래 이메일로 직접 보내주세요.': 'If the problem continues, please email us directly at the address below.',
+        '✉ enterpath1@gmail.com로 메일 보내기': '✉ Email enterpath1@gmail.com',
+        '상담 신청이 정상 접수되었습니다': 'Your inquiry has been received',
+        '추가 문의 작성하기': 'Write another inquiry',
+        '전송 중...': 'Sending...',
+        '상호:': 'Company:',
+        '대표자:': 'CEO:',
+        '사업장소재지:': 'Address:',
+        '업태 / 종목:': 'Business / Sector:',
+        '이메일:': 'Email:',
+        '경기도 하남시 미사대로 510, 10층 1039호(덕풍동, 한강미사 아이에스 비즈)': '10F #1039, 510 Misa-daero, Hanam-si, Gyeonggi-do (Deokpung-dong, Hangang Misa IS Biz), Korea',
+        '전문, 과학 및 기술서비스업 / 식품 연구 개발업': 'Professional, scientific & technical services / Food research & development',
+        '건너뛰기': 'Skip',
+        '인트로 건너뛰기': 'Skip intro',
+        '🔇 소리 켜기': '🔇 Sound on',
+        '🔊 소리 끄기': '🔊 Sound off',
+        '영상 소리 켜기': 'Turn video sound on',
+        '영상 소리 끄기': 'Turn video sound off',
+        '소리 켜기': 'Sound on',
+        '소리 끄기': 'Sound off',
+        '대메뉴 열기': 'Open main menu',
+        '대메뉴 닫기': 'Close main menu',
+        '모바일 주 메뉴': 'Mobile main menu',
+        'BOOSTER ON 홈으로 이동 (페이지 새로고침)': 'BOOSTER ON home (reload page)',
+        'BOOSTER ON 아웃트로 영상': 'BOOSTER ON outro video',
+        'BOOSTER ON 인트로': 'BOOSTER ON intro',
+        'BOOSTER ON 인트로 영상': 'BOOSTER ON intro video',
+        '(주)원일 F&B 통합 본사': '(주)원일 F&B integrated HQ',
+        '갤러리 크게 보기': 'View gallery larger',
+        '갤러리 크게 보기 닫기': 'Close gallery viewer',
+        '이전 항목': 'Previous item',
+        '다음 항목': 'Next item',
+        '예: 홍길동 / OO피트니스': 'e.g. John Doe / OO Fitness',
+        '예: 서울 성수 / 경기 하남 / 전국': 'e.g. Seongsu, Seoul / Hanam, Gyeonggi / nationwide',
+        '매장 평수, 현재 운영 업종, 궁금하신 프리믹스 품목 등을 자유롭게 적어주세요.': 'Feel free to share your store size, current business type, premix items you are curious about, and more.',
+        '복잡한 회원가입이나 로그인 없이 아래 항목만 남겨주시면': 'No complex sign-up or login — just leave the details below and a',
+        '담당자가 빠르게 연락드립니다.': 'representative will contact you quickly.',
+        '예: 010-0000-0000': 'e.g. 010-0000-0000',
+        '언어 선택 / Language': 'Select language',
+        '관리자 로그인': 'Admin login',
+        '강남 플래그십 유니폼·메뉴판': 'Gangnam Flagship uniform & menu board',
+        '네온 라임·슬레이트 그레이 톤으로 정리한 여름·가을 유니폼과 매장 메뉴판 4컷': 'Four shots of the summer and autumn uniforms and store menu board, styled in neon lime and slate gray',
+        '부스터온 강남 플래그십 브랜드 쇼츠': 'BOOSTER ON Gangnam flagship brand shorts',
+        '강남 플래그십 매장과 시그니처 라인업을 담은 9:16 브랜드 쇼츠 · 42초': '9:16 brand short featuring the Gangnam flagship store and signature lineup · 42 sec',
+        '강남 플래그십 인테리어': 'Gangnam flagship interior',
+        '네온 라임 + 그레이': 'Neon lime + gray',
+        '성수 플래그십 매장 인테리어': 'Seongsu flagship store interior',
+        '민트 + 그레이': 'Mint + gray'
+      },
+      zh: {
+        '가맹·제휴 문의': '加盟·合作咨询',
+        '브랜드 스토리': '品牌故事',
+        '13종 시그니처 메뉴': '13 款招牌菜单',
+        '가맹 · B2B 제휴': '加盟 · B2B 合作',
+        '매장 · 메뉴 이미지 · 영상': '门店 · 菜单图片 · 视频',
+        '성수 모델 · 하남 랩': '圣水模型 · 河南实验室',
+        '가맹 · 제휴 상담 신청': '加盟 · 合作咨询申请',
+        '(주)원일 F&B · 하남 미사 R&D 랩': '(주)원일 F&B · 河南美沙 R&D 实验室',
+        '당신의 에너지를 켜다': '点燃你的能量',
+        '시그니처 메뉴 보기': '查看招牌菜单',
+        '가맹 · B2B 원료 제휴 안내': '加盟 · B2B 原料合作说明',
+        '프리믹스 초간편 제조': '预混粉极简制作',
+        '(주)원일 F&B 직접 생산·공급': '(주)원일 F&B 自主生产供应',
+        '즉시 검토 및 원클릭 상담': '即时了解 · 一键咨询',
+        '카페 시장의 다음 패러다임,': '咖啡市场的下一个范式，',
+        '마시는 데일리 뉴트리션': '喝下去的日常营养',
+        '포화 상태인 저가 커피 시장을 넘어, 헬시플레저·러닝 크루·액티브 시니어까지 매일 찾는 고부가가치 기능성 음료 카테고리를 선점합니다.': '超越已饱和的低价咖啡市场，抢先占据健康愉悦族、跑步团队与活力长者每天都想喝的高附加值功能性饮品品类。',
+        '에너지 드링크 카페의 급성장': '能量饮品咖啡厅的快速成长',
+        '미국 7 Brew 등 커스텀 에너지 드링크·기능성 카페 모델이 폭발적으로 성장하며, 커피 외 활력 음료 수요가 Z세대부터 직장인까지 빠르게 확산되고 있습니다.': '以美国 7 Brew 等为代表的定制能量饮品与功能性咖啡厅模式正爆发式增长，咖啡之外的活力饮品需求正从 Z 世代迅速扩散到上班族。',
+        '러닝 인구 1,000만 · 단백질 8,000억': '千万跑步人口 · 8000 亿韩元蛋白质市场',
+        '운동 전 타우린·비타민 부스터와 운동 후 고단백 쉐이크를 전문 바리스타 레시피로 구현해, 피트니스·필라테스 상권의 고정 단골을 확보합니다.': '以专业咖啡师配方呈现运动前的牛磺酸·维生素能量饮与运动后的高蛋白奶昔，锁定健身·普拉提商圈的高频常客。',
+        '시니어 맞춤 마시는 한 끼 솔루션': '为长者定制的流质一餐方案',
+        '65세 이상 시니어의 단백질 섭취 부족 문제를 해결하기 위해, 속이 편안하고 목넘김이 부드러운 곡물·말차·흑임자 뉴트리션 쉐이크 라인업을 갖췄습니다.': '为解决 65 岁以上长者蛋白质摄入不足的问题，推出温和不刺激、顺滑易吞咽的谷物·抹茶·黑芝麻营养奶昔系列。',
+        '바쁜 직장인 에너지 부스터': '忙碌上班族的能量补给',
+        '출근길과 오후 피로 시간대, 습관처럼 마시던 아메리카노 대신 타우린·비타민 부스터와 가벼운 쉐이크로 집중력을 채우는 오피스 상권 핵심 데일리 수요를 흡수합니다.': '在通勤路上与下午疲惫时段，以牛磺酸·维生素能量饮和轻盈奶昔替代习惯性美式咖啡来补充专注力，吸纳办公商圈的核心日常需求。',
+        '헬시플레저 · 저당 식단 관리': '健康愉悦 · 低糖饮食管理',
+        '맛과 포만감을 챙기면서도 당·칼로리 부담 없이 한 끼를 대체하려는 2030 다이어터와 바디 케어 고객층을 겨냥해 일반 카페보다 높은 매일 재방문율을 만듭니다.': '面向既要美味与饱腹感、又想无糖无卡负担地替代一餐的 20–30 岁减脂族与身体管理客群，创造高于普通咖啡厅的每日回访率。',
+        '30초 제조 · 높은 객단가 수익 모델': '30 秒出品 · 高客单价盈利模式',
+        '본사 직영 프리믹스 표준화로 바리스타 숙련도 없이 30초 만에 균일한 품질을 구현해 인건비를 낮추고, 저가 커피 대비 높은 객단가로 안정적인 매장 수익을 확보합니다.': '以总部直营预混粉标准化，无需咖啡师技艺，30 秒即可呈现均匀品质，降低人工成本，并以高于低价咖啡的客单价确保门店稳定收益。',
+        'BOOSTER ON 메뉴보드': 'BOOSTER ON 菜单板',
+        '전체 메뉴': '全部菜单',
+        '전체': '全部',
+        '갤러리': '图库',
+        '· 제조': '· 生产',
+        '· 물류': '· 物流',
+        '· 가맹까지': '· 加盟',
+        '가 직접 총괄하는 통합 구조': ' 直接统管的整合结构',
+        '전용 벌크 프리믹스 직접 공급': '专用大包装预混粉直供',
+        '소포장 스틱 대비 포장 원가를 획기적으로 낮춘 B2B 벌크 프리믹스 공급으로 가맹점 및 제휴 매장의 매출총이익률(GP)을 극대화합니다.': '以相比小包装条装大幅降低包装成本的 B2B 大包装预混粉供应，最大化加盟店与合作门店的毛利率（GP）。',
+        '30초 완성 초간편 오퍼레이션': '30 秒完成的极简运营',
+        '찬물·우유에도 뭉침 없이 녹는 R&D 용해 기술로 전문 바리스타 없이 아르바이트 인력만으로도 30초 내 균일한 메뉴 제조가 가능합니다.': '凭借在冷水或牛奶中也不结块的 R&D 溶解技术，无需专业咖啡师，仅靠兼职人员即可在 30 秒内制作出统一品质的饮品。',
+        '본사 직영 물류 · 맞춤 레시피 지원': '总部直营物流 · 定制配方支持',
+        '하남 미사 R&D 랩에서 계절별 신메뉴 개발부터 매장별 상권 특성에 맞춘 전용 시그니처 배합까지 본사가 직접 지원합니다.': '从河南美沙 R&D 实验室的季节新品开发，到针对各门店商圈特性的专属招牌配方，均由总部直接支持。',
+        '모델 A · 단독 플래그십 매장': '模式 A · 独立旗舰店',
+        '모델 B · 피트니스 · 필라테스 숍인숍': '模式 B · 健身 · 普拉提店中店',
+        '모델 C · 기존 카페 B2B 원료 공급': '模式 C · 现有咖啡厅 B2B 原料供应',
+        '이 모델로 상담 신청 →': '以此模式申请咨询 →',
+        '강남·성수 플래그십 매장의 실제 인테리어와 시그니처 메뉴, 현장 영상을 그대로 담았습니다. 카드를 누르면 크게 보기로 이어지고, 묶음 사진·영상은 좌우로 넘겨 볼 수 있습니다.': '完整收录江南·圣水旗舰店的真实装修、招牌菜单与现场视频。点击卡片即可放大查看，成套图片·视频可左右滑动翻阅。',
+        '갤러리를 불러오는 중입니다...': '正在加载图库…',
+        '갤러리를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.': '目前无法加载图库，请稍后再试。',
+        '갤러리를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.': '图库加载失败，请稍后再试。',
+        '아직 등록된 갤러리 사진·동영상이 없습니다.': '尚未上传图库照片或视频。',
+        '곧 공개됩니다.': '即将公开。',
+        '갤러리 카테고리 필터': '图库分类筛选',
+        '플래그십 컨셉 & 본사 R&D 거점': '旗舰店概念 & 总部 R&D 基地',
+        'BOOSTER ON 성수 플래그십 모델': 'BOOSTER ON 圣水旗舰店模型',
+        '콘크리트 그레이 텍스처와 네온 라임 조명 라인이 조화를 이루는 도심형 뉴트리션 카페 표준 인테리어 모델입니다. 테이크아웃 바 중심의 고효율 동선으로 소형 평수에서도 높은 회전율을 구현합니다.': '混凝土灰质感与霓虹青柠灯带和谐相融的都市型营养咖啡厅标准装修模型。以外带吧台为中心的高效动线，即使小面积也能实现高翻台率。',
+        '#네온라임_차콜그레이': '#霓虹青柠_炭灰',
+        '#소형평수_고효율바': '#小面积_高效吧台',
+        '#표준매뉴얼완비': '#标准手册齐备',
+        '(주)원일 F&B 본사': '(주)원일 F&B 总部',
+        '(주)원일 F&B 하남 미사 R&D 랩': '(주)원일 F&B 河南美沙 R&D 实验室',
+        '전용 프리믹스 배합 연구, B2B 샘플 시음 테스트, 가맹점주 실전 오퍼레이션 교육이 진행되는 본사 핵심 거점입니다. 사전 예약 시 전 라인업 시음 및 원가 시뮬레이션 상담이 가능합니다.': '这里是开展专用预混粉配方研究、B2B 样品试饮测试、加盟店主实战运营培训的总部核心基地。提前预约即可试饮全系列并获得成本模拟咨询。',
+        '#자체프리믹스배합': '#自主预混配方',
+        '#원가·레시피표준화': '#成本·配方标准化',
+        '#B2B사전시음·실전교육': '#B2B试饮·实战培训',
+        '간편 파트너십 · 가맹 상담 신청': '简便合作 · 加盟咨询申请',
+        '이메일 문의': '邮件咨询',
+        '성함 / 업체명 *': '姓名 / 公司名 *',
+        '연락처 *': '联系方式 *',
+        '희망 지역': '希望地区',
+        '문의 유형 *': '咨询类型 *',
+        '단독 플래그십 가맹 문의': '独立旗舰店加盟咨询',
+        '피트니스·필라테스 숍인숍 입점': '健身·普拉提店中店入驻',
+        '기존 카페 B2B 벌크 프리믹스 공급': '现有咖啡厅 B2B 大包装预混粉供应',
+        '하남 미사 R&D 랩 샘플 시음 신청': '河南美沙 R&D 实验室样品试饮申请',
+        '기타 비즈니스 제휴': '其他商业合作',
+        '문의 내용': '咨询内容',
+        '무료 상담 및 제안서 신청하기': '申请免费咨询与方案书',
+        '상담 신청 전송에 실패했습니다. 잠시 후 다시 시도해 주세요.': '咨询发送失败，请稍后重试。',
+        '상담 신청 전송에 실패했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.': '咨询发送失败，请检查网络后重试。',
+        '계속 문제가 있으면 아래 이메일로 직접 보내주세요.': '若问题持续，请直接发送邮件至下方地址。',
+        '✉ enterpath1@gmail.com로 메일 보내기': '✉ 发送邮件至 enterpath1@gmail.com',
+        '상담 신청이 정상 접수되었습니다': '咨询已成功提交',
+        '추가 문의 작성하기': '再次填写咨询',
+        '전송 중...': '发送中…',
+        '상호:': '商号：',
+        '대표자:': '代表：',
+        '사업장소재지:': '营业地址：',
+        '업태 / 종목:': '业态 / 项目：',
+        '이메일:': '邮箱：',
+        '경기도 하남시 미사대로 510, 10층 1039호(덕풍동, 한강미사 아이에스 비즈)': '京畿道河南市美沙大路 510，10 层 1039 号（德丰洞，汉江美沙 IS Biz）',
+        '전문, 과학 및 기술서비스업 / 식품 연구 개발업': '专业、科学与技术服务 / 食品研究开发',
+        '건너뛰기': '跳过',
+        '인트로 건너뛰기': '跳过开场',
+        '🔇 소리 켜기': '🔇 开启声音',
+        '🔊 소리 끄기': '🔊 关闭声音',
+        '영상 소리 켜기': '开启视频声音',
+        '영상 소리 끄기': '关闭视频声音',
+        '소리 켜기': '开启声音',
+        '소리 끄기': '关闭声音',
+        '대메뉴 열기': '打开主菜单',
+        '대메뉴 닫기': '关闭主菜单',
+        '모바일 주 메뉴': '手机主菜单',
+        'BOOSTER ON 홈으로 이동 (페이지 새로고침)': '返回 BOOSTER ON 首页（刷新页面）',
+        'BOOSTER ON 아웃트로 영상': 'BOOSTER ON 片尾视频',
+        'BOOSTER ON 인트로': 'BOOSTER ON 开场',
+        'BOOSTER ON 인트로 영상': 'BOOSTER ON 开场视频',
+        '(주)원일 F&B 통합 본사': '(주)원일 F&B 综合总部',
+        '갤러리 크게 보기': '放大查看图库',
+        '갤러리 크게 보기 닫기': '关闭图库查看',
+        '이전 항목': '上一项',
+        '다음 항목': '下一项',
+        '예: 홍길동 / OO피트니스': '例：张三 / OO健身',
+        '예: 서울 성수 / 경기 하남 / 전국': '例：首尔圣水 / 京畿河南 / 全国',
+        '매장 평수, 현재 운영 업종, 궁금하신 프리믹스 품목 등을 자유롭게 적어주세요.': '请自由填写门店面积、目前经营的业态、想了解的预混粉品项等。',
+        '복잡한 회원가입이나 로그인 없이 아래 항목만 남겨주시면': '无需复杂的注册或登录，只需留下以下信息，',
+        '담당자가 빠르게 연락드립니다.': '负责人将尽快与您联系。',
+        '예: 010-0000-0000': '例：010-0000-0000',
+        '언어 선택 / Language': '语言选择',
+        '관리자 로그인': '管理员登录',
+        '강남 플래그십 유니폼·메뉴판': '江南旗舰店制服·菜单板',
+        '네온 라임·슬레이트 그레이 톤으로 정리한 여름·가을 유니폼과 매장 메뉴판 4컷': '以霓虹青柠与石板灰统一呈现的夏秋制服与门店菜单板 4 张照片',
+        '부스터온 강남 플래그십 브랜드 쇼츠': 'BOOSTER ON 江南旗舰店品牌短视频',
+        '강남 플래그십 매장과 시그니처 라인업을 담은 9:16 브랜드 쇼츠 · 42초': '收录江南旗舰店与招牌产品线的 9:16 品牌短视频 · 42 秒',
+        '강남 플래그십 인테리어': '江南旗舰店装修',
+        '네온 라임 + 그레이': '霓虹青柠 + 灰',
+        '성수 플래그십 매장 인테리어': '圣水旗舰店装修',
+        '민트 + 그레이': '薄荷 + 灰'
+      }
+    };
+
+    /* 문장 안에 굵은 글씨·색 span 이 섞여 있어 통째로 바꾸는 문단 (id 기준) */
+    const HTML_TXT = {
+      en: {
+        'hero-lede': 'Beyond chalky supplements, we reboot your day with café-quality refreshing functional drinks. Meet <strong class="text-[#C6FF00]">BOOSTER ON</strong>, the next-generation daily nutrition café crafted with the food R&amp;D expertise of <strong class="text-white font-semibold">(주)원일 F&amp;B</strong>.',
+        'partnership-lede': 'Rather than depending on outside OEMs, our own HQ <strong class="text-white">(주)원일 F&amp;B</strong> designs and produces its dedicated bulk premix in-house and supplies it one-stop to partners nationwide — guaranteeing overwhelming cost competitiveness and consistent taste.',
+        'gallery-section-title': 'See the stores and menu in <span class="text-[#C6FF00]">images &amp; video</span> before you visit'
+      },
+      zh: {
+        'hero-lede': '超越粗糙难咽的补充剂，以咖啡店品质的清爽功能性饮品重启每一天。认识由 <strong class="text-white font-semibold">(주)원일 F&amp;B</strong> 的食品研发实力打造的新一代日常营养咖啡厅 <strong class="text-[#C6FF00]">BOOSTER ON</strong>。',
+        'partnership-lede': '不依赖外部 OEM，由总公司 <strong class="text-white">(주)원일 F&amp;B</strong> 自行设计配方并生产专用大包装预混粉，一站式供应全国合作伙伴，确保压倒性的成本竞争力与统一口味。',
+        'gallery-section-title': '先用<span class="text-[#C6FF00]">图片·视频</span>了解门店与菜单'
+      }
+    };
+
+    /* 탭 제목·설명(검색·공유 미리보기) */
+    const DOC_TXT = {
+      ko: { title: 'BOOSTER ON — NUTRITION CAFE | (주)⁠원일 F&B', desc: '당신의 에너지를 켜다. 커피를 넘어 일상의 에너지를 충전하는 차세대 뉴트리션 카페 BOOSTER ON — (주)⁠원일 F&B 직영 R&D·제조·가맹 브랜드' },
+      en: { title: 'BOOSTER ON — NUTRITION CAFE | (주)⁠원일 F&B', desc: 'Turn your energy on. BOOSTER ON — the next-generation nutrition café that recharges everyday energy beyond coffee, run in-house by (주)⁠원일 F&B.' },
+      zh: { title: 'BOOSTER ON — NUTRITION CAFE | (주)⁠원일 F&B', desc: '点燃你的能量。超越咖啡、为日常能量充电的新一代营养咖啡厅 BOOSTER ON，由 (주)⁠원일 F&B 直营。' }
+    };
+
+    /* 13종 메뉴 (이름·설명·스펙) */
+    const MENU_TXT = {
+      en: {
+        '시그니처 퍼플 에너지 쉐이크': { name: 'Signature Purple Energy Shake', desc: 'Signature reboot energy blending taurine, B vitamins and natural caffeine in a golden ratio', spec: 'Taurine 1,000mg · B-complex' },
+        '그린 에너지 스무디': { name: 'Green Energy Smoothie', desc: 'A refreshing smoothie built on a sweet-and-sour green fruit base with vitality amino acids', spec: 'BCAA · Vitamin C' },
+        '트로피컬 에너지': { name: 'Tropical Energy', desc: 'A refreshing energy drink that lifts your mood with the bright aroma of tropical fruit', spec: 'Taurine · B vitamins' },
+        '베리 에너지': { name: 'Berry Energy', desc: 'A tangy berry mix with vitality vitamins for sharper focus before training', spec: 'B vitamins · Amino acids' },
+        '시트러스 에너지': { name: 'Citrus Energy', desc: 'A citrus energy drink built on the bright acidity and fizz of lime and yuja', spec: 'BCAA · High-dose vitamin C' },
+        '오리지널 프로틴 쉐이크': { name: 'Original Protein Shake', desc: 'A daily high-protein shake with milk\'s own nuttiness and a clean finish — none of the usual fishy aftertaste', spec: '28g protein · Low sugar' },
+        '초콜릿 프로틴 쉐이크': { name: 'Chocolate Protein Shake', desc: 'A recovery shake whose deep cocoa richness rewards you after training', spec: '30g protein · With L-glutamine' },
+        '말차 프로틴 쉐이크': { name: 'Matcha Protein Shake', desc: 'A shake carrying the bittersweet depth of premium Jeju matcha and high protein', spec: '26g protein · With dietary fiber' },
+        '흑임자 프로틴 쉐이크': { name: 'Black Sesame Protein Shake', desc: 'Blended with nutty Korean black sesame — a line favored by seniors and women', spec: '26g protein · With dietary fiber' },
+        '아메리카노': { name: 'Americano', desc: 'Daily coffee from a specialty bean blend with an excellent balance of acidity and body', spec: 'HOT · ICE' },
+        '카페라떼': { name: 'Cafe Latte', desc: 'A latte where creamy milk and specialty espresso meet softly', spec: 'HOT · ICE' },
+        '바닐라라떼': { name: 'Vanilla Latte', desc: 'A sweet latte of fragrant vanilla, milk and espresso', spec: 'HOT · ICE' },
+        '콜드브루': { name: 'Cold Brew', desc: 'A daily cold brew, cold-extracted for a clean, smooth flavor', spec: 'ONLY ICE' }
+      },
+      zh: {
+        '시그니처 퍼플 에너지 쉐이크': { name: '招牌紫能量奶昔', desc: '以黄金比例调配牛磺酸、B 族维生素与天然咖啡因的招牌重启能量饮', spec: '牛磺酸 1,000mg · B 族复合' },
+        '그린 에너지 스무디': { name: '绿色能量冰沙', desc: '在酸甜的绿色水果基底中加入活力氨基酸的清爽冰沙', spec: 'BCAA · 维生素 C' },
+        '트로피컬 에너지': { name: '热带能量饮', desc: '以热带水果的明媚风味提振心情的清爽能量饮', spec: '牛磺酸 · B 族维生素' },
+        '베리 에너지': { name: '莓果能量饮', desc: '在酸爽莓果混合中加入活力维生素，运动前提升专注力的清爽饮品', spec: 'B 族维生素 · 氨基酸' },
+        '시트러스 에너지': { name: '柑橘能量饮', desc: '突出青柠与香柚清爽酸味与清凉感的柑橘能量饮', spec: 'BCAA · 高含量维生素 C' },
+        '오리지널 프로틴 쉐이크': { name: '原味蛋白奶昔', desc: '去除常见腥味，保留牛奶本真香醇与干净口感的日常高蛋白奶昔', spec: '蛋白质 28g · 低糖配方' },
+        '초콜릿 프로틴 쉐이크': { name: '巧克力蛋白奶昔', desc: '以浓郁可可风味作为运动后奖励的恢复奶昔', spec: '蛋白质 30g · 含 L-谷氨酰胺' },
+        '말차 프로틴 쉐이크': { name: '抹茶蛋白奶昔', desc: '融合济州高级抹茶的微苦风味与高蛋白的奶昔', spec: '蛋白质 26g · 含膳食纤维' },
+        '흑임자 프로틴 쉐이크': { name: '黑芝麻蛋白奶昔', desc: '以香醇的韩国产黑芝麻调制，深受长者与女性顾客喜爱', spec: '蛋白质 26g · 含膳食纤维' },
+        '아메리카노': { name: '美式咖啡', desc: '酸度与醇厚度平衡出色的精品拼配豆日常咖啡', spec: 'HOT · ICE' },
+        '카페라떼': { name: '拿铁', desc: '香醇牛奶与精品浓缩柔和融合的拿铁', spec: 'HOT · ICE' },
+        '바닐라라떼': { name: '香草拿铁', desc: '香草、牛奶与浓缩咖啡交融的甜香拿铁', spec: 'HOT · ICE' },
+        '콜드브루': { name: '冷萃咖啡', desc: '低温萃取，口感干净柔顺的日常冷萃', spec: 'ONLY ICE' }
+      }
+    };
+
+    /* 제휴 모델 3종 */
+    const MODEL_TXT = {
+      en: {
+        flagship: {
+          title: 'Open a standalone BOOSTER ON flagship',
+          desc: 'A classic nutrition café model adopting the Seongsu store\'s standard interior manual and the full (주)⁠원일 F&B dedicated premix lineup.',
+          points: [
+            'Designed for 33–50㎡ high-turnover takeout and bar operations',
+            'High store margins through HQ-direct bulk premix supply',
+            '1:1 hands-on recipe and operation training at the Hanam Misa R&D Lab before opening'
+          ],
+          target: 'Recommended locations: office clusters, station areas, trade areas near running courses'
+        },
+        shopinshop: {
+          title: 'Fitness · Pilates · golf shop-in-shop',
+          desc: 'Build a BOOSTER ON nutrition bar in 6.6–10㎡ of idle space inside an existing fitness facility with minimal equipment and create extra revenue.',
+          points: [
+            'Minimal kitchen construction — operate at once with just a blender and refrigeration',
+            'Membership-linked drink packages (pre-workout booster + post-workout shake)',
+            '30-second prep by existing front-desk staff, no professional barista'
+          ],
+          target: 'Recommended for: large fitness centers, Pilates studios, indoor golf and CrossFit'
+        },
+        b2b: {
+          title: 'B2B ingredient supply for independent cafés and franchises',
+          desc: 'Add high-margin protein shakes and energy boosters to your current menu right away — no rebranding needed.',
+          points: [
+            'Direct delivery of (주)⁠원일 F&B bulk premix in large volumes',
+            'Offsets seasonal slowdowns and lifts the average ticket (KRW 6,500–6,800)',
+            'Store promo materials (menu board design draft) and a recipe guide included'
+          ],
+          target: 'Recommended for: independent cafés, bakery cafés and study cafés that need a higher ticket'
+        }
+      },
+      zh: {
+        flagship: {
+          title: '开设 BOOSTER ON 独立旗舰店',
+          desc: '采用圣水店标准装修手册与 (주)⁠원일 F&B 专用预混粉全套产品线的正统营养咖啡厅模式。',
+          points: [
+            '为 10~15 坪（约 33~50㎡）高翻台外带与吧台专门设计',
+            '以总部直营大包装预混粉供应确保高门店收益率',
+            '开业前在河南美沙 R&D 实验室进行 1:1 实战配方与运营培训'
+          ],
+          target: '推荐商圈：办公密集区、地铁站周边、临近跑步路线的商圈'
+        },
+        shopinshop: {
+          title: '健身 · 普拉提 · 高尔夫店中店',
+          desc: '在现有运动设施内 2~3 坪（约 6.6~10㎡）的闲置空间，以最少设备搭建 BOOSTER ON 专用营养吧，创造附加营收。',
+          points: [
+            '最大限度减少厨房施工 · 仅凭搅拌机与冷藏设备即可运营',
+            '可运营与会员卡联动的饮品套餐（运动前能量饮 + 运动后奶昔）',
+            '无需专业咖啡师，由现有前台人员 30 秒出品'
+          ],
+          target: '推荐对象：大型健身中心、普拉提工作室、室内高尔夫·CrossFit'
+        },
+        b2b: {
+          title: '现有个人咖啡厅 · 连锁品牌 B2B 原料供应',
+          desc: '无需更换商号，即可在现有咖啡厅菜单上立即加入高毛利蛋白奶昔与能量饮新品。',
+          points: [
+            '直接供货 (주)⁠원일 F&B 生产的大容量预混粉',
+            '弥补季节性淡季营收，并提升客单价（6,500~6,800 韩元）',
+            '提供门店专用宣传物料（菜单板设计稿）与配方指南'
+          ],
+          target: '推荐对象：需要提升客单价的个人咖啡厅、烘焙咖啡厅、自习咖啡厅'
+        }
+      }
+    };
+
+    /* 갤러리 카테고리 이름 (DB에 한국어로 저장된 값을 표시할 때만 번역) */
+    const CAT_TXT = {
+      en: { '전체': 'All', '강남 플래그십': 'Gangnam Flagship', '성수 플래그십': 'Seongsu Flagship', '매장·인테리어': 'Store · Interior', '메뉴': 'Menu', '브랜드': 'Brand', '제조·R&D': 'Production · R&D', '행사·파트너': 'Events · Partners', '갤러리': 'Gallery' },
+      zh: { '전체': '全部', '강남 플래그십': '江南旗舰店', '성수 플래그십': '圣水旗舰店', '매장·인테리어': '门店·装修', '메뉴': '菜单', '브랜드': '品牌', '제조·R&D': '制作·R&D', '행사·파트너': '活动·伙伴', '갤러리': '图库' }
+    };
+
+    function tr(key) {
+      if (currentLang === 'ko') return key;
+      const d = TXT[currentLang];
+      return (d && Object.prototype.hasOwnProperty.call(d, key)) ? d[key] : key;
+    }
+
+    function normKey(s) {
+      return String(s).replace(/[\u2060\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    const ORIG_TXT = new WeakMap();   // textNode → { lead, core, tail }
+    const ORIG_ATTR = new WeakMap();  // element → { placeholder/aria-label/title 원본 }
+    const ORIG_HTML = new Map();      // id → 원래 innerHTML
+
+    function applyTextNodes(lang) {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const p = node.parentNode;
+          if (!p) return NodeFilter.FILTER_REJECT;
+          const tag = p.nodeName;
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return NodeFilter.FILTER_REJECT;
+          if (p.closest && p.closest('#admin-app, #admin-login-modal')) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      const dict = TXT[lang];
+      nodes.forEach(node => {
+        let rec = ORIG_TXT.get(node);
+        if (!rec) {
+          const raw = node.nodeValue;
+          const lead = (raw.match(/^\s*/) || [''])[0];
+          const tail = raw.length > lead.length ? (raw.match(/\s*$/) || [''])[0] : '';
+          const core = raw.slice(lead.length, raw.length - tail.length);
+          rec = { lead, core, tail };
+          ORIG_TXT.set(node, rec);
+        }
+        if (!rec.core) return;
+        const key = normKey(rec.core);
+        const hit = (lang !== 'ko' && dict) ? dict[key] : null;
+        node.nodeValue = hit ? (rec.lead + hit + rec.tail) : (rec.lead + rec.core + rec.tail);
+      });
+    }
+
+    const ATTR_NAMES = ['placeholder', 'aria-label', 'title'];
+
+    function applyAttrNodes(lang) {
+      const dict = TXT[lang];
+      document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => {
+        if (el.closest && el.closest('#admin-app, #admin-login-modal')) return;
+        if (!ORIG_ATTR.has(el)) {
+          const o = {};
+          ATTR_NAMES.forEach(a => { if (el.hasAttribute(a)) o[a] = el.getAttribute(a); });
+          ORIG_ATTR.set(el, o);
+        }
+        const o = ORIG_ATTR.get(el);
+        Object.keys(o).forEach(a => {
+          const key = normKey(o[a]);
+          const hit = (lang !== 'ko' && dict) ? dict[key] : null;
+          el.setAttribute(a, hit || o[a]);
+        });
+      });
+    }
+
+    function applyHtmlBlocks(lang) {
+      ['hero-lede', 'partnership-lede', 'gallery-section-title'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (!ORIG_HTML.has(id)) ORIG_HTML.set(id, el.innerHTML);
+        const dict = HTML_TXT[lang];
+        el.innerHTML = (lang !== 'ko' && dict && dict[id]) ? dict[id] : ORIG_HTML.get(id);
+      });
+    }
+
+    function applyDocMeta(lang) {
+      const m = DOC_TXT[lang] || DOC_TXT.ko;
+      if (m.title) document.title = m.title;
+      const d = document.querySelector('meta[name="description"]');
+      if (d && m.desc) d.setAttribute('content', m.desc);
+    }
+
+    function localizeMenuItem(item) {
+      if (currentLang === 'ko') return item;
+      const d = MENU_TXT[currentLang];
+      const t = d && d[item.name];
+      if (!t) return item;
+      return {
+        category: item.category,
+        tag: item.tag,
+        // 영어 모드에서는 작은 회색 줄에 한국어 원어 이름을 두어 매장에서 바로 통하게 한다
+        eng: currentLang === 'en' ? item.name : item.eng,
+        price: item.price,
+        name: t.name || item.name,
+        desc: t.desc || item.desc,
+        spec: t.spec || item.spec
+      };
+    }
+
+    function localizeModel(key) {
+      const base = partnershipModels[key] || partnershipModels.flagship;
+      if (currentLang === 'ko') return base;
+      const d = MODEL_TXT[currentLang];
+      const t = d && d[key];
+      if (!t) return base;
+      return {
+        badge: base.badge,
+        title: t.title || base.title,
+        desc: t.desc || base.desc,
+        points: t.points || base.points,
+        target: t.target || base.target
+      };
+    }
+
+    function galleryCatLabel(c) {
+      if (!c) return tr('갤러리');
+      if (currentLang === 'ko') return c;
+      const d = CAT_TXT[currentLang] || {};
+      return d[c] || c;
+    }
+
+    function galleryCountLabel(count) {
+      if (currentLang === 'zh') return '📷 ' + count + ' 张';
+      if (currentLang === 'en') return '📷 ' + count + (count > 1 ? ' photos' : ' photo');
+      return '📷 ' + count + '장';
+    }
+
+    function galleryEmptyCatMsg(cat) {
+      const label = galleryCatLabel(cat);
+      if (currentLang === 'zh') return '“' + label + '”分类中暂无内容。';
+      if (currentLang === 'en') return 'No items are registered in the "' + label + '" category.';
+      return "'" + label + "' 카테고리에 등록된 항목이 없습니다.";
+    }
+
+    function lightboxItemAria(n) {
+      if (currentLang === 'zh') return '查看第 ' + n + ' 项';
+      if (currentLang === 'en') return 'View item ' + n;
+      return n + '번째 항목 보기';
+    }
+
+    function inquirySummary(name, phone, type) {
+      if (currentLang === 'zh') return name + '（' + phone + '）的 [' + type + '] 咨询已收到。(주)원일 F&B 负责人将尽快与您联系。';
+      if (currentLang === 'en') return 'Thank you, ' + name + ' (' + phone + '). Your [' + type + '] inquiry has been received — a (주)원일 F&B representative will contact you shortly.';
+      return name + '님(' + phone + ')의 [' + type + '] 문의가 접수되었습니다. (주)원일 F&B 담당자가 확인 후 신속히 연락드리겠습니다.';
+    }
+
+    /* 언어를 바꿔도 상태(켜짐/꺼짐)에 맞춰 다시 써 주는 동적 버튼 라벨 */
+    function syncSoundLabels() {
+      const ss = document.getElementById('splash-sound');
+      if (ss) {
+        const on = ss.getAttribute('aria-pressed') === 'true';
+        ss.textContent = on ? tr('🔊 소리 끄기') : tr('🔇 소리 켜기');
+        ss.setAttribute('aria-label', on ? tr('영상 소리 끄기') : tr('영상 소리 켜기'));
+      }
+      const hs = document.getElementById('hero-outro-sound');
+      if (hs) {
+        const on = hs.getAttribute('aria-pressed') === 'true';
+        hs.setAttribute('aria-label', on ? tr('영상 소리 끄기') : tr('영상 소리 켜기'));
+        hs.title = on ? tr('소리 끄기') : tr('소리 켜기');
+      }
+    }
+
+    function applyLang(lang) {
+      currentLang = LANGS[lang] ? lang : 'ko';
+      try { localStorage.setItem(LANG_KEY, currentLang); } catch (err) {}
+      document.documentElement.setAttribute('lang', LANGS[currentLang].html);
+      applyTextNodes(currentLang);
+      applyAttrNodes(currentLang);
+      applyHtmlBlocks(currentLang);
+      applyDocMeta(currentLang);
+      const lbl = document.getElementById('lang-btn-label');
+      if (lbl) lbl.textContent = LANGS[currentLang].short;
+      document.querySelectorAll('.lang-option').forEach(b => {
+        b.setAttribute('aria-selected', b.dataset.lang === currentLang ? 'true' : 'false');
+      });
+      syncSoundLabels();
+      if (typeof filterMenu === 'function') filterMenu(currentMenuCategory);
+      if (typeof selectModel === 'function') selectModel(currentModelKey);
+      if (typeof renderPublicGallery === 'function' && galleryGroupsCache.length) renderPublicGallery();
+      if (lightboxOpen && typeof renderLightbox === 'function') renderLightbox();
+    }
+
+    function toggleLangMenu(e) {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      const menu = document.getElementById('lang-menu');
+      const btn = document.getElementById('lang-btn');
+      if (!menu || !btn) return;
+      const willOpen = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !willOpen);
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+
+    function closeLangMenu() {
+      const menu = document.getElementById('lang-menu');
+      const btn = document.getElementById('lang-btn');
+      if (menu) menu.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function setLang(code) {
+      closeLangMenu();
+      if (code !== currentLang) applyLang(code);
+    }
+
+    document.addEventListener('click', (e) => {
+      const box = document.getElementById('lang-switch');
+      if (box && !box.contains(e.target)) closeLangMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeLangMenu();
+    });
+
+    function initLang() {
+      let saved = 'ko';
+      try { saved = localStorage.getItem(LANG_KEY) || 'ko'; } catch (err) {}
+      if (!LANGS[saved]) saved = 'ko';
+      applyLang(saved);
+    }
+
     const menuItems = [
       // ── ENERGY BOOSTER (5종) ──
       {
@@ -1195,6 +1874,7 @@
     };
 
     function filterMenu(category) {
+      currentMenuCategory = category || 'all';
       document.querySelectorAll('.menu-tab').forEach(btn => {
         if (btn.dataset.cat === category) {
           btn.className = 'menu-tab w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#C6FF00] text-[#121517] transition-all';
@@ -1203,9 +1883,9 @@
         }
       });
 
-      const filtered = category === 'all' ? menuItems : menuItems.filter(item => item.category === category);
+      const filtered = currentMenuCategory === 'all' ? menuItems : menuItems.filter(item => item.category === currentMenuCategory);
       const grid = document.getElementById('menu-grid');
-      grid.innerHTML = filtered.map(item => `
+      grid.innerHTML = filtered.map(rawItem => { const item = localizeMenuItem(rawItem); return `
         <div class="bg-[#22272A] rounded-2xl p-5 sm:p-7 border border-white/10 hover:border-[#C6FF00]/60 transition-all flex flex-col justify-between group">
           <div>
             <div class="flex items-center justify-between gap-2 mb-4">
@@ -1220,7 +1900,7 @@
             <span class="text-[#C6FF00]">●</span> ${item.spec}
           </div>
         </div>
-      `).join('');
+      `; }).join('');
     }
 
     function selectModel(key) {
@@ -1232,7 +1912,8 @@
         }
       });
 
-      const m = partnershipModels[key];
+      currentModelKey = key;
+      const m = localizeModel(key);
       document.getElementById('model-detail').innerHTML = `
         <div class="lg:col-span-2 space-y-4">
           <span class="inline-block px-3 py-1 rounded bg-[#C6FF00]/15 text-[#C6FF00] font-display font-bold text-xs tracking-wider">${m.badge}</span>
@@ -1246,7 +1927,7 @@
           <p class="text-xs font-bold text-[#C6FF00] uppercase tracking-wider">TARGET &amp; FIT</p>
           <p class="text-sm text-gray-200 leading-relaxed font-medium">${m.target}</p>
           <a href="#contact" class="block w-full text-center py-3 rounded-lg bg-[#C6FF00] text-[#121517] font-extrabold text-sm hover:bg-[#D4FF00] transition-colors">
-            이 모델로 상담 신청 →
+            ${tr('이 모델로 상담 신청 →')}
           </a>
         </div>
       `;
@@ -1298,13 +1979,12 @@
       errorBox.classList.add('hidden');
       const originalLabel = submitBtn.textContent;
       submitBtn.disabled = true;
-      submitBtn.textContent = '전송 중...';
+      submitBtn.textContent = tr('전송 중...');
 
       const showSuccess = () => {
         form.classList.add('hidden');
         document.getElementById('inquiry-success').classList.remove('hidden');
-        document.getElementById('success-summary').textContent =
-          `${name}님(${phone})의 [${type}] 문의가 접수되었습니다. (주)⁠원일 F&B 담당자가 확인 후 신속히 연락드리겠습니다.`;
+        document.getElementById('success-summary').textContent = inquirySummary(name, phone, type);
       };
 
       // 1) Primary: save to Supabase `inquiries` table
@@ -1363,7 +2043,7 @@
           if (mailOk) {
             showSuccess();
           } else {
-            errorText.textContent = '상담 신청 전송에 실패했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.';
+            errorText.textContent = tr('상담 신청 전송에 실패했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.');
             errorBox.classList.remove('hidden');
             errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
@@ -1499,7 +2179,7 @@
 
     function galleryCountBadge(count) {
       if (!(count > 1)) return '';
-      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#C6FF00] text-[#121517] text-[10px] font-bold tracking-tight shadow">📷 ${count}장</span>`;
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#C6FF00] text-[#121517] text-[10px] font-bold tracking-tight shadow">${galleryCountLabel(count)}</span>`;
     }
 
     function galleryBadges(group) {
@@ -1521,9 +2201,9 @@
     async function loadPublicGallery() {
       const body = document.getElementById('gallery-inline-body');
       if (!body) return;
-      body.innerHTML = '<div class="py-16 text-center text-sm text-gray-400">갤러리를 불러오는 중입니다...</div>';
+      body.innerHTML = '<div class="py-16 text-center text-sm text-gray-400">' + escHtml(tr('갤러리를 불러오는 중입니다...')) + '</div>';
       if (!sb) {
-        body.innerHTML = '<div class="py-16 text-center text-sm text-gray-300">갤러리를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.</div>';
+        body.innerHTML = '<div class="py-16 text-center text-sm text-gray-300">' + escHtml(tr('갤러리를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.')) + '</div>';
         return;
       }
       const { data, error } = await sb.from('gallery_items')
@@ -1532,7 +2212,7 @@
         .order('created_at', { ascending: false });
       if (error) {
         console.error('Gallery load failed:', error);
-        body.innerHTML = '<div class="py-16 text-center text-sm text-gray-300">갤러리를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
+        body.innerHTML = '<div class="py-16 text-center text-sm text-gray-300">' + escHtml(tr('갤러리를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')) + '</div>';
         return;
       }
       galleryItemsCache = data || [];
@@ -1556,8 +2236,8 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5zm3 11l4-4 3 3 2-2 4 4M8.5 8.5h.01"/>
               </svg>
             </div>
-            <p class="text-base font-bold text-white">아직 등록된 갤러리 사진·동영상이 없습니다.</p>
-            <p class="mt-1.5 text-sm text-gray-400">곧 공개됩니다.</p>
+            <p class="text-base font-bold text-white">${escHtml(tr('아직 등록된 갤러리 사진·동영상이 없습니다.'))}</p>
+            <p class="mt-1.5 text-sm text-gray-400">${escHtml(tr('곧 공개됩니다.'))}</p>
           </div>`;
         return;
       }
@@ -1567,14 +2247,14 @@
       galleryCategoriesCache = cats;
       if (!cats.includes(galleryActiveCategory)) galleryActiveCategory = '전체';
 
-      const tabs = `<div id="gallery-filter-tabs" class="flex flex-wrap items-center gap-2 mb-4 sm:mb-5" role="tablist" aria-label="갤러리 카테고리 필터">` +
+      const tabs = `<div id="gallery-filter-tabs" class="flex flex-wrap items-center gap-2 mb-4 sm:mb-5" role="tablist" aria-label="${escHtml(tr('갤러리 카테고리 필터'))}">` +
         cats.map((c, i) => {
           const active = c === galleryActiveCategory;
           const cnt = c === '전체' ? galleryGroupsCache.length : galleryGroupsCache.filter(g => g.category === c).length;
           return `<button type="button" role="tab" aria-selected="${active ? 'true' : 'false'}" onclick="setGalleryCategory(${i})"
             class="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors ${active
               ? 'bg-[#C6FF00] text-[#121517]'
-              : 'bg-white/5 text-gray-300 border border-white/10 hover:border-[#C6FF00]/50 hover:text-white'}">${escHtml(c)} <span class="opacity-70">${cnt}</span></button>`;
+              : 'bg-white/5 text-gray-300 border border-white/10 hover:border-[#C6FF00]/50 hover:text-white'}">${escHtml(galleryCatLabel(c))} <span class="opacity-70">${cnt}</span></button>`;
         }).join('') + `</div>`;
 
       const visible = galleryActiveCategory === '전체'
@@ -1588,18 +2268,18 @@
         <button type="button" onclick="openLightboxByKey('${escHtml(g.key)}', 0)" class="group text-left min-w-0 bg-[#22272A] rounded-2xl overflow-hidden border border-white/10 hover:border-[#C6FF00]/60 transition-all">
           <div class="relative aspect-[4/3] overflow-hidden bg-[#16191B]">
             ${isVid
-              ? `<video src="${escHtml(galleryVideoCardSrc(g.cover))}"${galleryVideoCardAttrs(g.cover)} muted playsinline aria-label="${escHtml(g.title)}" class="w-full h-full object-cover pointer-events-none"></video>`
-              : `<img src="${escHtml(g.cover.image_url)}" alt="${escHtml(g.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />`}
+              ? `<video src="${escHtml(galleryVideoCardSrc(g.cover))}"${galleryVideoCardAttrs(g.cover)} muted playsinline aria-label="${escHtml(tr(g.title))}" class="w-full h-full object-cover pointer-events-none"></video>`
+              : `<img src="${escHtml(g.cover.image_url)}" alt="${escHtml(tr(g.title))}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />`}
             ${galleryBadges(g)}
           </div>
           <div class="p-4">
-            <span class="inline-block px-2 py-0.5 rounded bg-[#C6FF00]/15 text-[#C6FF00] text-[10px] font-bold tracking-wider">${escHtml(g.category || '갤러리')}</span>
-            <h3 class="mt-2 text-sm font-extrabold text-white group-hover:text-[#C6FF00] transition-colors break-words">${escHtml(g.title)}</h3>
-            ${g.description ? `<p class="mt-1 text-xs text-gray-400 leading-relaxed whitespace-pre-wrap break-words">${escHtml(g.description)}</p>` : ''}
+            <span class="inline-block px-2 py-0.5 rounded bg-[#C6FF00]/15 text-[#C6FF00] text-[10px] font-bold tracking-wider">${escHtml(galleryCatLabel(g.category || '갤러리'))}</span>
+            <h3 class="mt-2 text-sm font-extrabold text-white group-hover:text-[#C6FF00] transition-colors break-words">${escHtml(tr(g.title))}</h3>
+            ${g.description ? `<p class="mt-1 text-xs text-gray-400 leading-relaxed whitespace-pre-wrap break-words">${escHtml(tr(g.description))}</p>` : ''}
           </div>
         </button>`;
           }).join('') + `</div>`
-        : `<div class="py-14 text-center text-sm text-gray-400">'${escHtml(galleryActiveCategory)}' 카테고리에 등록된 항목이 없습니다.</div>`;
+        : `<div class="py-14 text-center text-sm text-gray-400">${escHtml(galleryEmptyCatMsg(galleryActiveCategory))}</div>`;
 
       body.innerHTML = tabs + grid;
     }
@@ -1677,9 +2357,9 @@
         img.alt = it.title || '';
       }
 
-      document.getElementById('gallery-lightbox-cat').textContent = it.category || lightboxGroup.category || 'GALLERY';
-      document.getElementById('gallery-lightbox-title').textContent = it.title || lightboxGroup.title || '';
-      document.getElementById('gallery-lightbox-desc').textContent = it.description || lightboxGroup.description || '';
+      document.getElementById('gallery-lightbox-cat').textContent = galleryCatLabel(it.category || lightboxGroup.category || 'GALLERY');
+      document.getElementById('gallery-lightbox-title').textContent = tr(it.title || lightboxGroup.title || '');
+      document.getElementById('gallery-lightbox-desc').textContent = tr(it.description || lightboxGroup.description || '');
 
       const multi = items.length > 1;
       // 영상이면 라이트박스가 커지는 모드 (모바일 전체 화면 / PC 86vh)
@@ -1707,7 +2387,7 @@
           strip.innerHTML = items.map((x, i) => {
             const xv = isVideoItem(x);
             const active = i === lightboxIndex;
-            return `<button type="button" onclick="lightboxGoTo(${i})" aria-label="${i + 1}번째 항목 보기"
+            return `<button type="button" onclick="lightboxGoTo(${i})" aria-label="${escHtml(lightboxItemAria(i + 1))}"
               class="relative shrink-0 w-14 h-10 sm:w-16 sm:h-11 rounded-lg overflow-hidden border-2 ${active ? 'border-[#C6FF00]' : 'border-white/15 opacity-70 hover:opacity-100'} transition">
               ${xv
                 ? `<video src="${escHtml(galleryVideoCardSrc(x))}"${galleryVideoCardAttrs(x)} muted playsinline class="w-full h-full object-cover pointer-events-none"></video><span class="absolute inset-0 flex items-center justify-center text-[10px] text-white bg-black/30 pointer-events-none">▶</span>`
@@ -2491,7 +3171,7 @@
       if (!panel || !btn) return;
       panel.classList.toggle('is-open', open);
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      btn.setAttribute('aria-label', open ? '대메뉴 닫기' : '대메뉴 열기');
+      btn.setAttribute('aria-label', open ? tr('대메뉴 닫기') : tr('대메뉴 열기'));
       document.getElementById('mobile-menu-icon-open').classList.toggle('hidden', open);
       document.getElementById('mobile-menu-icon-close').classList.toggle('hidden', !open);
       const backdrop = document.getElementById('mobile-menu-backdrop');
@@ -2548,8 +3228,8 @@
         const on = !video.muted;
         if (icon) icon.textContent = on ? '🔊' : '🔇';
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        btn.setAttribute('aria-label', on ? '영상 소리 끄기' : '영상 소리 켜기');
-        btn.title = on ? '소리 끄기' : '소리 켜기';
+        btn.setAttribute('aria-label', on ? tr('영상 소리 끄기') : tr('영상 소리 켜기'));
+        btn.title = on ? tr('소리 끄기') : tr('소리 켜기');
       }
 
       function playOnce() {
@@ -2642,9 +3322,9 @@
 
       function paintSound() {
         if (!soundBtn) return;
-        soundBtn.textContent = isSoundOn ? '🔊 소리 끄기' : '🔇 소리 켜기';
+        soundBtn.textContent = isSoundOn ? tr('🔊 소리 끄기') : tr('🔇 소리 켜기');
         soundBtn.setAttribute('aria-pressed', isSoundOn ? 'true' : 'false');
-        soundBtn.setAttribute('aria-label', isSoundOn ? '영상 소리 끄기' : '영상 소리 켜기');
+        soundBtn.setAttribute('aria-label', isSoundOn ? tr('영상 소리 끄기') : tr('영상 소리 켜기'));
       }
 
       function playSafe() {
@@ -2732,8 +3412,9 @@
     }
 
     // Initialize default views
-    filterMenu('all');
-    selectModel('flagship');
+    initLang();                                // 저장된 언어(기본 한국어) 적용
+    filterMenu(currentMenuCategory);
+    selectModel(currentModelKey);
     loadPublicGallery();
   </script>
 </body>
