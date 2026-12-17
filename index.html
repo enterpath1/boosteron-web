@@ -106,13 +106,13 @@
     .hero-outro-slot {
       position: absolute;
       top: 50%;
-      right: 7.5rem;            /* 기존 정지 로고(right-8)보다 왼쪽으로 */
-      margin-top: -17rem;       /* .hero-outro 높이(34rem)의 반 → 세로 중앙 (transform은 섞임 방지를 깨서 사용 안 함) */
+      right: clamp(2rem, 6.5vw, 8rem);   /* 기존 정지 로고(right-8)보다 왼쪽으로 */
+      margin-top: calc(clamp(23rem, 36vw, 34rem) * -0.5);  /* 세로 중앙 (transform은 섞임 방지를 깨서 사용 안 함) */
       pointer-events: none;
     }
     .hero-outro {
       display: block;
-      height: 34rem;            /* 544px */
+      height: clamp(23rem, 36vw, 34rem);
       width: auto;
       mix-blend-mode: screen;
       filter: contrast(1.32) brightness(1.03) saturate(1.05);
@@ -121,8 +121,8 @@
     }
     .hero-outro-sound {
       position: absolute;
-      right: 0.1rem;
-      bottom: 3.1rem;
+      right: 2%;
+      bottom: 8.5%;
       width: 2rem;
       height: 2rem;
       display: inline-flex;
@@ -145,9 +145,8 @@
       background: rgba(198, 255, 0, 0.08);
       outline: none;
     }
-    @media (max-width: 1279px) {
-      .hero-outro-slot { right: 3.5rem; margin-top: -13rem; }
-      .hero-outro { height: 26rem; }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-outro-sound { transition: none; }
     }
     .grid-bg {
       background-image: 
@@ -328,8 +327,8 @@
 
     <!-- Decorative Right: outro motion logo — 새로고침 시 한 번만 재생하고 완성 프레임에서 멈춤 -->
     <div class="hero-outro-slot hidden lg:block">
-      <video id="hero-outro" class="hero-outro" src="assets/hero-outro.mp4"
-             poster="assets/hero-outro-poster.jpg" width="1000" height="1160"
+      <video id="hero-outro" class="hero-outro" src="assets/hero-outro.mp4?v=20261217"
+             poster="assets/hero-outro-poster.jpg?v=20261217" width="800" height="928"
              muted playsinline preload="metadata" disablepictureinpicture
              aria-label="BOOSTER ON 아웃트로 영상"></video>
       <button id="hero-outro-sound" type="button" class="hero-outro-sound" aria-label="영상 소리 켜기" aria-pressed="false" title="소리 켜기">
