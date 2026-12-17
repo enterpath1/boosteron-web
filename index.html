@@ -106,7 +106,7 @@
     .hero-outro-slot {
       position: absolute;
       top: 50%;
-      right: clamp(2rem, 6.5vw, 8rem);   /* 기존 정지 로고(right-8)보다 왼쪽으로 */
+      right: clamp(0.75rem, 1.6vw, 2rem);   /* 기존 정지 로고 자리(right-8) 쪽으로 다시 오른쪽 */
       margin-top: calc(clamp(23rem, 36vw, 34rem) * -0.5);  /* 세로 중앙 (transform은 섞임 방지를 깨서 사용 안 함) */
       pointer-events: none;
     }
@@ -352,8 +352,8 @@
     <div class="hero-outro-slot hidden xl:block">
       <!-- 영상 종료 후 서서히 나타나는 이전 버전의 은은한 정지 로고 (영상 속 심벌과 같은 위치·크기) -->
       <img id="hero-outro-still" class="hero-outro-still" src="assets/boosteron-symbol.png" alt="" width="427" height="534" aria-hidden="true" />
-      <video id="hero-outro" class="hero-outro" src="assets/hero-outro.mp4?v=20261217e"
-             poster="assets/hero-outro-poster.jpg?v=20261217b" width="800" height="928"
+      <video id="hero-outro" class="hero-outro" src="assets/hero-outro.mp4?v=20261217f"
+             poster="assets/hero-outro-poster.jpg?v=20261217f" width="800" height="928"
              muted playsinline preload="metadata" disablepictureinpicture
              aria-label="BOOSTER ON 아웃트로 영상"></video>
       <button id="hero-outro-sound" type="button" class="hero-outro-sound" aria-label="영상 소리 켜기" aria-pressed="false" title="소리 켜기">
