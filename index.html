@@ -309,7 +309,7 @@
   <!-- 모바일 스플래시 인트로 (1280px 미만만): 열거나 새로고침할 때 아웃트로 영상을 1회 재생하고 본문으로 -->
   <div id="splash-intro" class="fixed inset-0 z-[9999] bg-[#16191b] items-center justify-center" aria-label="BOOSTER ON 인트로">
     <video id="splash-video" src="assets/hero-outro.mp4?v=20261217f" poster="assets/hero-outro-poster.jpg?v=20261217f"
-           muted playsinline preload="auto" disablepictureinpicture aria-label="BOOSTER ON 인트로 영상"></video>
+           muted autoplay playsinline preload="auto" disablepictureinpicture aria-label="BOOSTER ON 인트로 영상"></video>
     <button id="splash-skip" type="button" class="splash-btn" aria-label="인트로 건너뛰기">건너뛰기</button>
     <button id="splash-sound" type="button" class="splash-btn" aria-pressed="false" aria-label="영상 소리 켜기">🔇 소리 켜기</button>
   </div>
@@ -2572,7 +2572,7 @@
       });
     })();
 
-    // 모바일 스플래시 인트로: 열거나 새로고침할 때 아웃트로 영상을 (소리와 함께) 1회 재생하고 본문으로 넘어간다
+    // 모바일 스플래시 인트로: 음소거 자동재생으로 시작하고, 탭 한 번이면 소리가 켜진다
     (function splashIntro() {
       const el = document.getElementById('splash-intro');
       if (!el) return;
@@ -2583,6 +2583,8 @@
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       let done = false;
       let timer = null;
+      // 소리 상태는 이 변수 하나로만 관리한다. 영상의 muted는 항상 이 값에서 파생된다.
+      let isSoundOn = false;
 
       function unlockScroll() {
         document.documentElement.style.removeProperty('overflow');
@@ -2612,97 +2614,79 @@
       document.body.style.overflow = 'hidden';
 
       function paintSound() {
-        const on = !video.muted;
-        soundBtn.textContent = on ? '🔊 소리 끄기' : '🔇 소리 켜기';
-        soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        soundBtn.setAttribute('aria-label', on ? '영상 소리 끄기' : '영상 소리 켜기');
+        if (!soundBtn) return;
+        soundBtn.textContent = isSoundOn ? '🔊 소리 끄기' : '🔇 소리 켜기';
+        soundBtn.setAttribute('aria-pressed', isSoundOn ? 'true' : 'false');
+        soundBtn.setAttribute('aria-label', isSoundOn ? '영상 소리 끄기' : '영상 소리 켜기');
       }
 
       function playSafe() {
-        const p = video.play();
-        if (p && typeof p.catch === 'function') p.catch(() => {});
-        return p;
+        try {
+          const p = video.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (err) {}
       }
 
-      // 사용자가 직접 소리를 켜 달라고 한 뒤에는 자동재생 실패 콜백이 다시 음소거하지 않는다
-      let soundRequested = false;
-      // 영상이 실제로 재생을 시작했는지 (자동재생 가능 여부를 판정하는 동안과 구분)
-      let playbackStarted = false;
-
-      // 소리 켜기: 보던 지점에서 그대로 이어서, 누른 그 순간에 소리가 나도록 (제스처 안에서 play()까지 호출)
-      function soundOn() {
-        soundRequested = true;
-        video.muted = false;
-        video.volume = 1;
-        paintSound();
-        playSafe();
-      }
-
-      // 소리 끄기: 재생은 그대로 두고 음소거만
-      function soundOff() {
-        video.muted = true;
+      // 소리 상태 적용: 변수 → 영상 순서로 한 방향으로만 움직인다 (다른 곳에서 muted를 뒤집지 않는다)
+      function applySound(on) {
+        isSoundOn = !!on;
+        video.muted = !isSoundOn;
+        if (isSoundOn) video.volume = 1;
         paintSound();
       }
 
-      // 소리 있는 자동재생을 먼저 시도하고, 브라우저가 막을 때만 음소거로 재생한다
-      function start() {
-        video.muted = false;
-        video.volume = 1;
-        paintSound();
-        const p = video.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(() => {
-            // 그사이 사용자가 소리를 켰다면 이 실패 콜백이 다시 꺼 버리지 않게 한다
-            if (soundRequested) return;
-            video.muted = true;
-            paintSound();
-            const p2 = video.play();
-            if (p2 && typeof p2.catch === 'function') p2.catch(() => hide(false));
-          });
-        }
-        // 안전장치: 영상이 안 끝나도 7.5초 뒤에는 본문으로
-        timer = window.setTimeout(() => hide(false), 7500);
-      }
+      // 시작: 음소거 자동재생 하나뿐. 소리 있는 자동재생을 시도하지 않으므로
+      // (안드로이드에서 거부 → 음소거 재시작 사이에 첫 탭이 끼어들어 토글이 뒤집히는 꼬임이 없다)
+      applySound(false);
+      playSafe();
+
+      // 안전장치: 영상이 끝나지 않아도 본문으로 넘어간다
+      timer = window.setTimeout(() => hide(false), 8000);
 
       // 마지막 장면을 잠깐 보여 준 뒤 부드럽게 본문으로
       video.addEventListener('playing', () => {
-        if (playbackStarted) return;
-        playbackStarted = true;
-        // 재생이 늦게 시작됐어도 영상 끝까지 보여 준다 (안전장치 연장)
+        if (done) return;
         if (timer) { window.clearTimeout(timer); timer = null; }
         const rest = ((video.duration || 6.3) - video.currentTime) * 1000;
-        timer = window.setTimeout(() => hide(false), rest + 2500);
+        if (rest > 0) timer = window.setTimeout(() => hide(false), rest + 2500);
       });
       video.addEventListener('ended', () => window.setTimeout(() => hide(false), 400));
       video.addEventListener('error', () => hide(false));
 
-      video.addEventListener('volumechange', paintSound);
-
-      skipBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        hide(false);
+      // 브라우저나 다른 코드가 muted를 바꿔도 상태 변수·버튼 표시가 어긋나지 않게 맞춘다
+      video.addEventListener('volumechange', () => {
+        const on = !video.muted;
+        if (on !== isSoundOn) { isSoundOn = on; paintSound(); }
       });
 
-      // 소리 켜기/끄기 버튼: 화면 탭 처리와 겹치지 않게 여기서 한 번만, 현재 상태 기준으로 정확히 뒤집는다
-      soundBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        // 아직 재생이 시작되기 전(자동재생 판정 중)이라면 누구나 '소리 켜기'를 원한 것이므로 켠다
-        if (!playbackStarted || video.muted) soundOn();
-        else soundOff();
-      });
+      // 소리 버튼: 한 번 누르면 켜지고, 다시 누르면 꺼진다 (버튼 탭이 배경 탭으로 새지 않게)
+      if (soundBtn) {
+        soundBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          applySound(!isSoundOn);
+          if (isSoundOn) { video.volume = 1; playSafe(); }
+        });
+      }
 
-      // 버튼이 아닌 화면 아무 데나 첫 탭 한 번이면 소리를 켠다 (버튼 탭은 제외, 한 번 동작하고 리스너는 스스로 정리)
-      const backgroundUnmute = (e) => {
+      // 스플래시 배경 첫 탭: 단 한 번으로 소리가 켜진다 (켜고 나면 이 리스너는 스스로 정리)
+      const firstTapSound = (e) => {
         const t = e.target;
-        if (t && t.closest && t.closest('button')) return;
-        if (!playbackStarted || video.muted) soundOn();
-        el.removeEventListener('click', backgroundUnmute);
+        if (t && typeof t.closest === 'function' && t.closest('button')) return;
+        el.removeEventListener('click', firstTapSound);
+        if (isSoundOn) return;
+        applySound(true);
+        video.volume = 1;
+        playSafe();
       };
-      el.addEventListener('click', backgroundUnmute);
+      el.addEventListener('click', firstTapSound);
 
-      paintSound();
-      start();
+      if (skipBtn) {
+        skipBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          el.removeEventListener('click', firstTapSound);
+          hide(false);
+        });
+      }
     })();
 
     // 새로고침해도 브라우저가 이전 스크롤 위치를 되돌려 놓지 않게 (로고 클릭 → 맨 위에서 새로고침)
