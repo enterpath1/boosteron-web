@@ -177,7 +177,7 @@
       
       <!-- Brand Lockup: BOOSTER ON (Signage Style) + (주)⁠원일 F&B Vector Emblem -->
       <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
-        <a href="#top" class="flex items-center gap-2 sm:gap-2.5 group min-w-0" aria-label="BOOSTER ON 홈으로 이동">
+        <a href="/" onclick="return reloadHome(event)" class="flex items-center gap-2 sm:gap-2.5 group min-w-0" aria-label="BOOSTER ON 홈으로 이동 (페이지 새로고침)">
           <!-- Official BOOSTER ON straw+lightning symbol (unmodified crop of the new logo) -->
           <img src="assets/boosteron-symbol.png" alt="" width="427" height="534" class="h-8 sm:h-10 w-auto shrink-0 transition-transform duration-300 group-hover:scale-105" />
           <div class="flex flex-col leading-none">
@@ -2433,6 +2433,16 @@
         paintSound();
       });
     })();
+
+    // 좌측 상단 BOOSTER ON 로고: 클릭하면 해시 이동 대신 페이지를 맨 위에서 새로고침 (히어로 아웃트로 영상이 처음부터 다시 재생됨)
+    function reloadHome(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      // 주소에 남은 #해시를 지워 새로고침 후 중간 지점으로 점프하지 않게 한다
+      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (err) {}
+      window.scrollTo(0, 0);
+      window.location.reload();
+      return false;
+    }
 
     // Initialize default views
     filterMenu('all');
