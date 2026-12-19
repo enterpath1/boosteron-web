@@ -375,6 +375,93 @@
       .xmas-spark { animation: none; opacity: 0.7; }
     }
   </style>
+
+  <!-- ✨ 라임 크리스프 3D (lime-crisp-3d): 네온 라임 빛 번짐(글로우/블러)을 0으로 제거하고
+       날카로운 하이라이트 + 어두운 하드 엣지(베벨/입체 그림자)만으로 선명하게.
+       이 <style id="lime-crisp-3d"> 블록 하나만 지우면 이전 네온 글로우 표현으로 그대로 되돌아간다.
+       (동영상·사진(<img>, <video>)과 갤러리 미디어 위 배지 오버레이는 대상에서 제외) -->
+  <style id="lime-crisp-3d">
+    /* 1) 퍼지는 라임 글로우/블러 광선은 전부 제거 */
+    .neon-glow { box-shadow: none; }
+    .neon-text-glow { text-shadow: none; }
+    #xmas-sleigh-banner .xmas-sleigh-art { filter: none; }
+
+    /* 2) 라임 텍스트 — 번짐 없이 어두운 하드 엣지로 배경 위에서 또렷하게 */
+    [class~="text-[#C6FF00]"]:not(.pointer-events-none *),
+    [class~="text-[#C6FF00]/90"]:not(.pointer-events-none *),
+    [class~="text-[#C6FF00]/80"]:not(.pointer-events-none *) {
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.92), 0 2px 2px rgba(0, 0, 0, 0.62);
+    }
+    .neon-text-glow.neon-text-glow {
+      text-shadow: 0 -1px 0 rgba(255, 255, 255, 0.28), 0 1px 0 rgba(0, 0, 0, 0.95), 0 2px 3px rgba(0, 0, 0, 0.72);
+    }
+
+    /* 3) 라임 버튼·탭·배지 — 퍼지는 광선 없이 상단 하이라이트 + 어두운 하단 립 + 하드 드롭 */
+    a[class~="bg-[#C6FF00]"],
+    button[class~="bg-[#C6FF00]"],
+    span[class~="bg-[#C6FF00]"]:not(.rounded-full):not(.animate-pulse):not(.pointer-events-none *) {
+      background-image: linear-gradient(180deg, #E3FF6B 0%, #C6FF00 46%, #A8DB00 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.72),
+        inset 0 -2px 0 rgba(90, 120, 0, 0.6),
+        0 3px 0 #6F9100,
+        0 4px 8px rgba(0, 0, 0, 0.45);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.38);
+      transition: transform 120ms ease, box-shadow 120ms ease, background-color 140ms ease;
+    }
+    a[class~="bg-[#C6FF00]"]:hover,
+    button[class~="bg-[#C6FF00]"]:hover {
+      background-image: linear-gradient(180deg, #EDFF8F 0%, #D4FF00 46%, #B7EB00 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.8),
+        inset 0 -2px 0 rgba(90, 120, 0, 0.55),
+        0 4px 0 #6F9100,
+        0 6px 10px rgba(0, 0, 0, 0.45);
+      transform: translateY(-1px);
+    }
+    a[class~="bg-[#C6FF00]"]:active,
+    button[class~="bg-[#C6FF00]"]:active {
+      background-image: linear-gradient(180deg, #BDEA00 0%, #C6FF00 72%, #B2E200 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(90, 120, 0, 0.45),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+        0 1px 0 #6F9100,
+        0 1px 2px rgba(0, 0, 0, 0.4);
+      transform: translateY(2px);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      a[class~="bg-[#C6FF00]"], button[class~="bg-[#C6FF00]"] { transition: none; }
+    }
+
+    /* 4) 라임 강조 바(헤더 하단·히어로 상단 바) — 베벨 그라데이션 + 하드 엣지 */
+    div[class~="bg-[#C6FF00]"]:not(#admin-toast) {
+      background-image: linear-gradient(180deg, #E9FF78 0%, #C6FF00 45%, #93BF00 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 0 rgba(0, 0, 0, 0.65);
+    }
+
+    /* 5) WHY BOOSTER ON 카드 상단 라임 보더 — 날카로운 입체 바 */
+    [class~="border-t-4"][class~="border-[#C6FF00]"] {
+      position: relative;
+      border-top-color: transparent;
+    }
+    [class~="border-t-4"][class~="border-[#C6FF00]"]::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -4px;
+      height: 4px;
+      pointer-events: none;
+      border-radius: 1rem 1rem 0 0;
+      background: linear-gradient(180deg, #F0FF99 0%, #C6FF00 45%, #8AB600 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 0 rgba(0, 0, 0, 0.55);
+    }
+
+    /* 6) 라임 테두리 배지 — 얇은 하이라이트 + 하드 엣지 */
+    [class~="border-[#C6FF00]/40"] {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 0 rgba(0, 0, 0, 0.5);
+    }
+  </style>
 </head>
 <body class="antialiased selection:bg-[#C6FF00] selection:text-[#121517]">
 
