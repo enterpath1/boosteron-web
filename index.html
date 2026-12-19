@@ -338,7 +338,7 @@
       height: 38px;           /* PC: 사슴 뿔·빨간 코·빨간 옷이 또렷이 보이는 높이 */
       overflow: hidden;
       pointer-events: none;
-      z-index: -1;            /* 헤더 로고·메뉴·버튼보다 뒤에 그려져 클릭·시인성을 방해하지 않음 */
+      z-index: 60;            /* 헤더 로고·메뉴·버튼 글자보다 앞에 지나가도록 (pointer-events: none 이라 클릭은 그대로 통과) */
     }
     .xmas-sleigh-mover {
       position: absolute;
@@ -455,14 +455,17 @@
             </g>
           </defs>
 
+          <!-- 남는 viewBox(240) 안에서 가운데 정렬: 썰매+겹친 사슴 2마리 전체를 오른쪽으로 32.9 -->
+          <g transform="translate(32.9 0)">
+
           <!-- 뒤따르는 반짝이 -->
           <circle class="xmas-spark" cx="3.4" cy="32.6" r="1.1" fill="#C6FF00"/>
           <circle class="xmas-spark" cx="5.4" cy="25.6" r="0.9" fill="#C6FF00"/>
           <circle class="xmas-spark" cx="2.2" cy="19" r="0.8" fill="#C6FF00"/>
 
-          <!-- 고삐 (산타 손 → 뒤 사슴 → 앞 사슴) -->
-          <path d="M52.4 23.2 C78 28.4 104 26.4 128.6 21.9" fill="none" stroke="#F5D77F" stroke-width="1.3" stroke-linecap="round"/>
-          <path d="M128.6 21.9 C154 26.4 182 25.4 207.6 21.9" fill="none" stroke="#F5D77F" stroke-width="1.3" stroke-linecap="round"/>
+          <!-- 고삐 (산타 손 → 뒤 사슴 목걸이 방울 → 앞 사슴 목걸이 방울, 좁아진 간격에 맞춰 재연결) -->
+          <path d="M52.4 23.2 C76 28.2 102 25.4 122.4 18.9" fill="none" stroke="#F5D77F" stroke-width="1.3" stroke-linecap="round"/>
+          <path d="M122.4 18.9 C130.4 22.6 148.6 23.4 156.6 22" fill="none" stroke="#F5D77F" stroke-width="1.3" stroke-linecap="round"/>
 
           <!-- 산타 썰매 + 선물 보따리 -->
           <g transform="translate(8,0)">
@@ -513,10 +516,11 @@
             <path d="M26.8 9.4 C29.4 7.4 35.2 7.2 38 9.4 L37.8 11.2 C35 9.4 29.8 9.6 27.2 11.4 Z" fill="#FFFFFF"/>
           </g>
 
-          <!-- 사슴 2 (뒤, 고삐를 단 사슴) -->
-          <use href="#xmas-deer" x="84"/>
-          <!-- 사슴 1 (앞장선 루돌프) -->
-          <use href="#xmas-deer" x="163"/>
+          <!-- 사슴 2 (뒤, 고삐를 단 사슴) — 앞사슴 뒤로 30% 넘게 겹치고, 86% 크기 + 한 톤 어두운 색으로 깊이감 -->
+          <use href="#xmas-deer" transform="translate(84 0) scale(0.86)" style="filter: brightness(0.72) saturate(0.9);" opacity="0.95"/>
+          <!-- 사슴 1 (앞장선 루돌프) — 원래 크기·원색으로 뒷사슴 위를 덮어 두 마리가 또렷이 구분된다 -->
+          <use href="#xmas-deer" x="112"/>
+          </g>
         </svg>
       </div>
     </div>
