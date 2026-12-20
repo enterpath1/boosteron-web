@@ -504,6 +504,22 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 0 rgba(0, 0, 0, 0.5);
     }
   </style>
+
+  <!-- ⚡ CORE 섹션 전용 (boosteron-core-mockup 승인 시안): 4기둥 카드 상단 라임 입체 바
+       이 <style id="core-section-style"> 블록과 <section id="core"> 만 지우면 원상복구된다. -->
+  <style id="core-section-style">
+    .core-pillar { position: relative; }
+    .core-pillar::before {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; top: 0;
+      height: 4px;
+      pointer-events: none;
+      border-radius: 1rem 1rem 0 0;
+      background: linear-gradient(180deg, #F0FF99 0%, #C6FF00 45%, #8AB600 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 0 rgba(0, 0, 0, 0.55);
+    }
+  </style>
 </head>
 <body class="antialiased selection:bg-[#C6FF00] selection:text-[#121517]">
 
@@ -779,6 +795,7 @@
       <!-- Navigation Links -->
       <nav class="hidden lg:flex items-center gap-5 xl:gap-8 text-sm font-semibold tracking-wider text-gray-300 whitespace-nowrap">
         <a href="#brand" class="hover:text-[#C6FF00] transition-colors">BRAND</a>
+        <a href="#core" id="nav-core" class="hover:text-[#C6FF00] transition-colors">CORE</a>
         <a href="#menu" class="hover:text-[#C6FF00] transition-colors">MENU</a>
         <a href="#partnership" class="hover:text-[#C6FF00] transition-colors">PARTNERSHIP</a>
         <a href="#gallery" class="hover:text-[#C6FF00] transition-colors whitespace-nowrap">GALLERY &amp; MEDIA</a>
@@ -832,6 +849,10 @@
         <a href="#brand" onclick="closeMobileMenu()" class="flex items-center justify-between gap-3 py-3.5 border-b border-white/[0.07] group">
           <span class="font-display font-extrabold text-sm tracking-wider text-white group-hover:text-[#C6FF00] transition-colors">BRAND</span>
           <span class="text-[11px] text-gray-400">브랜드 스토리</span>
+        </a>
+        <a href="#core" onclick="closeMobileMenu()" class="flex items-center justify-between gap-3 py-3.5 border-b border-white/[0.07] group">
+          <span class="font-display font-extrabold text-sm tracking-wider text-white group-hover:text-[#C6FF00] transition-colors">CORE</span>
+          <span class="text-[11px] text-gray-400">왜 다른가 · 4기둥 구조</span>
         </a>
         <a href="#menu" onclick="closeMobileMenu()" class="flex items-center justify-between gap-3 py-3.5 border-b border-white/[0.07] group">
           <span class="font-display font-extrabold text-sm tracking-wider text-white group-hover:text-[#C6FF00] transition-colors">MENU</span>
@@ -1002,6 +1023,190 @@
             본사 직영 프리믹스 표준화로 바리스타 숙련도 없이 30초 만에 균일한 품질을 구현해 인건비를 낮추고, 저가 커피 대비 높은 객단가로 안정적인 매장 수익을 확보합니다.
           </p>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEC 02B: CORE — WHY WE WIN (boosteron-core-mockup 승인 시안을 실제 적용. 이 #core 섹션 하나만 지우면 원상복구) -->
+  <section id="core" class="relative overflow-hidden bg-[#1A1E20] grid-bg py-14 sm:py-24 border-b border-white/10">
+    <!-- 배경 워터마크 -->
+    <div aria-hidden="true" class="pointer-events-none select-none absolute right-[-14px] top-[2px] font-display font-black text-white/[0.035] text-[120px] sm:text-[220px] leading-none tracking-tighter">CORE</div>
+
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+      <!-- 헤드라인 블록 -->
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+        <div class="max-w-3xl">
+          <span class="inline-block font-display font-extrabold text-xs tracking-[0.25em] text-[#121517] bg-[#C6FF00] px-3 py-1 rounded">CORE · WHY WE WIN</span>
+          <h2 id="core-headline" class="mt-5 text-[2rem] sm:text-[2.75rem] leading-[1.1] font-black tracking-tight text-white">
+            왜 부스터온은 <span class="text-[#C6FF00]">다를 수밖에 없는가</span>
+          </h2>
+          <p id="core-sub" class="mt-3.5 text-[16px] sm:text-[18px] text-gray-300 leading-relaxed">
+            남들이 흉내 내기 힘든 구조 — <span class="text-white font-semibold">직접 만들고, 빠르게 내고, 어디서나 복제합니다.</span>
+          </p>
+        </div>
+
+        <!-- 우측 인덱스 (4기둥 한눈에) -->
+        <div class="hidden lg:flex flex-col items-end pb-1.5 shrink-0">
+          <span class="font-display text-[10px] font-extrabold tracking-[0.28em] text-gray-500">FOUR PILLARS · ONE ROADMAP</span>
+          <div class="mt-2.5 flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-md border border-white/10 bg-white/[0.03] font-display text-[11px] font-bold tracking-wider text-gray-300"><span class="text-[#C6FF00]">01</span> R&amp;D</span>
+            <span class="px-2.5 py-1 rounded-md border border-white/10 bg-white/[0.03] font-display text-[11px] font-bold tracking-wider text-gray-300"><span class="text-[#C6FF00]">02</span> SPEED</span>
+            <span class="px-2.5 py-1 rounded-md border border-white/10 bg-white/[0.03] font-display text-[11px] font-bold tracking-wider text-gray-300"><span class="text-[#C6FF00]">03</span> EVERYDAY</span>
+            <span class="px-2.5 py-1 rounded-md border border-white/10 bg-white/[0.03] font-display text-[11px] font-bold tracking-wider text-gray-300"><span class="text-[#C6FF00]">04</span> GLOBAL</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4기둥 카드 (2×2) -->
+      <div class="mt-7 grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
+
+        <!-- 01 -->
+        <article class="core-pillar rounded-2xl bg-gradient-to-b from-[#20262A] to-[#181C1E] border border-white/[0.08] px-5 sm:px-7 py-6 shadow-xl">
+          <div class="flex items-center justify-between gap-3">
+            <span class="inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-xl bg-[#C6FF00]/10 border border-[#C6FF00]/30 text-[#C6FF00]">
+              <!-- 플라스크 아이콘 -->
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 3h6M10 3v6.2L4.9 18.1A1.8 1.8 0 0 0 6.5 21h11a1.8 1.8 0 0 0 1.6-2.9L14 9.2V3"/>
+                <path d="M7.2 15h9.6"/>
+              </svg>
+            </span>
+            <span class="font-display text-[9px] sm:text-[10px] font-extrabold tracking-[0.18em] sm:tracking-[0.28em] text-gray-500 text-right">R&amp;D LAB · COST CONTROL</span>
+          </div>
+          <h3 class="mt-4 text-[20px] sm:text-[22px] font-extrabold tracking-tight text-white flex items-baseline gap-2">
+            <span class="font-display font-black text-[#C6FF00] shrink-0">01</span><span class="text-gray-600 font-bold shrink-0">·</span><span>자체 R&amp;D 랩과 원가 통제</span>
+          </h3>
+          <p id="core-c1-p" class="mt-2.5 text-[15px] sm:text-[15.5px] leading-[1.72] text-gray-300">
+            <strong class="text-white font-semibold">하남 미사 자체 연구소</strong>에서 직접 배합·검증. 맛과 품질은 흔들리지 않고, <strong class="text-white font-semibold">원가 구조</strong>는 처음부터 직접 설계합니다.
+          </p>
+        </article>
+
+        <!-- 02 -->
+        <article class="core-pillar rounded-2xl bg-gradient-to-b from-[#20262A] to-[#181C1E] border border-white/[0.08] px-5 sm:px-7 py-6 shadow-xl">
+          <div class="flex items-center justify-between gap-3">
+            <span class="inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-xl bg-[#C6FF00]/10 border border-[#C6FF00]/30 text-[#C6FF00]">
+              <!-- 스톱워치 아이콘 -->
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="13.5" r="7.5"/>
+                <path d="M12 13.5l3.2-3.2M9.5 2.5h5M12 2.5v3.5M18.6 6.6l1.4-1.4"/>
+              </svg>
+            </span>
+            <span class="font-display text-[9px] sm:text-[10px] font-extrabold tracking-[0.18em] sm:tracking-[0.28em] text-gray-500 text-right">SPEED · SMALL-FORMAT TURNOVER</span>
+          </div>
+          <h3 class="mt-4 text-[20px] sm:text-[22px] font-extrabold tracking-tight text-white flex items-baseline gap-2">
+            <span class="font-display font-black text-[#C6FF00] shrink-0">02</span><span class="text-gray-600 font-bold shrink-0">·</span><span>30초 고속 제조, 10평의 회전율</span>
+          </h3>
+          <p id="core-c2-p" class="mt-2.5 text-[15px] sm:text-[15.5px] leading-[1.72] text-gray-300">
+            프리믹스 계량 → <strong class="text-white font-semibold">35초 고속 블렌딩</strong> → 빠른 제공. 바쁜 직장인·운동 인구도 기다리지 않는 동선으로 <strong class="text-white font-semibold">10평 소형 매장 효율</strong>을 끌어올립니다.
+          </p>
+        </article>
+
+        <!-- 03 -->
+        <article class="core-pillar rounded-2xl bg-gradient-to-b from-[#20262A] to-[#181C1E] border border-white/[0.08] px-5 sm:px-7 py-6 shadow-xl">
+          <div class="flex items-center justify-between gap-3">
+            <span class="inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-xl bg-[#C6FF00]/10 border border-[#C6FF00]/30 text-[#C6FF00]">
+              <!-- 컵 아이콘 -->
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3.5 8.5h13v6.2a4.8 4.8 0 0 1-4.8 4.8H8.3a4.8 4.8 0 0 1-4.8-4.8V8.5z"/>
+                <path d="M16.5 10h1.6a2.6 2.6 0 0 1 0 5.2h-1.6M6 3.2c0 1 .8 1 .8 2M10 3.2c0 1 .8 1 .8 2"/>
+              </svg>
+            </span>
+            <span class="font-display text-[9px] sm:text-[10px] font-extrabold tracking-[0.18em] sm:tracking-[0.28em] text-gray-500 text-right">EVERYDAY · DAILY NUTRITION</span>
+          </div>
+          <h3 class="mt-4 text-[20px] sm:text-[22px] font-extrabold tracking-tight text-white flex items-baseline gap-2">
+            <span class="font-display font-black text-[#C6FF00] shrink-0">03</span><span class="text-gray-600 font-bold shrink-0">·</span><span>운동하는 사람만 아닌, 모두의 일상</span>
+          </h3>
+          <p id="core-c3-p" class="mt-2.5 text-[15px] sm:text-[15.5px] leading-[1.72] text-gray-300">
+            차가운 '헬스장 프로틴 바'의 벽을 깨고, 직장인도 커피처럼 가볍게 들어와 마시는 <strong class="text-white font-semibold">데일리 뉴트리션 카페</strong>. 커피와 건강식 사이의 빈자리를 정조준합니다.
+          </p>
+        </article>
+
+        <!-- 04 · 해외 복제 -->
+        <article class="core-pillar rounded-2xl bg-gradient-to-b from-[#232A23] to-[#181C1E] border border-[#C6FF00]/30 px-5 sm:px-7 py-6 shadow-xl">
+          <div class="flex items-center justify-between gap-3">
+            <span class="inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-xl bg-[#C6FF00]/10 border border-[#C6FF00]/30 text-[#C6FF00]">
+              <!-- 글로브 아이콘 -->
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M3 12h18M12 3c2.4 2.6 3.7 5.8 3.7 9s-1.3 6.4-3.7 9c-2.4-2.6-3.7-5.8-3.7-9S9.6 5.6 12 3z"/>
+              </svg>
+            </span>
+            <span class="font-display text-[9px] sm:text-[10px] font-extrabold tracking-[0.18em] sm:tracking-[0.28em] text-[#C6FF00]/80 text-right">GLOBAL · REPLICABLE STRUCTURE</span>
+          </div>
+          <h3 class="mt-4 text-[20px] sm:text-[22px] font-extrabold tracking-tight text-white flex items-baseline gap-2">
+            <span class="font-display font-black text-[#C6FF00] shrink-0">04</span><span class="text-gray-600 font-bold shrink-0">·</span><span>해외 복제가 가능한 구조</span>
+          </h3>
+          <p id="core-c4-p" class="mt-2.5 text-[15px] sm:text-[15.5px] leading-[1.72] text-gray-300">
+            <strong class="text-white font-semibold">프리믹스 기반</strong>이라 물류·유통기한 부담이 낮고, <strong class="text-white font-semibold">표준화 레시피</strong>로 숙련 바리스타 없이도 맛이 재현되며, <strong class="text-white font-semibold">10평 소형 포맷</strong>으로 해외 도심 임대료에도 가볍게 진입합니다.
+          </p>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#C6FF00]/35 bg-[#C6FF00]/[0.08] text-[12px] font-bold text-[#C6FF00]"><span class="w-1 h-1 rounded-full bg-[#C6FF00]"></span>프리믹스 기반</span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#C6FF00]/35 bg-[#C6FF00]/[0.08] text-[12px] font-bold text-[#C6FF00]"><span class="w-1 h-1 rounded-full bg-[#C6FF00]"></span>표준화 레시피</span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#C6FF00]/35 bg-[#C6FF00]/[0.08] text-[12px] font-bold text-[#C6FF00]"><span class="w-1 h-1 rounded-full bg-[#C6FF00]"></span>10평 소형 포맷</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- 3단계 확장 로드맵 스트립 -->
+      <div class="mt-5 rounded-2xl border border-white/10 bg-[#141719] px-5 sm:px-7 pt-4 pb-5">
+        <div class="flex items-center justify-between gap-3">
+          <span class="font-display text-[10px] font-extrabold tracking-[0.28em] text-gray-500">EXPANSION ROADMAP</span>
+          <span class="font-display text-[9px] sm:text-[10px] font-bold tracking-[0.2em] text-[#C6FF00]/75 text-right">VERIFY → SCALE → REPLICATE</span>
+        </div>
+        <div class="mt-3 grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr_auto_1fr] items-start gap-4 lg:gap-3">
+
+          <!-- STEP 1 -->
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center h-[24px] px-2.5 rounded bg-[#C6FF00] text-[#121517] font-display font-black text-[10.5px] tracking-[0.16em]">STEP 1</span>
+              <span class="h-[2px] flex-1 bg-gradient-to-r from-[#C6FF00] to-[#C6FF00]/15"></span>
+            </div>
+            <h4 class="mt-2.5 text-[18px] font-extrabold tracking-tight text-white">성수 직영 1호점 검증</h4>
+            <p class="mt-1 text-[13px] text-gray-400 leading-relaxed">실제 데이터·원가 정합</p>
+          </div>
+
+          <!-- 화살표 -->
+          <div class="flex lg:block justify-center pt-[2px] text-[#C6FF00] rotate-90 lg:rotate-0" aria-hidden="true">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          </div>
+
+          <!-- STEP 2 -->
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center h-[24px] px-2.5 rounded border border-[#C6FF00]/60 bg-[#C6FF00]/10 text-[#C6FF00] font-display font-black text-[10.5px] tracking-[0.16em]">STEP 2</span>
+              <span class="h-[2px] flex-1 bg-gradient-to-r from-[#C6FF00]/70 to-[#C6FF00]/15"></span>
+            </div>
+            <h4 class="mt-2.5 text-[18px] font-extrabold tracking-tight text-white">국내 확장</h4>
+            <p class="mt-1 text-[13px] text-gray-400 leading-relaxed">10평 가맹 · 헬스장 숍인숍 · B2B 프리믹스</p>
+          </div>
+
+          <!-- 화살표 -->
+          <div class="flex lg:block justify-center pt-[2px] text-[#C6FF00] rotate-90 lg:rotate-0" aria-hidden="true">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          </div>
+
+          <!-- STEP 3 -->
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center h-[24px] px-2.5 rounded border border-[#C6FF00]/60 bg-[#C6FF00]/10 text-[#C6FF00] font-display font-black text-[10.5px] tracking-[0.16em]">STEP 3</span>
+              <span class="inline-flex items-center h-[18px] px-1.5 rounded-sm bg-[#C6FF00]/15 border border-[#C6FF00]/40 text-[#C6FF00] font-display font-extrabold text-[9px] tracking-[0.16em]">TARGET</span>
+              <span class="h-[2px] flex-1 bg-gradient-to-r from-[#C6FF00]/50 to-transparent"></span>
+            </div>
+            <h4 class="mt-2.5 text-[18px] font-extrabold tracking-tight text-white">아시아 해외 프랜차이즈</h4>
+            <p class="mt-1 text-[13px] text-gray-400 leading-relaxed">복제 구조 기반 진출 목표</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 펀치라인 -->
+      <div class="mt-auto pt-8 sm:pt-5 flex items-center justify-center gap-4">
+        <span class="hidden sm:block h-px w-28 bg-gradient-to-r from-transparent to-white/25"></span>
+        <p id="core-punchline" class="text-center text-base sm:text-[17px] font-bold text-gray-100 tracking-tight sm:whitespace-nowrap">
+          맛있게 에너지를 켜는 가장 빠른 습관
+          <span class="mx-2 text-gray-600">—</span>
+          <span class="inline-block font-display font-black text-[#C6FF00] tracking-tight">Your energy ON.</span>
+        </p>
+        <span class="hidden sm:block h-px w-28 bg-gradient-to-l from-transparent to-white/25"></span>
       </div>
     </div>
   </section>
@@ -1313,6 +1518,7 @@
         <div class="flex flex-col items-start text-left space-y-5 w-full min-w-0">
           <div class="flex flex-wrap gap-x-5 gap-y-2.5 text-xs font-bold tracking-wider text-gray-300">
             <a href="#brand" class="hover:text-[#C6FF00] transition-colors">BRAND</a>
+            <a href="#core" class="hover:text-[#C6FF00] transition-colors">CORE</a>
             <a href="#menu" class="hover:text-[#C6FF00] transition-colors">MENU</a>
             <a href="#partnership" class="hover:text-[#C6FF00] transition-colors">PARTNERSHIP</a>
             <a href="#gallery" class="hover:text-[#C6FF00] transition-colors">GALLERY &amp; MEDIA</a>
@@ -1593,6 +1799,20 @@
         '가맹 · B2B 제휴': 'Franchise · B2B partnership',
         '매장 · 메뉴 이미지 · 영상': 'Stores · menu images · video',
         '성수 모델 · 하남 랩': 'Seongsu model · Hanam lab',
+        '왜 다른가 · 4기둥 구조': 'Why we win · Four pillars',
+        '자체 R&D 랩과 원가 통제': 'In-house R&D lab & cost control',
+        '30초 고속 제조, 10평의 회전율': '30-second fast prep, 10-pyeong turnover',
+        '운동하는 사람만 아닌, 모두의 일상': "Not just for athletes — everyone's everyday",
+        '해외 복제가 가능한 구조': 'A structure built to replicate overseas',
+        '프리믹스 기반': 'Premix-based',
+        '표준화 레시피': 'Standardized recipe',
+        '10평 소형 포맷': '10-pyeong small format',
+        '성수 직영 1호점 검증': 'Verify Seongsu direct store #1',
+        '실제 데이터·원가 정합': 'Real-world data · cost alignment',
+        '국내 확장': 'Expand in Korea',
+        '10평 가맹 · 헬스장 숍인숍 · B2B 프리믹스': '10-pyeong franchise · gym shop-in-shop · B2B premix',
+        '아시아 해외 프랜차이즈': 'Asia overseas franchise',
+        '복제 구조 기반 진출 목표': 'Entry goal built on a replicable structure',
         '가맹 · 제휴 상담 신청': 'Franchise · Partnership inquiry',
         '(주)원일 F&B · 하남 미사 R&D 랩': 'WONIL F&B Co., Ltd. · Hanam Misa R&D Lab',
         '당신의 에너지를 켜다': 'Turn your energy on',
@@ -1732,6 +1952,20 @@
         '가맹 · B2B 제휴': '加盟 · B2B 合作',
         '매장 · 메뉴 이미지 · 영상': '门店 · 菜单图片 · 视频',
         '성수 모델 · 하남 랩': '圣水模型 · 河南实验室',
+        '왜 다른가 · 4기둥 구조': '为何不同 · 四大支柱',
+        '자체 R&D 랩과 원가 통제': '自有 R&D 实验室与成本管控',
+        '30초 고속 제조, 10평의 회전율': '30 秒高速出品，10 坪翻台率',
+        '운동하는 사람만 아닌, 모두의 일상': '不只属于运动人群，而是所有人的日常',
+        '해외 복제가 가능한 구조': '可复制到海外的结构',
+        '프리믹스 기반': '预混粉基础',
+        '표준화 레시피': '标准化配方',
+        '10평 소형 포맷': '10 坪小型模式',
+        '성수 직영 1호점 검증': '圣水直营 1 号店验证',
+        '실제 데이터·원가 정합': '真实数据·成本校验',
+        '국내 확장': '韩国国内扩张',
+        '10평 가맹 · 헬스장 숍인숍 · B2B 프리믹스': '10 坪加盟 · 健身房店中店 · B2B 预混粉',
+        '아시아 해외 프랜차이즈': '亚洲海外连锁',
+        '복제 구조 기반 진출 목표': '以可复制结构为目标进军',
         '가맹 · 제휴 상담 신청': '加盟 · 合作咨询申请',
         '(주)원일 F&B · 하남 미사 R&D 랩': 'WONIL F&B 股份有限公司 · 河南美沙 R&D 实验室',
         '당신의 에너지를 켜다': '点燃你的能量',
@@ -1871,12 +2105,26 @@
       en: {
         'hero-lede': 'Beyond chalky supplements, we reboot your day with café-quality refreshing functional drinks. Meet <strong class="text-[#C6FF00]">BOOSTER ON</strong>, the next-generation daily nutrition café crafted with the food R&amp;D expertise of <strong class="text-white font-semibold">WONIL F&amp;B Co., Ltd.</strong>.',
         'partnership-lede': 'Rather than depending on outside OEMs, our own HQ <strong class="text-white">WONIL F&amp;B Co., Ltd.</strong> designs and produces its dedicated bulk premix in-house and supplies it one-stop to partners nationwide — guaranteeing overwhelming cost competitiveness and consistent taste.',
-        'gallery-section-title': 'See the stores and menu in <span class="text-[#C6FF00]">images &amp; video</span> before you visit'
+        'gallery-section-title': 'See the stores and menu in <span class="text-[#C6FF00]">images &amp; video</span> before you visit',
+        'core-headline': 'Why <span class="text-[#C6FF00]">BOOSTER ON is built to be different</span>',
+        'core-sub': 'A structure others cannot easily copy — <span class="text-white font-semibold">we make it ourselves, launch it fast, and replicate it anywhere.</span>',
+        'core-c1-p': 'Direct blending and validation at our own <strong class="text-white font-semibold">Hanam Misa R&amp;D Lab</strong>. Taste and quality stay consistent, while the <strong class="text-white font-semibold">cost structure</strong> is designed in-house from the start.',
+        'core-c2-p': 'Premix dosing → <strong class="text-white font-semibold">35-second high-speed blending</strong> → quick serve. A flow that keeps busy office workers and gym-goers from waiting lifts the <strong class="text-white font-semibold">efficiency of a 10-pyeong small store</strong>.',
+        'core-c3-p': 'Breaking the wall of the cold "gym protein bar," we are a <strong class="text-white font-semibold">daily nutrition café</strong> that office workers step into and sip as easily as coffee — aimed squarely at the gap between coffee and health food.',
+        'core-c4-p': 'A <strong class="text-white font-semibold">premix-based</strong> model lowers logistics and shelf-life burden; a <strong class="text-white font-semibold">standardized recipe</strong> reproduces the taste without a skilled barista; and a <strong class="text-white font-semibold">10-pyeong small format</strong> makes entry light even at overseas city-center rents.',
+        'core-punchline': 'The fastest habit for deliciously switching on your energy<span class="mx-2 text-gray-600">—</span><span class="inline-block font-display font-black text-[#C6FF00] tracking-tight">Your energy ON.</span>'
       },
       zh: {
         'hero-lede': '超越粗糙难咽的补充剂，以咖啡店品质的清爽功能性饮品重启每一天。认识由 <strong class="text-white font-semibold">WONIL F&amp;B 股份有限公司</strong> 的食品研发实力打造的新一代营养咖啡厅 <strong class="text-[#C6FF00]">BOOSTER ON</strong>。',
         'partnership-lede': '不依赖外部 OEM，由总公司 <strong class="text-white">WONIL F&amp;B 股份有限公司</strong> 自行设计配方并生产专用大包装预混粉，一站式供应全国合作伙伴，确保压倒性的成本竞争力与统一口味。',
-        'gallery-section-title': '先用<span class="text-[#C6FF00]">图片·视频</span>了解门店与菜单'
+        'gallery-section-title': '先用<span class="text-[#C6FF00]">图片·视频</span>了解门店与菜单',
+        'core-headline': '为何 <span class="text-[#C6FF00]">BOOSTER ON 注定与众不同</span>',
+        'core-sub': '别人难以模仿的结构 — <span class="text-white font-semibold">自主打造、快速出品、随处复制。</span>',
+        'core-c1-p': '在<strong class="text-white font-semibold">河南美沙自有研究所</strong>直接调配·验证。口味与品质始终稳定，<strong class="text-white font-semibold">成本结构</strong>从最初就由我们自主设计。',
+        'core-c2-p': '预混粉计量 → <strong class="text-white font-semibold">35 秒高速搅拌</strong> → 快速出品。让忙碌上班族与健身人群无需等待的动线，提升<strong class="text-white font-semibold">10 坪小型门店效率</strong>。',
+        'core-c3-p': '打破冰冷的“健身房蛋白棒”壁垒，让上班族也能像喝咖啡一样轻松进店饮用的<strong class="text-white font-semibold">日常营养咖啡厅</strong>。精准瞄准咖啡与健康餐之间的空白。',
+        'core-c4-p': '以<strong class="text-white font-semibold">预混粉为基础</strong>，物流与保质期负担更低；<strong class="text-white font-semibold">标准化配方</strong>无需资深咖啡师也能还原风味；<strong class="text-white font-semibold">10 坪小型模式</strong>即使面对海外市中心租金也能轻松入驻。',
+        'core-punchline': '美味点亮能量的最快习惯<span class="mx-2 text-gray-600">—</span><span class="inline-block font-display font-black text-[#C6FF00] tracking-tight">Your energy ON.</span>'
       }
     };
 
@@ -2061,7 +2309,7 @@
     }
 
     function applyHtmlBlocks(lang) {
-      ['hero-lede', 'partnership-lede', 'gallery-section-title'].forEach(id => {
+      ['hero-lede', 'partnership-lede', 'gallery-section-title', 'core-headline', 'core-sub', 'core-c1-p', 'core-c2-p', 'core-c3-p', 'core-c4-p', 'core-punchline'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         if (!ORIG_HTML.has(id)) ORIG_HTML.set(id, el.innerHTML);
