@@ -182,65 +182,92 @@
         linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
       background-size: 48px 48px;
     }
-    /* ── 갤러리 라이트박스: 사진은 그대로 두고, 영상만 크게 ──
-       모바일은 여백 없는 전체 화면(100vw × 100dvh), PC는 9:16 기준 86vh 수준까지. */
-    #gallery-lightbox.lb-video { padding: 0; }
+    /* ── 갤러리 라이트박스: 사진은 그대로 두고, 영상만 화면 전체(100vw × 100dvh)로 ──
+       검은 바탕을 뷰포트 가득 채우고 영상은 비율을 지킨 채 화면 끝까지 크게(object-fit: contain).
+       닫기·이전/다음·제목은 영상 위에 뜨는 반투명 오버레이라 영상 영역의 높이를 빼앗지 않는다. */
+    html:has(#gallery-lightbox.lb-video:not(.hidden)),
+    html:has(#gallery-lightbox.lb-video:not(.hidden)) body { overflow: hidden; }
+    #gallery-lightbox.lb-video { padding: 0; background: #000; overflow: hidden; }
+    #gallery-lightbox.lb-video > [aria-hidden="true"] { background: #000; }
+    #gallery-lightbox.lb-video #gallery-lightbox-frame {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      display: block;
+    }
+    #gallery-lightbox.lb-video #gallery-lightbox-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      background: #000;
+      object-fit: contain;
+    }
     #gallery-lightbox.lb-video .lb-close {
       top: calc(0.75rem + env(safe-area-inset-top, 0px));
       right: calc(0.75rem + env(safe-area-inset-right, 0px));
       width: 2.75rem;
       height: 2.75rem;
+      min-width: 44px;
+      min-height: 44px;
       font-size: 1rem;
-      background-color: rgba(0, 0, 0, 0.62);
+      z-index: 40;
+      background-color: rgba(0, 0, 0, 0.55);
       -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
     }
-    @media (max-width: 767.98px) {
-      #gallery-lightbox.lb-video { background: #000; }
-      #gallery-lightbox.lb-video #gallery-lightbox-frame {
-        width: 100%;
-        max-width: 100%;
-        height: 100%;
-        max-height: 100%;
-        overflow: visible;
-      }
-      #gallery-lightbox.lb-video #gallery-lightbox-video {
-        position: absolute;
-        inset: 0;
-        width: 100vw;
-        height: 100vh;
-        height: 100dvh;
-        max-width: none;
-        max-height: none;
-        border: 0;
-        border-radius: 0;
-        background: #000;
-        object-fit: contain;
-      }
-      /* 전체 화면 영상에서는 제목·설명을 덮지 않는다 (화면만 꽉 차게) */
-      #gallery-lightbox.lb-video #gallery-lightbox-info { display: none; }
-      #gallery-lightbox.lb-video #gallery-lightbox-prev { left: calc(0.5rem + env(safe-area-inset-left, 0px)); }
-      #gallery-lightbox.lb-video #gallery-lightbox-next { right: calc(0.5rem + env(safe-area-inset-right, 0px)); }
-      /* 묶음 영상이면 몇 번째인지는 작게 띄운다 */
-      #gallery-lightbox.lb-video.lb-multi #gallery-lightbox-badge {
-        top: calc(1rem + env(safe-area-inset-top, 0px));
-        left: calc(1rem + env(safe-area-inset-left, 0px));
-        display: block;
-      }
+    #gallery-lightbox.lb-video #gallery-lightbox-prev,
+    #gallery-lightbox.lb-video #gallery-lightbox-next {
+      z-index: 30;
+      width: 2.75rem;
+      height: 2.75rem;
+      background-color: rgba(0, 0, 0, 0.55);
+      border-color: rgba(255, 255, 255, 0.25);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
     }
-    @media (min-width: 768px) {
-      #gallery-lightbox.lb-video { padding: 0.5rem 2rem; }
-      #gallery-lightbox.lb-video #gallery-lightbox-badge { display: none; }
-      #gallery-lightbox.lb-video #gallery-lightbox-video {
-        max-height: min(86vh, calc(100dvh - 112px));
-        max-width: 90vw;
-        width: auto;
-      }
-      /* 썸네일 줄까지 있는 묶음은 제목·설명이 잘리지 않게 조금 낮춘다 */
-      #gallery-lightbox.lb-video.lb-multi #gallery-lightbox-video {
-        max-height: min(86vh, calc(100dvh - 168px));
-      }
+    #gallery-lightbox.lb-video #gallery-lightbox-prev { left: calc(0.75rem + env(safe-area-inset-left, 0px)); }
+    #gallery-lightbox.lb-video #gallery-lightbox-next { right: calc(0.75rem + env(safe-area-inset-right, 0px)); }
+    #gallery-lightbox.lb-video #gallery-lightbox-badge { display: none; }
+    /* 제목·카테고리: 화면 위쪽에 얇은 그라데이션 오버레이로 띄운다 (레이아웃 높이 0) */
+    #gallery-lightbox.lb-video #gallery-lightbox-info {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 20;
+      margin: 0;
+      width: 100%;
+      max-width: 100%;
+      padding: calc(0.85rem + env(safe-area-inset-top, 0px)) calc(4.25rem + env(safe-area-inset-right, 0px)) 1.75rem calc(1rem + env(safe-area-inset-left, 0px));
+      text-align: left;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.4) 55%, rgba(0, 0, 0, 0) 100%);
+    }
+    #gallery-lightbox.lb-video #gallery-lightbox-info > div:first-child { justify-content: flex-start; }
+    #gallery-lightbox.lb-video #gallery-lightbox-title {
+      margin-top: 0.3rem;
+      font-size: 1rem;
+      line-height: 1.3;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+    }
+    #gallery-lightbox.lb-video #gallery-lightbox-desc { display: none; }
+    #gallery-lightbox.lb-video #gallery-lightbox-strip {
+      justify-content: flex-start;
+      margin-top: 0.5rem;
+      pointer-events: auto;
     }
     /* ── 모바일 스플래시 인트로 (1280px 미만만) ──
        열거나 새로고침할 때 아웃트로 영상을 소리와 함께 1회 재생하고 본문으로 넘어간다. */
