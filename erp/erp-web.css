@@ -1,0 +1,65 @@
+/* ==========================================================================
+   boosteron.kr/erp 웹판 — 로그인 게이트 · 미리보기 배지
+   (미니앱 6자리 PIN 스플래시를 이메일/비밀번호 로그인으로 대체)
+   ========================================================================== */
+.erp-login { display: none; text-align: left; margin-top: 4px; }
+.erp-login.show { display: block; animation: splashFadeIn 0.35s ease; }
+.erp-login-title {
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 21px; color: #E9FBF7; text-align: center; letter-spacing: -0.01em;
+}
+.erp-login-sub {
+  font-size: 11.5px; letter-spacing: 0.14em; color: #7FD9CB;
+  text-align: center; margin: 4px 0 22px;
+}
+.erp-login-label {
+  display: block; font-size: 12px; font-weight: 700;
+  color: #9FD9CF; margin: 0 0 6px 2px; font-family: Pretendard, sans-serif;
+}
+.erp-login-input {
+  display: block; width: 100%; height: 48px; border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #F1F7F6; font-family: Pretendard, sans-serif; font-size: 15px;
+  padding: 0 14px; margin-bottom: 12px; outline: none;
+  box-sizing: border-box; -webkit-appearance: none; appearance: none;
+}
+.erp-login-input::placeholder { color: #6E8A92; }
+.erp-login-input:focus {
+  border-color: #00C4A7; box-shadow: 0 0 0 3px rgba(0, 196, 167, 0.22);
+}
+.erp-login-error {
+  min-height: 16px; font-size: 11.5px; color: #FCA5A5;
+  margin: 0 2px 8px; font-family: Pretendard, sans-serif;
+}
+.erp-login-btn {
+  display: block; width: 100%; height: 50px; border: 0; border-radius: 13px;
+  cursor: pointer; background: linear-gradient(135deg, #00C4A7 0%, #0D9488 100%);
+  color: #FFFFFF; font-family: Pretendard, sans-serif; font-size: 16px;
+  font-weight: 800; letter-spacing: -0.01em;
+  box-shadow: 0 8px 22px rgba(0, 196, 167, 0.28);
+}
+.erp-login-btn:active { transform: scale(0.98); }
+.erp-login-btn:disabled { opacity: 0.6; cursor: default; }
+.erp-login-note {
+  margin-top: 14px; font-size: 11.5px; line-height: 1.65;
+  color: #8FA3AE; text-align: center; font-family: Pretendard, sans-serif;
+}
+.erp-preview-badge {
+  position: fixed; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 9985; display: none; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 999px;
+  background: #111827; color: #FDE68A; border: 1px solid #FACC15;
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 11px; font-weight: 800;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); pointer-events: none;
+}
+.erp-preview-badge.show { display: inline-flex; }
+
+/* 로그인 후 헤더에 붙는 로그아웃 버튼 (erp-web-adapter.js 가 주입) */
+.erp-logout-btn {
+  background: #1F2937; color: #FCA5A5; border: 1px solid #7F1D1D;
+  flex: 0 0 auto; font-weight: 800;
+}
+.erp-logout-btn:hover { background: #7F1D1D; color: #FFFFFF; border-color: #EF4444; }
+.erp-logout-btn:disabled { opacity: 0.6; cursor: default; }
