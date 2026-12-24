@@ -231,7 +231,7 @@
             // 먼저 같은 도메인(boosteron.kr)에 이미 로그인된 세션이 있는지 확인한다
             trySharedSession().then(function (state) {
               if (state === "ok") {
-                return cloudLoadKv().then(function () {
+                return cloudPrepare().then(function () {
                   clearSyncState();
                   mode = "cloud";
                   finishSplash();
@@ -427,6 +427,58 @@
     return total;
   }
 
+  /* ------------------------------------------------------------------ *
+   * 3-B) Storage(erp-media) 파일 목록 미리 확인 + 사진 주소 미리 해석
+   *   · 미니앱 백엔드에서 옮기지 못한 기존 사진(Storage 에 파일이 아직 없음)은
+   *     서명 URL 을 요청하지 않고 바로 기기 저장소(data URL) 사본 또는 자리표시 이미지로 보여 준다.
+   * ------------------------------------------------------------------ */
+  var storageObjects = null; // { media: { 'media/<id>': 1 }, files: { 'files/<id>': 1 } }
+  async function cloudListBucket() {
+    if (!auth.accessToken) return;
+    var out = { media: {}, files: {} };
+    var prefixes = ["media", "files"];
+    for (var i = 0; i < prefixes.length; i++) {
+      var prefix = prefixes[i];
+      try {
+        var res = await nativeFetch(cfg.supabaseUrl + "/storage/v1/object/list/" + BUCKET, {
+          method: "POST",
+          headers: { apikey: cfg.supabaseAnonKey, Authorization: "Bearer " + auth.accessToken, "Content-Type": "application/json" },
+          body: JSON.stringify({ prefix: prefix, limit: 1000, offset: 0 })
+        });
+        if (!res.ok) return;
+        var arr = await res.json().catch(function () { return null; });
+        if (!Array.isArray(arr)) return;
+        arr.forEach(function (o) {
+          if (o && o.name) out[prefix][prefix + "/" + o.name] = 1;
+        });
+      } catch (e) { return; }
+    }
+    storageObjects = out;
+  }
+
+  // 로그인 직후 : 저장소 목록 → erp_kv 적재 → 사진 주소 미리 풀기
+  async function cloudPrepare() {
+    await cloudListBucket();
+    var n = await cloudLoadKv();
+    await warmMediaCache();
+    return n;
+  }
+
+  // erp_kv 값 안의 api/media/… · api/file/… 주소를 미리 해석해 mediaSrcCache 에 넣어 둔다.
+  //   → 앱이 화면을 그리는 순간 <img> 가 곷바로 바뀌고, 'api/media/…' 상대 주소로 404 요청이 나가지 않는다.
+  async function warmMediaCache() {
+    var urls = {};
+    store.forEach(function (v) {
+      if (typeof v !== "string" || v.indexOf("api/") < 0) return;
+      var m = v.match(/api\/(?:media|file)\/[A-Za-z0-9_-]+(?:\?v=[0-9]+)?/g);
+      if (m) m.forEach(function (u) { urls[u] = 1; });
+    });
+    var list = Object.keys(urls);
+    for (var i = 0; i < list.length; i++) {
+      try { await resolveMediaSrc(list[i]); } catch (e) {}
+    }
+  }
+
   function previewLoadSnapshot() {
     var snap = window.__ERP_PREVIEW_SNAPSHOT__;
     if (!snap || typeof snap !== "object") {
@@ -540,7 +592,7 @@
         await cloudSignIn(normalizeEmail(emailRaw), pw);
         clearSyncState();
         store.clear();
-        await cloudLoadKv();
+        await cloudPrepare();
         mode = "cloud";
       }
       finishSplash();
@@ -633,9 +685,9 @@
       },
       body: JSON.stringify({ expiresIn: 3600 })
     });
-    if (!res.ok) return "";
+    if (!res.ok) { signedCache[path] = { url: "", exp: Date.now() + 120000 }; return ""; }
     var j = await res.json().catch(function () { return {}; });
-    if (!j.signedURL) return "";
+    if (!j.signedURL) { signedCache[path] = { url: "", exp: Date.now() + 120000 }; return ""; }
     var url = j.signedURL.indexOf("http") === 0 ? j.signedURL : (cfg.supabaseUrl + "/storage/v1" + j.signedURL);
     signedCache[path] = { url: url, exp: Date.now() + 3500000 };
     return url;
@@ -646,8 +698,8 @@
     encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">' +
       '<rect width="320" height="200" fill="#1F2937"/>' +
-      '<text x="160" y="96" text-anchor="middle" fill="#9CA3AF" font-family="sans-serif" font-size="15">서버 보관 사진</text>' +
-      '<text x="160" y="122" text-anchor="middle" fill="#6B7280" font-family="sans-serif" font-size="12">실서버 이관 후 표시됩니다</text>' +
+      '<text x="160" y="96" text-anchor="middle" fill="#9CA3AF" font-family="sans-serif" font-size="15">미니앱 서버 보관 사진</text>' +
+      '<text x="160" y="122" text-anchor="middle" fill="#6B7280" font-family="sans-serif" font-size="12">아직 이관되지 않은 사진입니다</text>' +
       "</svg>"
     );
 
@@ -684,9 +736,22 @@
     }
     var path = mediaStoragePath(apiUrl);
     if (!path) return Promise.resolve("");
+    // Storage 목록을 받아 두었고 그 안에 파일이 없으면 → 서명 URL 요청 없이 바로 대체 이미지
+    if (storageObjects) {
+      var folder = path.split("/")[0];
+      if (!storageObjects[folder] || !storageObjects[folder][path]) {
+        var fb2 = previewMediaFallback(apiUrl);
+        var out2 = fb2 || MISSING_MEDIA_IMG;
+        mediaSrcCache[apiUrl] = out2;
+        return Promise.resolve(out2);
+      }
+    }
     return cloudSignedUrl(path).then(function (url) {
-      if (url) mediaSrcCache[apiUrl] = url;
-      return url || "";
+      if (url) { mediaSrcCache[apiUrl] = url; return url; }
+      var fb3 = previewMediaFallback(apiUrl);
+      var out3 = fb3 || MISSING_MEDIA_IMG;
+      mediaSrcCache[apiUrl] = out3;
+      return out3;
     }).catch(function () { return ""; });
   }
 
@@ -766,6 +831,7 @@
         }
         var blob = dataUrlToBlob(dataUrl);
         await cloudUploadObject("media/" + id, blob);
+        if (storageObjects) storageObjects.media["media/" + id] = 1;
         delete mediaSrcCache["api/media/" + id];
         signedCache["media/" + id] = null;
         return jsonResponse({ ok: true, id: id, url: "api/media/" + id, size: blob.size });
@@ -778,7 +844,7 @@
       var mid = path.slice(10);
       if (method === "DELETE") {
         if (PREVIEW) { delete previewMedia[mid]; }
-        else { await cloudDeleteObject("media/" + mid); }
+        else { await cloudDeleteObject("media/" + mid); if (storageObjects) delete storageObjects.media["media/" + mid]; }
         delete mediaSrcCache["api/media/" + mid];
         delete signedCache["media/" + mid];
         return jsonResponse({ ok: true });
@@ -824,6 +890,7 @@
       try {
         if (!PREVIEW) {
           await cloudUploadObject("files/" + ffid, fblob);
+          if (storageObjects) storageObjects.files["files/" + ffid] = 1;
         } else {
           previewFiles[ffid] = { blob: fblob, name: s2.meta.name, type: s2.meta.type };
         }
@@ -837,7 +904,7 @@
       var idf = path.slice(9);
       if (method === "DELETE") {
         if (PREVIEW) { delete previewFiles[idf]; }
-        else { await cloudDeleteObject("files/" + idf); }
+        else { await cloudDeleteObject("files/" + idf); if (storageObjects) delete storageObjects.files["files/" + idf]; }
         delete mediaSrcCache["api/file/" + idf];
         delete signedCache["files/" + idf];
         return jsonResponse({ ok: true });
