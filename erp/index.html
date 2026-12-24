@@ -2219,7 +2219,7 @@
               <path d="M 48 29 L 36 42.5 L 43 42.5 L 38.5 55.5 L 51 41.5 L 44 41.5 Z" fill="none" stroke="#FFE600" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
-          <span style="font-size:16px; font-weight:900; letter-spacing:-0.02em; color:#FFFFFF; white-space:nowrap; margin:0 4px 0 2px;">원일 랩</span>
+          <span style="font-family:Arial, sans-serif; font-size:16px; font-weight:900; letter-spacing:normal; line-height:normal; color:#FFFFFF; white-space:nowrap; margin:0 4px 0 2px;">원일 랩</span>
           <button type="button" data-nav-icon="memo" onclick="openWonilErpModal(); openUnifiedMemoInErp();" title="통합 메모장" style="width:34px; height:34px; padding:0; margin:0 0 0 auto; border-radius:8px; background:radial-gradient(circle at 25% 20%, #272930 0%, #121316 70%, #090A0C 100%); border:1px solid #2E323B; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.14); flex:0 0 auto; overflow:hidden; cursor:pointer;">
             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="통합 메모장">
               <path d="M3.5 19.5c2.2-1.8 4.1 1.2 6.5-0.4 1.8-1.2 2.5-0.2 4 0.3" stroke="#00E5C3" stroke-width="2" stroke-linecap="round"/>
@@ -3132,7 +3132,7 @@
               <path d="M 48 29 L 36 42.5 L 43 42.5 L 38.5 55.5 L 51 41.5 L 44 41.5 Z" fill="none" stroke="#FFE600" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
-          <button type="button" id="erpHeaderTitle" onclick="showErpHome()" style="background:none; border:none; padding:0; font-size:16px; font-weight:900; color:#FFFFFF; white-space:nowrap; cursor:pointer; margin:0 4px 0 2px;">원일 ERP</button>
+          <button type="button" id="erpHeaderTitle" onclick="window.location.reload()" style="background:none; border:none; padding:0; font-family:Arial, sans-serif; font-size:16px; font-weight:900; letter-spacing:normal; line-height:normal; color:#FFFFFF; white-space:nowrap; cursor:pointer; margin:0 4px 0 2px;">WONIL ERP</button>
           <button type="button" data-nav-icon="memo" onclick="openUnifiedMemoInErp()" title="통합 메모장" style="width:34px; height:34px; padding:0; margin:0 0 0 auto; border-radius:8px; background:radial-gradient(circle at 25% 20%, #272930 0%, #121316 70%, #090A0C 100%); border:1px solid #2E323B; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.14); flex:0 0 auto; overflow:hidden; cursor:pointer;">
             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="통합 메모장">
               <path d="M3.5 19.5c2.2-1.8 4.1 1.2 6.5-0.4 1.8-1.2 2.5-0.2 4 0.3" stroke="#00E5C3" stroke-width="2" stroke-linecap="round"/>
@@ -8087,7 +8087,7 @@
       const schedSecHome = document.getElementById("projScheduleSection");
       if (schedSecHome) schedSecHome.style.display = "none";
       const headerTitleHome = document.getElementById("erpHeaderTitle");
-      if (headerTitleHome) headerTitleHome.textContent = "원일 ERP";
+      if (headerTitleHome) headerTitleHome.textContent = "WONIL ERP";
       const erpTabsHome = document.getElementById("erpTopTabs");
       if (erpTabsHome) erpTabsHome.style.display = "flex";
       document.querySelectorAll(".erp-top-tab").forEach(b => {
@@ -8115,7 +8115,7 @@
       setActiveNav(moduleId === "erp-open-board" ? "board" : (moduleId === "erp-unified-memo" ? "memo" : (moduleId === "erp-alert" ? "bell" : (moduleId === "erp-settings" ? "settings" : "erp"))));
       const headerTitle = document.getElementById("erpHeaderTitle");
       if (headerTitle) {
-        headerTitle.textContent = moduleId === "erp-open-board" ? "부스터온 오픈 보드" : (moduleId === "erp-unified-memo" ? "통합 메모장" : (moduleId === "erp-alert" ? "알림" : (moduleId === "erp-settings" ? "설정" : "원일 ERP")));
+        headerTitle.textContent = moduleId === "erp-open-board" ? "부스터온 오픈 보드" : (moduleId === "erp-unified-memo" ? "통합 메모장" : (moduleId === "erp-alert" ? "알림" : (moduleId === "erp-settings" ? "설정" : "WONIL ERP")));
         headerTitle.style.color = "#FFFFFF";
       }
       const erpTabsEl = document.getElementById("erpTopTabs");
