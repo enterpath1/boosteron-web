@@ -2113,6 +2113,67 @@
       color: #FFFFFF;
       font-variant-numeric: tabular-nums;
     }
+    /* ===== 🔑 계정 관리 · 아이디 개설하기 (설정 화면 · 관리자 전용) ===== */
+    .acc-head { display:flex; align-items:center; gap:12px; padding:15px 16px; border-bottom:1px solid var(--border); }
+    .acc-head-icon { width:32px; height:32px; border-radius:10px; background:rgba(0,196,167,0.14); color:var(--purple-700); display:flex; align-items:center; justify-content:center; font-size:16px; flex:0 0 auto; }
+    .acc-head-title { font-size:14.5px; font-weight:800; color:var(--text-main); line-height:1.35; }
+    .acc-head-sub { font-size:11.5px; color:var(--text-muted); margin-top:2px; line-height:1.45; }
+    .acc-body { padding:14px 16px 16px; }
+    .acc-body + .acc-body { border-top:1px solid var(--border); }
+    .acc-sec-title { font-size:12.5px; font-weight:800; color:var(--text-main); margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+    .acc-form-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; align-items:end; }
+    .acc-field { display:flex; flex-direction:column; gap:5px; min-width:0; }
+    .acc-field label { font-size:11.5px; font-weight:700; color:var(--text-secondary); }
+    .acc-input-wrap { position:relative; display:flex; align-items:center; }
+    .acc-input-wrap .input { padding-right:38px; }
+    .acc-eye-btn { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:28px; height:28px; border-radius:8px; border:0; background:transparent; color:var(--text-muted); cursor:pointer; font-size:13px; line-height:1; display:flex; align-items:center; justify-content:center; }
+    .acc-eye-btn:hover { background:var(--bg-subtle); color:var(--text-main); }
+    .acc-form-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; flex-wrap:wrap; }
+    .acc-form-msg { font-size:11.5px; font-weight:700; color:var(--red-700); min-height:16px; flex:1 1 180px; }
+    .acc-form-msg.ok { color:var(--green-700); }
+    .acc-create-btn { min-width:132px; }
+    .acc-list-tools { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .acc-count { font-size:11.5px; font-weight:700; color:var(--text-muted); }
+    .acc-item { border:1px solid var(--border); border-radius:12px; background:var(--bg-subtle); }
+    .acc-item + .acc-item { margin-top:8px; }
+    .acc-item.banned { border-color:var(--red-100); }
+    .acc-row { display:flex; align-items:center; gap:12px; padding:12px 14px; flex-wrap:wrap; }
+    .acc-main { flex:1 1 240px; min-width:0; }
+    .acc-email { font-size:13.5px; font-weight:800; color:var(--text-main); word-break:break-all; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .acc-meta { font-size:11.5px; color:var(--text-muted); margin-top:3px; line-height:1.45; }
+    .acc-me-tag { font-size:10px; font-weight:800; padding:2px 6px; border-radius:999px; background:var(--blue-100); color:var(--blue-700); }
+    .acc-badges { display:flex; align-items:center; gap:5px; flex-wrap:wrap; flex:0 0 auto; }
+    .acc-badge { font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; border:1px solid transparent; white-space:nowrap; line-height:1.35; }
+    .acc-badge.role-admin { background:var(--purple-50); color:var(--purple-700); border-color:var(--purple-100); }
+    .acc-badge.role-member { background:var(--bg-surface); color:var(--text-secondary); border-color:var(--border-strong); }
+    .acc-badge.st-ok { background:var(--green-100); color:var(--green-700); }
+    .acc-badge.st-ban { background:var(--red-100); color:var(--red-700); }
+    .acc-actions { display:flex; align-items:center; gap:5px; flex-wrap:wrap; flex:0 0 auto; }
+    .acc-actions .btn { padding:5px 9px; font-size:11.5px; height:30px; border-radius:8px; }
+    .acc-btn-danger { background:var(--red-100); color:var(--red-700); border:1px solid var(--red-100); }
+    .acc-btn-danger:hover:not(:disabled) { background:#FECACA; }
+    html.dark-mode .acc-btn-danger:hover:not(:disabled) { background:#7F1D1D; }
+    .acc-panel { border-top:1px dashed var(--border-strong); padding:11px 14px 13px; display:flex; flex-direction:column; gap:8px; }
+    .acc-panel-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .acc-panel-text { font-size:12px; color:var(--text-secondary); line-height:1.5; flex:1 1 220px; min-width:0; word-break:break-word; }
+    .acc-panel-text b { color:var(--text-main); word-break:break-all; }
+    .acc-panel .input { max-width:260px; }
+    .acc-panel-actions { display:flex; gap:6px; flex-wrap:wrap; flex:0 0 auto; }
+    .acc-empty { padding:22px 12px; text-align:center; font-size:12.5px; color:var(--text-muted); }
+    .acc-note { font-size:11px; color:var(--text-muted); margin-top:8px; line-height:1.5; }
+    @media (max-width: 980px) { .acc-form-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px) {
+      .acc-form-grid { grid-template-columns:1fr; }
+      .acc-head, .acc-body { padding-left:12px; padding-right:12px; }
+      .acc-row { padding:11px 12px; gap:9px; }
+      .acc-main { flex:1 1 100%; }
+      .acc-actions { flex:1 1 100%; }
+      .acc-actions .btn { flex:1 1 auto; }
+      .acc-panel .input { max-width:none; width:100%; }
+      .acc-panel-actions { flex:1 1 100%; }
+      .acc-panel-actions .btn { flex:1 1 auto; }
+      .acc-create-btn { width:100%; }
+    }
   </style>
 </head>
 <body>
@@ -3989,6 +4050,59 @@
           </div>
         </div>
 
+      </div>
+      <!-- 🔑 계정 관리 · 아이디 개설하기 (관리자 전용 · member 에게는 숨김) -->
+      <div id="erpAccountsCard" class="card" style="display:none; padding:0; border-radius:18px; overflow:hidden; margin-top:12px;">
+        <div class="acc-head">
+          <span class="acc-head-icon">🔑</span>
+          <div style="min-width:0;">
+            <div class="acc-head-title">계정 관리 · 아이디 개설하기</div>
+            <div class="acc-head-sub">여기서 개설한 계정으로 원일 ERP(boosteron.kr/erp)에 로그인할 수 있습니다.</div>
+          </div>
+        </div>
+
+        <div class="acc-body">
+          <div class="acc-sec-title"><span>새 계정 개설</span></div>
+          <div class="acc-form-grid">
+            <div class="acc-field">
+              <label for="accNewEmail">이메일 (아이디)</label>
+              <input id="accNewEmail" class="input" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: staff1 또는 staff1@boosteron.kr" />
+            </div>
+            <div class="acc-field">
+              <label for="accNewName">이름</label>
+              <input id="accNewName" class="input" type="text" maxlength="40" autocomplete="off" placeholder="예: 김과장" />
+            </div>
+            <div class="acc-field">
+              <label for="accNewPassword">비밀번호</label>
+              <div class="acc-input-wrap">
+                <input id="accNewPassword" class="input" type="password" autocomplete="new-password" placeholder="6자 이상" />
+                <button type="button" class="acc-eye-btn" onclick="accTogglePw('accNewPassword', this)" title="비밀번호 표시/숨김" aria-label="비밀번호 표시/숨김">👁</button>
+              </div>
+            </div>
+            <div class="acc-field">
+              <label for="accNewRole">권한</label>
+              <select id="accNewRole" class="select">
+                <option value="member">직원 (member)</option>
+                <option value="admin">관리자 (admin)</option>
+              </select>
+            </div>
+          </div>
+          <div class="acc-form-foot">
+            <div id="accFormMsg" class="acc-form-msg" role="status" aria-live="polite"></div>
+            <button type="button" id="accCreateBtn" class="btn btn-primary acc-create-btn" onclick="accCreateAccount()">＋ 계정 개설</button>
+          </div>
+        </div>
+
+        <div class="acc-body">
+          <div class="acc-sec-title">
+            <span>개설된 계정 <span id="accListCount" class="acc-count"></span></span>
+            <span class="acc-list-tools">
+              <button type="button" class="btn btn-outline" style="padding:5px 9px; font-size:11.5px; height:30px; border-radius:8px;" onclick="accRefreshList()">🔄 새로고침</button>
+            </span>
+          </div>
+          <div id="accListWrap"><div class="acc-empty">불러오는 중...</div></div>
+          <div class="acc-note">· 정지는 로그인 자체를 막습니다. 삭제하면 이 아이디로 다시 로그인할 수 없습니다.<br/>· 비밀번호는 개설 직후 본인에게 안전한 방법으로 전달해 주세요. 화면·기록에는 남지 않습니다.</div>
+        </div>
       </div>
       <div id="settingsRoleNotice" style="margin-top:10px; padding:0 6px; font-size:12px; color:var(--text-muted);"></div>
     </div>
@@ -9074,6 +9188,321 @@
         sndKnob.style.transform = sndEnabled ? "translateX(20px)" : "translateX(0px)";
       }
 
+      try { initAccountsUi(); } catch (e) {}
+    }
+
+    /* ===== 🔑 계정 관리 · 아이디 개설하기 (관리자 전용 · Edge Function erp-admin-accounts) ===== */
+    const ERP_ACCOUNTS_FN = "erp-admin-accounts";
+    let accAccounts = [];
+    let accListLoaded = false;
+    let accLoading = false;
+    let accBusy = false;
+    let accPanel = null; // { type: "delete" | "reset", uid }
+    let accLastError = "";
+
+    function accIsAdmin() {
+      try {
+        if (window.ERPWeb && window.ERPWeb.auth) return window.ERPWeb.auth.role === "admin";
+      } catch (e) {}
+      return false;
+    }
+
+    function accCurrentUid() {
+      try { return (window.ERPWeb && window.ERPWeb.auth && window.ERPWeb.auth.userId) || ""; } catch (e) { return ""; }
+    }
+
+    function accEsc(v) {
+      const s = String(v == null ? "" : v);
+      if (typeof escapeHtml === "function") return escapeHtml(s);
+      return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function accFmtDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      const p = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    function accSetMsg(text, ok) {
+      const el = document.getElementById("accFormMsg");
+      if (!el) return;
+      el.textContent = text || "";
+      el.className = "acc-form-msg" + (ok ? " ok" : "");
+    }
+
+    async function accApi(action, payload) {
+      const cfg = window.ERP_CONFIG || {};
+      const base = String(cfg.supabaseUrl || "").replace(/\/+$/, "");
+      const auth = (window.ERPWeb && window.ERPWeb.auth) || {};
+      if (!base) throw new Error("서버 주소가 설정되지 않았습니다.");
+      if (!auth.accessToken) throw new Error("로그인이 필요합니다. 다시 로그인해 주세요.");
+      const res = await fetch(base + "/functions/v1/" + ERP_ACCOUNTS_FN, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": cfg.supabaseAnonKey || "",
+          "Authorization": "Bearer " + auth.accessToken
+        },
+        body: JSON.stringify(Object.assign({ action }, payload || {}))
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok || !data || data.ok === false) {
+        let msg = (data && data.error) || "";
+        if (!msg && res.status === 401) msg = "로그인이 필요합니다. 다시 로그인해 주세요.";
+        if (!msg && res.status === 403) msg = "관리자 권한이 있는 계정만 아이디를 관리할 수 있습니다.";
+        if (!msg) msg = "요청을 처리하지 못했습니다. (" + res.status + ")";
+        const err = new Error(msg);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function accTogglePw(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      if (btn) btn.textContent = show ? "🙈" : "👁";
+    }
+
+    function initAccountsUi() {
+      const card = document.getElementById("erpAccountsCard");
+      if (!card) return;
+      if (!accIsAdmin()) {
+        card.style.display = "none";
+        return;
+      }
+      card.style.display = "block";
+      if (!accListLoaded && !accLoading) accLoadList();
+      else accRenderList();
+    }
+
+    async function accLoadList() {
+      if (accLoading) return;
+      accLoading = true;
+      accLastError = "";
+      const wrap = document.getElementById("accListWrap");
+      if (wrap && !accAccounts.length) wrap.innerHTML = '<div class="acc-empty">불러오는 중...</div>';
+      try {
+        const data = await accApi("list");
+        accAccounts = Array.isArray(data.accounts) ? data.accounts : [];
+        accListLoaded = true;
+      } catch (err) {
+        accLastError = (err && err.message) || "계정 목록을 불러오지 못했습니다.";
+      } finally {
+        accLoading = false;
+      }
+      accRenderList();
+    }
+
+    function accRefreshList() {
+      accPanel = null;
+      accLoadList();
+    }
+
+    function accRenderList() {
+      const wrap = document.getElementById("accListWrap");
+      const countEl = document.getElementById("accListCount");
+      if (!wrap) return;
+      if (accLastError) {
+        wrap.innerHTML = `<div class="acc-empty">${accEsc(accLastError)}<br/><button type="button" class="btn btn-outline" style="margin-top:8px;" onclick="accRefreshList()">다시 시도</button></div>`;
+        if (countEl) countEl.textContent = "";
+        return;
+      }
+      if (countEl) countEl.textContent = accListLoaded ? `(${accAccounts.length}개)` : "";
+      if (!accAccounts.length) {
+        wrap.innerHTML = '<div class="acc-empty">아직 개설된 계정이 없습니다. 위에서 첫 계정을 개설해 보세요.</div>';
+        return;
+      }
+      const me = accCurrentUid();
+      wrap.innerHTML = accAccounts.map(a => {
+        const uid = String(a.user_id || "");
+        const email = String(a.email || "");
+        const name = String(a.display_name || "(이름 없음)");
+        const role = a.role === "admin" ? "admin" : "member";
+        const banned = !!a.banned;
+        const isSelf = uid === me || !!a.is_self;
+        const isPrimary = !!a.primary_admin;
+        const lockBan = isSelf || isPrimary;
+        const lockDel = isSelf || isPrimary;
+        const lockTitle = isSelf ? "지금 로그인한 본인 계정은 정지·삭제할 수 없습니다." : (isPrimary ? "기본 관리자 계정은 정지·삭제할 수 없습니다." : "");
+        const meta = [];
+        meta.push("이름: " + name);
+        if (a.last_sign_in_at) meta.push("최근 로그인 " + accFmtDate(a.last_sign_in_at));
+        else meta.push("로그인 기록 없음");
+        if (a.created_at) meta.push("개설 " + accFmtDate(a.created_at));
+        const panelHtml = accPanel && accPanel.uid === uid ? accRenderPanel(a) : "";
+        return `
+          <div class="acc-item${banned ? " banned" : ""}" data-uid="${accEsc(uid)}">
+            <div class="acc-row">
+              <div class="acc-main">
+                <div class="acc-email">${accEsc(email)}${isSelf ? '<span class="acc-me-tag">나</span>' : ""}</div>
+                <div class="acc-meta">${accEsc(meta.join(" · "))}</div>
+              </div>
+              <div class="acc-badges">
+                <span class="acc-badge ${role === "admin" ? "role-admin" : "role-member"}">${role === "admin" ? "관리자" : "직원"}</span>
+                <span class="acc-badge ${banned ? "st-ban" : "st-ok"}">${banned ? "정지" : "정상"}</span>
+              </div>
+              <div class="acc-actions">
+                <button type="button" class="btn btn-outline" onclick="accOpenPanel('reset','${accEsc(uid)}')" data-acc-act="reset">비번 변경</button>
+                <button type="button" class="btn btn-outline" onclick="accToggleBan('${accEsc(uid)}', ${banned ? "false" : "true"})" data-acc-act="ban" ${lockBan ? `disabled title="${accEsc(lockTitle)}"` : ""}>${banned ? "해제" : "정지"}</button>
+                <button type="button" class="btn acc-btn-danger" onclick="accOpenPanel('delete','${accEsc(uid)}')" data-acc-act="delete" ${lockDel ? `disabled title="${accEsc(lockTitle)}"` : ""}>삭제</button>
+              </div>
+            </div>
+            ${panelHtml}
+          </div>`;
+      }).join("");
+    }
+
+    function accRenderPanel(a) {
+      const uid = String(a.user_id || "");
+      const email = String(a.email || "");
+      if (accPanel.type === "delete") {
+        return `
+          <div class="acc-panel" data-acc-panel="delete">
+            <div class="acc-panel-text">정말 <b>${accEsc(email)}</b> 계정을 삭제할까요? 삭제하면 이 아이디로 더 이상 로그인할 수 없습니다.</div>
+            <div class="acc-panel-actions">
+              <button type="button" class="btn btn-outline" onclick="accClosePanel()">취소</button>
+              <button type="button" class="btn acc-btn-danger" id="accDeleteConfirmBtn" onclick="accConfirmDelete('${accEsc(uid)}')">삭제 확인</button>
+            </div>
+          </div>`;
+      }
+      if (accPanel.type === "reset") {
+        return `
+          <div class="acc-panel" data-acc-panel="reset">
+            <div class="acc-panel-text"><b>${accEsc(email)}</b> 새 비밀번호를 입력해 주세요. (6자 이상)</div>
+            <div class="acc-panel-row">
+              <input id="accResetInput" class="input" type="password" autocomplete="new-password" placeholder="새 비밀번호" onkeydown="if(event.key==='Enter'){event.preventDefault();accConfirmReset('${accEsc(uid)}');}" />
+              <div class="acc-panel-actions">
+                <button type="button" class="btn btn-outline" onclick="accClosePanel()">취소</button>
+                <button type="button" class="btn btn-primary" id="accResetConfirmBtn" onclick="accConfirmReset('${accEsc(uid)}')">변경 적용</button>
+              </div>
+            </div>
+          </div>`;
+      }
+      return "";
+    }
+
+    function accOpenPanel(type, uid) {
+      if (accBusy) return;
+      accPanel = { type, uid };
+      accRenderList();
+      if (type === "reset") {
+        setTimeout(() => { const inp = document.getElementById("accResetInput"); if (inp) inp.focus(); }, 30);
+      }
+    }
+
+    function accClosePanel() {
+      accPanel = null;
+      accRenderList();
+    }
+
+    function accFind(uid) {
+      return accAccounts.find(a => String(a.user_id) === String(uid)) || null;
+    }
+
+    async function accCreateAccount() {
+      if (accBusy) return;
+      const emailEl = document.getElementById("accNewEmail");
+      const nameEl = document.getElementById("accNewName");
+      const pwEl = document.getElementById("accNewPassword");
+      const roleEl = document.getElementById("accNewRole");
+      const btn = document.getElementById("accCreateBtn");
+      const email = ((emailEl && emailEl.value) || "").trim();
+      const displayName = ((nameEl && nameEl.value) || "").trim();
+      const password = pwEl ? pwEl.value : "";
+      const role = roleEl ? roleEl.value : "member";
+      if (!email) { accSetMsg("이메일(아이디)을 입력해 주세요."); if (emailEl) emailEl.focus(); return; }
+      if (!displayName) { accSetMsg("이름을 입력해 주세요."); if (nameEl) nameEl.focus(); return; }
+      if (password.length < 6) { accSetMsg("비밀번호는 6자 이상이어야 합니다."); if (pwEl) pwEl.focus(); return; }
+      accSetMsg("");
+      accBusy = true;
+      if (btn) { btn.disabled = true; btn.textContent = "개설 중..."; }
+      try {
+        const data = await accApi("create", { email, display_name: displayName, password, role });
+        const acc = data && data.account;
+        accSetMsg(((acc && acc.email) ? acc.email + " " : "") + "계정을 개설했습니다.", true);
+        if (emailEl) emailEl.value = "";
+        if (nameEl) nameEl.value = "";
+        if (pwEl) pwEl.value = "";
+        if (roleEl) roleEl.value = "member";
+        if (typeof showToast === "function") showToast("🔑 " + ((acc && acc.email) ? acc.email : email) + " 계정을 개설했습니다.");
+        accPanel = null;
+        accListLoaded = false;
+        await accLoadList();
+      } catch (err) {
+        accSetMsg((err && err.message) || "계정을 개설하지 못했습니다.");
+      } finally {
+        accBusy = false;
+        if (btn) { btn.disabled = false; btn.textContent = "＋ 계정 개설"; }
+      }
+    }
+
+    async function accToggleBan(uid, shouldBan) {
+      if (accBusy) return;
+      const a = accFind(uid);
+      if (!a) return;
+      accBusy = true;
+      try {
+        await accApi(shouldBan ? "ban" : "unban", { user_id: uid });
+        if (typeof showToast === "function") showToast(shouldBan ? "🚫 " + a.email + " 계정을 정지했습니다." : "✅ " + a.email + " 정지 해제했습니다.");
+        accPanel = null;
+        await accLoadList();
+      } catch (err) {
+        if (typeof showToast === "function") showToast((err && err.message) || "정지 상태를 바꾸지 못했습니다.");
+      } finally {
+        accBusy = false;
+      }
+    }
+
+    async function accConfirmDelete(uid) {
+      if (accBusy) return;
+      const a = accFind(uid);
+      if (!a) return;
+      const btn = document.getElementById("accDeleteConfirmBtn");
+      accBusy = true;
+      if (btn) { btn.disabled = true; btn.textContent = "삭제 중..."; }
+      try {
+        await accApi("delete", { user_id: uid });
+        if (typeof showToast === "function") showToast("🗑 " + a.email + " 계정을 삭제했습니다.");
+        accPanel = null;
+        accListLoaded = false;
+        await accLoadList();
+      } catch (err) {
+        accPanel = null;
+        if (typeof showToast === "function") showToast((err && err.message) || "계정을 삭제하지 못했습니다.");
+        accRenderList();
+      } finally {
+        accBusy = false;
+      }
+    }
+
+    async function accConfirmReset(uid) {
+      if (accBusy) return;
+      const a = accFind(uid);
+      if (!a) return;
+      const inp = document.getElementById("accResetInput");
+      const pw = inp ? inp.value : "";
+      if (pw.length < 6) { if (typeof showToast === "function") showToast("새 비밀번호는 6자 이상이어야 합니다."); if (inp) inp.focus(); return; }
+      const btn = document.getElementById("accResetConfirmBtn");
+      accBusy = true;
+      if (btn) { btn.disabled = true; btn.textContent = "변경 중..."; }
+      try {
+        await accApi("reset_password", { user_id: uid, password: pw });
+        if (typeof showToast === "function") showToast("🔑 " + a.email + " 비밀번호를 변경했습니다.");
+        accPanel = null;
+        if (inp) inp.value = "";
+        accRenderList();
+      } catch (err) {
+        if (typeof showToast === "function") showToast((err && err.message) || "비밀번호를 변경하지 못했습니다.");
+        if (btn) { btn.disabled = false; btn.textContent = "변경 적용"; }
+      } finally {
+        accBusy = false;
+      }
     }
 
     async function toggleLockOthersSetting() {
