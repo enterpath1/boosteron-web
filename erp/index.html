@@ -2275,27 +2275,30 @@
       padding: 12px 0 0;
       background: none;
     }
-    /* 헤더 오른쪽 빈 영역(우측 메모·알림·설정 아이콘 줄 아래 · 백업 버튼·탭 줄 오른쪽)에 배치.
-       넓은 화면(≥900px)에서만 오른쪽 절대 배치, 그보다 좁으면 헤더 맨 아래 중앙 줄로 흐른다. */
-    @media (min-width: 900px) {
+    /* 헤더 가운데 배치 — 다른 사이트들처럼 헤더 한가운데에 온다.
+       왼쪽 버튼 줄(로그인 시 '로그아웃' 버튼 끝 ≈ 655px)이 가운데 배지(폭 142px)에 닿지 않을 만큼
+       넓은 화면(≥1560px)에서만 헤더 안에 띄워 가운데 정렬하고, 그보다 좁으면 헤더 맨 아래
+       가운데 줄로 흐른다(다른 사이트와 같은 모양·겹침 없음). */
+    @media (min-width: 1560px) {
       .adieu-2026-badge.adieu-2026-header-pos {
         position: absolute;
-        left: auto;
-        right: 14px;
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
         top: 54px;
         bottom: 6px;
         width: auto;
         height: auto;
         padding: 0;
         background: none;
-        justify-content: flex-end;
+        justify-content: center;
         z-index: 1;
       }
-      .adieu-2026-badge.adieu-2026-header-pos::before {   /* 오른쪽 끝에서 후광이 화면 밖으로 넘치지 않게 좁힌다 */
+      .adieu-2026-badge.adieu-2026-header-pos::before {   /* 가운데 빈 공간에 후광이 퍼진다 */
         width: 170px;
         height: 40px;
       }
-      /* 랩(R&D Lab) 헤더 — 우측 아이콘 줄 아래, 백업 버튼 줄 + 제목 줄 높이에 맞춘다 */
+      /* 랩(R&D Lab) 헤더 — 백업 버튼 줄 + 제목 줄 높이에 맞춘다 */
       .app-header .adieu-2026-badge.adieu-2026-header-pos {
         top: 54px;
         bottom: auto;
