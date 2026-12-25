@@ -3967,5 +3967,28 @@
     selectModel(currentModelKey);
     loadPublicGallery();
   </script>
+<!-- 🧰 내 도구 박스 (wonil-toolbox.js) — 로그인한 관리자에게만 표시 -->
+<script src="assets/wonil-toolbox.js"></script>
+<script>
+(function () {
+  if (!window.WonilToolbox) return;
+  WonilToolbox.configure({ site: 'boosteron', label: '부스터온' });
+  function wtbSyncAdminBox() {
+    try {
+      if (typeof sb === 'undefined' || !sb || !sb.auth) { WonilToolbox.setAllowed(false); return; }
+      sb.auth.getSession().then(function (res) {
+        var s = res && res.data && res.data.session;
+        WonilToolbox.setAllowedForEmail(s && s.user ? s.user.email : '');
+      }).catch(function () { WonilToolbox.setAllowed(false); });
+      sb.auth.onAuthStateChange(function (event, session) {
+        if (event === 'SIGNED_OUT') WonilToolbox.setAllowed(false);
+        else if (session) WonilToolbox.setAllowedForEmail(session.user && session.user.email);
+      });
+    } catch (e) { WonilToolbox.setAllowed(false); }
+  }
+  wtbSyncAdminBox();
+})();
+</script>
+
 </body>
 </html>

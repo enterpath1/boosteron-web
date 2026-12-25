@@ -13126,5 +13126,24 @@
     <button type="button" onclick="closeMenuBoardZoom()" style="position:fixed; top:14px; right:14px; z-index:10000; background:rgba(255,255,255,0.16); color:#FFFFFF; border:1px solid rgba(255,255,255,0.3); border-radius:999px; padding:7px 14px; font-size:13px; font-weight:800; cursor:pointer; backdrop-filter:blur(6px);">✕ 닫기</button>
     <div id="menuBoardZoomBody" style="width:100%; max-width:1400px; display:flex; align-items:center; justify-content:center; touch-action:none; transform-origin:center center; will-change:transform;"></div>
   </div>
+<!-- 🧰 내 도구 박스 (wonil-toolbox.js) — 로그인한 원일 ERP 사용자에게만 표시 -->
+<script src="../assets/wonil-toolbox.js"></script>
+<script>
+(function () {
+  if (!window.WonilToolbox) return;
+  WonilToolbox.configure({ site: 'erp', label: '원일 ERP' });
+  window.wtbSyncErp = function () {
+    var a = (window.ERPWeb && window.ERPWeb.auth) || null;
+    WonilToolbox.setAllowedForEmail(a && a.email ? a.email : '');
+  };
+  window.wtbSyncErp();
+  // 로그아웃 버튼을 누르면 페이지가 새로고침되기 전에 바로 숨긴다
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('.erp-logout-btn') : null;
+    if (b) WonilToolbox.setAllowed(false);
+  }, true);
+})();
+</script>
+
 </body>
 </html>

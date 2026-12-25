@@ -993,6 +993,7 @@
     preview: PREVIEW,
     auth: auth,
     afterBoot: function () {
+      try { if (typeof window.wtbSyncErp === "function") window.wtbSyncErp(); } catch (e) {}
       // 다크/라이트 설정은 스크립트가 읽히는 시점에 한 번 적용되는데, 그때는 아직 저장값이 없으므로
       // 로그인으로 값을 불러온 뒤 원래 페이지의 applyDarkMode 를 다시 불러 준다.
       try {
