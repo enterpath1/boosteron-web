@@ -2275,6 +2275,33 @@
       padding: 12px 0 0;
       background: none;
     }
+    /* 헤더 오른쪽 빈 영역(우측 메모·알림·설정 아이콘 줄 아래 · 백업 버튼·탭 줄 오른쪽)에 배치.
+       넓은 화면(≥900px)에서만 오른쪽 절대 배치, 그보다 좁으면 헤더 맨 아래 중앙 줄로 흐른다. */
+    @media (min-width: 900px) {
+      .adieu-2026-badge.adieu-2026-header-pos {
+        position: absolute;
+        left: auto;
+        right: 14px;
+        top: 54px;
+        bottom: 6px;
+        width: auto;
+        height: auto;
+        padding: 0;
+        background: none;
+        justify-content: flex-end;
+        z-index: 1;
+      }
+      .adieu-2026-badge.adieu-2026-header-pos::before {   /* 오른쪽 끝에서 후광이 화면 밖으로 넘치지 않게 좁힌다 */
+        width: 170px;
+        height: 40px;
+      }
+      /* 랩(R&D Lab) 헤더 — 우측 아이콘 줄 아래, 백업 버튼 줄 + 제목 줄 높이에 맞춘다 */
+      .app-header .adieu-2026-badge.adieu-2026-header-pos {
+        top: 54px;
+        bottom: auto;
+        height: 64px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2460,7 +2487,7 @@
     </nav>
 
     <!-- 🌇 연말 배지: 아듀 2026 (고정 · 은은한 노을빛 반짝임 · 지우면 원상복구) -->
-    <div id="adieu-2026-badge" class="adieu-2026-badge" role="img" aria-label="아듀 2026">
+    <div id="adieu-2026-badge" class="adieu-2026-badge adieu-2026-header-pos" role="img" aria-label="아듀 2026">
       <span class="adieu-2026-sr">아듀 2026</span>
       <img src="../assets/adieu-2026-sunset-banner.webp" alt="아듀 2026 — 저무는 노을" width="1213" height="274" draggable="false">
     </div>
@@ -3354,6 +3381,11 @@
         <button type="button" class="btn btn-sm erp-top-tab" data-erp="erp-production" style="background:#1F2937; color:#D1D5DB; border-color:#374151; flex-shrink:0;" onclick="selectErpModule('erp-production')">생산·출고</button>
         <button type="button" class="btn btn-sm erp-top-tab" data-erp="erp-project" style="background:#1F2937; color:#D1D5DB; border-color:#374151; flex-shrink:0;" onclick="selectErpModule('erp-project')">프로젝트 관리</button>
         <button type="button" class="btn btn-sm erp-top-tab" data-erp="erp-contest" style="background:#1F2937; color:#D1D5DB; border-color:#374151; flex-shrink:0;" onclick="selectErpModule('erp-contest')">대외 스케줄 관리</button>
+      </div>
+      <!-- 🌇 연말 배지: 아듀 2026 (ERP·오픈 보드 공용 헤더 · 우측 빈 영역, 좁은 화면에선 아래 중앙 · 지우면 원상복구) -->
+      <div id="adieu-2026-badge-erp" class="adieu-2026-badge adieu-2026-header-pos" role="img" aria-label="아듀 2026">
+        <span class="adieu-2026-sr">아듀 2026</span>
+        <img src="../assets/adieu-2026-sunset-banner.webp" alt="아듀 2026 — 저무는 노을" width="1213" height="274" draggable="false">
       </div>
     </div>
 
