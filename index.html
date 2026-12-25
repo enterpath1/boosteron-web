@@ -352,96 +352,72 @@
     html[lang="zh-CN"] .font-display {
       font-family: 'Montserrat', 'Noto Sans SC', 'Noto Sans KR', sans-serif;
     }
-    /* ── 🎅 크리스마스 시즌 장식: 상단 산타 썰매 ──
-       헤더 하단에 이미 있는 가로선(테두리 + 히어로 상단 라임 바) 위를
-       빨간 옷 입은 사슴(루돌프) 2마리 + 빨간 산타복의 산타 할아버지 썰매가
-       왼쪽에서 오른쪽으로 달린다.
-       선을 새로 긋지 않고, 이 CSS 블록과 아래 #xmas-sleigh-banner 블록만 지우면 원상복구된다. */
-    #xmas-sleigh-banner {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;              /* 헤더 하단 기존 가로선 바로 위에 바닥을 맞춘다 */
-      height: 38px;           /* PC: 사슴 뿔·빨간 코·빨간 옷이 또렷이 보이는 높이 */
-      overflow: hidden;
-      pointer-events: none;
-      z-index: 60;            /* 헤더 로고·메뉴·버튼 글자보다 앞에 지나가도록 (pointer-events: none 이라 클릭은 그대로 통과) */
-    }
-    .xmas-sleigh-mover {
-      position: absolute;
-      left: 0;
-      bottom: 0;              /* 썰매 러너·사슴 발끝이 기존 가로선에 딱 닿도록 */
-      height: 38px;
-      animation: xmas-sleigh-ride 16s linear infinite;
-      will-change: transform;
-    }
-    .xmas-sleigh-art {
-      display: block;
-      height: 38px;
-      width: auto;
-      filter: drop-shadow(0 0 2px rgba(198, 255, 0, 0.45));
-    }
-    @keyframes xmas-sleigh-ride {
-      from { transform: translateX(-260px); }
-      to   { transform: translateX(calc(100vw + 20px)); }
-    }
-    @keyframes xmas-sleigh-twinkle {
-      0%, 100% { opacity: 0.2; }
-      50% { opacity: 1; }
-    }
-    .xmas-spark { animation: xmas-sleigh-twinkle 1.5s ease-in-out infinite; }
-    .xmas-spark:nth-of-type(2) { animation-delay: 0.5s; }
-    .xmas-spark:nth-of-type(3) { animation-delay: 1s; }
+  </style>
 
-    /* ── 🦌 사슴 2마리 다리 뛰기 (차분한 갤럽, 약 1.05초 주기) ──
-       각 다리는 관절(어깨·엉덩이) 위치로 translate 한 <g> 안에서 0,0 기준으로 회전한다.
-       transform-origin 0 0 + translate(hx,hy) 조합이라 Chrome·Safari·Android 모두 관절이 떨어지지 않는다. */
-    .xmas-deer {
-      animation: xmas-deer-bounce 1.05s ease-in-out infinite;
+  <style id="adieu-2026-css">
+    /* ── 🌇 연말 배지: 아듀 2026 (고정 · 은은한 노을빛 반짝임) ──
+       연말을 마무리하는 헤더 하단 중앙 고정 노을 배지 — 흐르지 않는다.
+       이 CSS 블록과 아래 .adieu-2026-badge 블록만 지우면 원상복구된다. */
+    .adieu-2026-badge {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 3px 12px 7px;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      line-height: 0;
+      background: linear-gradient(90deg, rgba(255,138,76,0) 0%, rgba(255,138,76,.07) 50%, rgba(255,138,76,0) 100%);
     }
-    .xmas-deer--rear {
-      --xmas-deer-phase: -0.35s;   /* 뒷사슴은 살짝 늦은 위상으로 함께 달린다 */
-      animation-delay: var(--xmas-deer-phase);
+    .adieu-2026-badge::before {   /* 은은한 노을빛 후광 */
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 260px;
+      height: 46px;
+      max-width: 84vw;
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+      background: radial-gradient(closest-side, rgba(255, 150, 84, .42), rgba(255, 110, 70, .16) 58%, rgba(255, 110, 70, 0) 100%);
+      filter: blur(7px);
+      opacity: .5;
+      animation: adieu-2026-halo 4.8s ease-in-out infinite;
+      pointer-events: none;
     }
-    .xmas-leg {
-      transform-box: view-box;
-      transform-origin: 0 0;
-      animation-duration: 1.05s;
-      animation-timing-function: ease-in-out;
-      animation-iteration-count: infinite;
-      animation-delay: calc(var(--xmas-deer-phase, 0s) + var(--xmas-leg-offset, 0s));
+    .adieu-2026-badge .adieu-2026-sr {
+      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
     }
-    .xmas-leg--front-near { animation-name: xmas-leg-front; --xmas-leg-offset: 0s; }
-    .xmas-leg--front-far  { animation-name: xmas-leg-front; --xmas-leg-offset: -0.14s; }
-    .xmas-leg--rear-near  { animation-name: xmas-leg-rear;  --xmas-leg-offset: -0.06s; }
-    .xmas-leg--rear-far   { animation-name: xmas-leg-rear;  --xmas-leg-offset: -0.20s; }
-    @keyframes xmas-leg-front {
-      0%, 100% { transform: rotate(2.5deg); }      /* 앞발을 디뎌 내려온 자세 */
-      26%      { transform: rotate(-10deg); }
-      50%      { transform: rotate(-22deg); }      /* 앞으로 길게 뻗는 자세 */
-      74%      { transform: rotate(-6deg); }
+    .adieu-2026-badge img {
+      position: relative;
+      z-index: 1;
+      display: block;
+      height: 32px;
+      width: auto;
+      max-width: calc(100vw - 44px);
+      border-radius: 999px;
+      filter: drop-shadow(0 0 5px rgba(255, 160, 92, .38));
+      animation: adieu-2026-glow 4.8s ease-in-out infinite;
     }
-    @keyframes xmas-leg-rear {
-      0%, 100% { transform: rotate(-5deg); }       /* 지면을 밀며 내려온 자세 */
-      26%      { transform: rotate(8deg); }
-      50%      { transform: rotate(17deg); }       /* 뒤로 차올리는 자세 */
-      74%      { transform: rotate(6deg); }
+    @keyframes adieu-2026-glow {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 160, 92, .30)) brightness(1); }
+      50%      { filter: drop-shadow(0 0 12px rgba(255, 186, 110, .62)) brightness(1.07); }
     }
-    @keyframes xmas-deer-bounce {
-      0%, 100% { transform: translateY(0.25px); }
-      30%      { transform: translateY(-0.4px); }
-      50%      { transform: translateY(-0.9px); }  /* 아주 미세한 상하 바운스 */
-      72%      { transform: translateY(-0.3px); }
+    @keyframes adieu-2026-halo {
+      0%, 100% { opacity: .34; transform: translate(-50%, -50%) scale(.96); }
+      50%      { opacity: .74; transform: translate(-50%, -50%) scale(1.06); }
     }
-    @media (max-width: 1023px) {
-      #xmas-sleigh-banner { height: 29px; }   /* 모바일: 로고·버튼을 답답하게 가리지 않는 높이 */
-      .xmas-sleigh-mover { height: 28px; }
-      .xmas-sleigh-art { height: 28px; }
+    @media (max-width: 640px) {
+      .adieu-2026-badge { padding: 2px 10px 6px; }
+      .adieu-2026-badge img { height: 26px; }
+      .adieu-2026-badge::before { width: 190px; height: 36px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .xmas-sleigh-mover { animation: none; transform: translateX(calc(50vw - 110px)); }
-      .xmas-spark { animation: none; opacity: 0.7; }
-      .xmas-deer, .xmas-leg { animation: none; }
+      .adieu-2026-badge::before, .adieu-2026-badge img { animation: none; }
     }
   </style>
 
@@ -453,7 +429,6 @@
     /* 1) 퍼지는 라임 글로우/블러 광선은 전부 제거 */
     .neon-glow { box-shadow: none; }
     .neon-text-glow { text-shadow: none; }
-    #xmas-sleigh-banner .xmas-sleigh-art { filter: none; }
 
     /* 2) 라임 텍스트 — 번짐 없이 어두운 하드 엣지로 배경 위에서 또렷하게 */
     [class~="text-[#C6FF00]"]:not(.pointer-events-none *),
@@ -561,230 +536,6 @@
 
   <!-- TOP NAVIGATION (NO-LOGIN UX) -->
   <header class="sticky top-0 z-50 bg-[#1A1E20]/95 backdrop-blur-md border-b border-white/10">
-    <!-- 🎅 크리스마스 시즌 장식: 썰매가 헤더 하단의 기존 가로선 위로 왼쪽에서 오른쪽으로 달린다 (지우면 원상복구) -->
-    <div id="xmas-sleigh-banner" aria-hidden="true">
-      <div class="xmas-sleigh-mover">
-        <svg class="xmas-sleigh-art" viewBox="0 0 240 38" xmlns="http://www.w3.org/2000/svg" focusable="false">
-
-          <!-- 남는 viewBox(240) 안에서 가운데 정렬: 썰매+겹친 사슴 2마리 전체를 오른쪽으로 32.9 -->
-          <g transform="translate(32.9 0)">
-
-          <!-- 뒤따르는 반짝이 -->
-          <circle class="xmas-spark" cx="3.4" cy="32.6" r="1.1" fill="#C6FF00"/>
-          <circle class="xmas-spark" cx="5.4" cy="25.6" r="0.9" fill="#C6FF00"/>
-          <circle class="xmas-spark" cx="2.2" cy="19" r="0.8" fill="#C6FF00"/>
-
-          <!-- 고삐 (산타 손 → 뒤 사슴 목걸이 방울 → 앞 사슴 목걸이 방울, 좁아진 간격에 맞춰 재연결) -->
-          <path d="M52.4 23.2 C76 28.2 102 25.4 122.4 18.9" fill="none" stroke="#F5D77F" stroke-width="1.3" stroke-linecap="round"/>
-          <path d="M122.4 18.9 C130.4 22.6 148.6 23.4 156.6 22" fill="none" stroke="#F5D77F" stroke-width="1.3" stroke-linecap="round"/>
-
-          <!-- 산타 썰매 + 선물 보따리 -->
-          <g transform="translate(8,0)">
-            <!-- 선물 상자 (네온 라임 리본 + 금색 장식) -->
-            <path d="M11 19.5 C8.6 16.2 5.8 16.6 6 18.6 C6.2 20 8.4 20.2 11 19.5 Z M11 19.5 C13.4 16.2 16.2 16.6 16 18.6 C15.8 20 13.6 20.2 11 19.5 Z" fill="#C6FF00"/>
-            <rect x="5" y="19.5" width="12" height="11" rx="1" fill="#1F8A45"/>
-            <rect x="9.9" y="19.5" width="2.2" height="11" fill="#C6FF00"/>
-            <rect x="5" y="24" width="12" height="2.2" fill="#C6FF00"/>
-            <rect x="5" y="19.5" width="12" height="11" rx="1" fill="none" stroke="#F5C542" stroke-width="0.9"/>
-            <circle cx="11" cy="19.5" r="1.2" fill="#C6FF00"/>
-            <rect x="7.4" y="13.2" width="8.6" height="6.4" rx="0.8" fill="#D91E24" stroke="#F5C542" stroke-width="0.8"/>
-            <rect x="11" y="13.2" width="1.6" height="6.4" fill="#F5C542"/>
-            <path d="M11.8 13.2 C9.8 10.8 8 11.4 8.4 12.6 C8.7 13.6 10.2 13.6 11.8 13.2 Z" fill="#F5C542"/>
-
-            <!-- 금색 러너 -->
-            <path d="M5 37 H42 C48.6 37 52.6 34.2 52.8 29.8 C52.9 27.2 51.2 25.6 48.8 25.6" fill="none" stroke="#F5C542" stroke-width="1.9" stroke-linecap="round"/>
-            <path d="M5 37 C2.4 37 1.1 35.2 1.5 33.6 C1.9 32.2 3.2 31.4 4.6 31.6" fill="none" stroke="#F5C542" stroke-width="1.9" stroke-linecap="round"/>
-            <path d="M14 36.8 L15.5 32.8 M38.5 36.8 L37 32.6" fill="none" stroke="#F5C542" stroke-width="1.5" stroke-linecap="round"/>
-
-            <!-- 빨간 썰매 몸체 + 금색 테두리 -->
-            <path d="M6.5 32.6 C5.4 30.8 6.2 29.2 8.6 28.8 L30 28.6 C38 28.4 44.8 27 50.4 24.2 L52.4 26.4 C51.8 30.2 47.6 32.6 40 33.2 C30 33.8 18 33.8 10.4 33.4 C8.2 33.3 7 33.1 6.5 32.6 Z" fill="#D91E24"/>
-            <path d="M7.8 29.4 C16 28.8 30 29 38 28.2 C43.6 27.6 48 26.2 51 24.4" fill="none" stroke="#F5C542" stroke-width="1.3" stroke-linecap="round"/>
-            <path d="M14 31.6 C17 30.6 21 30.4 24 31.2 C26 31.7 26.6 32.5 25.8 33.1" fill="none" stroke="#F5C542" stroke-width="1" stroke-linecap="round"/>
-
-            <!-- 산타 할아버지 -->
-            <path d="M21.6 30.4 C21.2 25.4 23.2 20.2 27.4 18.6 L34 18.8 C36.4 21.2 37.2 25.6 37.2 30.4 Z" fill="#E62429"/>
-            <path d="M21.8 29.2 C25 30.6 33 30.8 37 29.4" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M31 19.4 C31.6 22 32 26 32 29.8" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
-            <rect x="22.2" y="24.8" width="14.6" height="2.6" fill="#1C1C1C"/>
-            <rect x="28.2" y="24.2" width="3.8" height="3.8" rx="0.6" fill="#F5C542"/>
-            <rect x="29.4" y="25.4" width="1.4" height="1.4" fill="#1C1C1C"/>
-            <!-- 고삐를 잡은 팔 -->
-            <path d="M32.4 19.8 C36.6 19.4 40.4 20.2 43.2 21.4 L42.8 24.2 C39.6 23.2 36 23 32.6 23.4 Z" fill="#E62429"/>
-            <path d="M41.4 21.2 L43.6 21.8 L43.2 24.4 L41 23.8 Z" fill="#FFFFFF"/>
-            <circle cx="44.4" cy="23" r="1.9" fill="#FFD3B0"/>
-            <!-- 얼굴 -->
-            <circle cx="32" cy="11.8" r="3.9" fill="#FFD3B0"/>
-            <circle cx="33.7" cy="11.2" r="0.65" fill="#2A1A10"/>
-            <circle cx="33" cy="13.4" r="1.2" fill="#FF9E8A" opacity="0.75"/>
-            <circle cx="35.1" cy="12.4" r="0.95" fill="#F09A7A"/>
-            <!-- 흰 수염 -->
-            <path d="M27.8 12.8 C27.4 16.4 29.2 19.4 32 20.8 C35 19.4 36.8 16.4 36.4 13.2 C35.4 14.8 33.8 15.4 32.2 14.8 C30.4 14.4 28.8 14 27.8 12.8 Z" fill="#FFFFFF"/>
-            <path d="M30.2 13.6 C32.2 15.2 34.8 15 36.8 13.6 C36.2 15.5 34 16.4 31.8 15.8 C31 15.6 30.5 15 30.2 13.6 Z" fill="#FFFFFF"/>
-            <!-- 빨간 산타 모자 + 흰 털 테두리·방울 -->
-            <path d="M27.4 9.4 C26.8 5.8 29 3 32.6 2 C35.2 1.4 37.6 2.8 37.8 5.4 C37.9 6.8 37.8 7.8 37.8 9.2 C35 7.6 30 7.8 27.4 9.6 Z" fill="#E62429"/>
-            <path d="M29.4 4.4 C27 3.4 24.6 3.8 23.2 5.8 C24.8 4.8 26.6 5 28.2 6.2 Z" fill="#E62429"/>
-            <circle cx="22.8" cy="6.2" r="2.1" fill="#FFFFFF"/>
-            <path d="M26.8 9.4 C29.4 7.4 35.2 7.2 38 9.4 L37.8 11.2 C35 9.4 29.8 9.6 27.2 11.4 Z" fill="#FFFFFF"/>
-          </g>
-
-          <!-- 사슴 2 (뒤, 고삐를 단 사슴) — 앞사슴 뒤로 30% 넘게 겹치고, 86% 크기 + 한 톤 어두운 색으로 깊이감 -->
-          <g transform="translate(84 0) scale(0.86)" style="filter: brightness(0.72) saturate(0.9);" opacity="0.95">
-            <g class="xmas-deer xmas-deer--rear">
-              <!-- 뿔 (뒤쪽) -->
-              <g fill="none" stroke="#E9C25E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M42.4 10 C41 6.8 38.6 4.4 35 3.2"/>
-                <path d="M40.8 7.8 C38.4 7 36.6 5.4 35.6 3.2"/>
-                <path d="M38.8 5 C39.8 3.2 40.2 1.6 39.8 0.4"/>
-                <path d="M37 4 C35.2 3.8 33.8 2.8 32.8 1.4"/>
-              </g>
-              <!-- 뿔 (앞쪽) -->
-              <g fill="none" stroke="#FFDF7E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M45.8 9.8 C46.6 6.4 49.4 3.8 53.6 2.2"/>
-                <path d="M47.4 6.6 C49.6 6 51.6 4.8 53 3.4"/>
-                <path d="M49.4 4.4 C49.2 2.6 50 1.2 51.4 0.4"/>
-                <path d="M51.6 2.8 C53.4 2.4 55.2 2.8 56.4 3.8"/>
-              </g>
-              <!-- 짧은 흰 꼬리 -->
-              <path d="M6.6 22.2 C4 21 2.8 18.4 3.8 16.4 C5.6 17.2 7.4 19.4 8.4 21.8 Z" fill="#FFF4DE"/>
-              <!-- 먼 쪽 다리 (어두운 갈색) — 어깨·엉덩이 관절(translate) 기준 회전 -->
-              <g transform="translate(30 27.6)">
-                <g class="xmas-leg xmas-leg--front-far">
-                  <path d="M0 0 L4 4.4 L4.8 8" fill="none" stroke="#8E5628" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M4.8 8 L7.4 8.5" fill="none" stroke="#2E1E0F" stroke-width="2.3" stroke-linecap="round"/>
-                </g>
-              </g>
-              <g transform="translate(13.6 28.6)">
-                <g class="xmas-leg xmas-leg--rear-far">
-                  <path d="M0 0 L-5.4 4.4 L-6.4 7" fill="none" stroke="#8E5628" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M-6.4 7 L-9 7.6" fill="none" stroke="#2E1E0F" stroke-width="2.3" stroke-linecap="round"/>
-                </g>
-              </g>
-              <!-- 몸통 -->
-              <path d="M6.2 23.5 C7 20.4 11 18.4 17 18.2 C23 18 28.5 18.8 32 20.8 C35.2 22.6 36.6 25.2 36.2 27.6 C35.8 29.8 33.2 30.6 29.4 30.8 C22.6 31.2 14.8 30.8 10 29.6 C7 28.8 5.6 26.2 6.2 23.5 Z" fill="#B5763C"/>
-              <path d="M9.5 28.6 C14.5 30.2 22.5 30.8 29.6 30.3 C32.4 30.1 34.5 29.5 35.9 28.3 C35.6 29.6 33.4 30.9 29.4 31.1 C22.6 31.5 14.8 31.1 10 29.9 C9.2 29.6 8.8 29.1 9.5 28.6 Z" fill="#9E622E"/>
-              <!-- 목 -->
-              <path d="M30.5 21.2 C32.6 17.6 36.4 13.6 40.6 10.8 L46.6 12.8 C43.4 16.4 41.4 20 40.6 25.4 C38 27 34 25.2 30.5 21.2 Z" fill="#B5763C"/>
-              <!-- 귀 -->
-              <path d="M43 10.6 C40.6 8 38.4 6.6 36.4 6.8 C36.8 9 38.8 11.4 42 12.8 Z" fill="#9E622E"/>
-              <path d="M41.6 10.8 C39.8 9 38.4 8.2 37.4 8.2 C38 9.6 39.4 11 41.2 12 Z" fill="#E2B58C"/>
-              <!-- 머리 -->
-              <path d="M41.6 10.4 C44 8.6 47.8 8.8 49.8 10.8 L55.4 14.2 C57.2 15.2 57.2 17.8 55.4 18.8 L51.8 20 C48.4 20.8 45 19 43 16.6 L40.6 13.6 Z" fill="#B5763C"/>
-              <!-- 눈 -->
-              <circle cx="48.6" cy="13.6" r="1.15" fill="#20150C"/>
-              <circle cx="49" cy="13.2" r="0.4" fill="#FFFFFF"/>
-              <!-- 빨간 루돌프 코 + 글로우 -->
-              <circle cx="56.2" cy="17.2" r="4.6" fill="#FF2E2E" opacity="0.32"/>
-              <circle cx="56.2" cy="17.2" r="2.6" fill="#FF2E2E"/>
-              <circle cx="55.5" cy="16.5" r="0.8" fill="#FFA3A3" opacity="0.9"/>
-              <!-- 빨간 크리스마스 담요 + 흰 털 테두리 + 금색 장식 -->
-              <path d="M8.8 21.6 C11 18.8 16 17.6 22 17.8 C26.4 18 30 19 32.6 20.8 L31.6 27.8 C26.4 28.8 18 28.6 11.2 26.8 L7.6 24.8 Z" fill="#E62429"/>
-              <path d="M8.2 25.2 C13 27.4 22 28.2 31.2 27.4" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
-              <path d="M32.2 21 L31.2 27.6" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
-              <circle cx="16" cy="22.6" r="1" fill="#F5C542"/>
-              <circle cx="22" cy="23.6" r="0.85" fill="#F5C542"/>
-              <circle cx="26.8" cy="21.8" r="0.95" fill="#F5C542"/>
-              <!-- 빨간 목걸이(흰 털 테두리) + 금색 방울 -->
-              <path d="M35.2 14.4 L43.8 20.4" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
-              <path d="M35.2 14.4 L43.8 20.4" fill="none" stroke="#E62429" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cx="44.6" cy="22" r="2.2" fill="#F5C542"/>
-              <path d="M43.4 22.7 H45.8 M44.6 20 V21.2" fill="none" stroke="#8A6210" stroke-width="0.8" stroke-linecap="round"/>
-              <circle cx="44.1" cy="21.3" r="0.5" fill="#FFF3C4"/>
-              <!-- 가까운 쪽 다리 (앞뒤로 뻗어 달리는 자세) — 어깨·엉덩이 관절 기준 회전 -->
-              <g transform="translate(31 27.2)">
-                <g class="xmas-leg xmas-leg--front-near">
-                  <path d="M0 0 L6.2 4.2 L13.4 8.3" fill="none" stroke="#B5763C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M13.4 8.3 L16.8 8.9" fill="none" stroke="#2E1E0F" stroke-width="2.5" stroke-linecap="round"/>
-                </g>
-              </g>
-              <g transform="translate(11.4 28.2)">
-                <g class="xmas-leg xmas-leg--rear-near">
-                  <path d="M0 0 L-7 3.8 L-9.6 7.2" fill="none" stroke="#B5763C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M-9.6 7.2 L-12.2 7.9" fill="none" stroke="#2E1E0F" stroke-width="2.5" stroke-linecap="round"/>
-                </g>
-              </g>
-            </g>
-          </g>
-          <!-- 사슴 1 (앞장선 루돌프) — 원래 크기·원색으로 뒷사슴 위를 덮어 두 마리가 또렷이 구분된다 -->
-          <g transform="translate(112 0)">
-            <g class="xmas-deer xmas-deer--front">
-              <!-- 뿔 (뒤쪽) -->
-              <g fill="none" stroke="#E9C25E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M42.4 10 C41 6.8 38.6 4.4 35 3.2"/>
-                <path d="M40.8 7.8 C38.4 7 36.6 5.4 35.6 3.2"/>
-                <path d="M38.8 5 C39.8 3.2 40.2 1.6 39.8 0.4"/>
-                <path d="M37 4 C35.2 3.8 33.8 2.8 32.8 1.4"/>
-              </g>
-              <!-- 뿔 (앞쪽) -->
-              <g fill="none" stroke="#FFDF7E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M45.8 9.8 C46.6 6.4 49.4 3.8 53.6 2.2"/>
-                <path d="M47.4 6.6 C49.6 6 51.6 4.8 53 3.4"/>
-                <path d="M49.4 4.4 C49.2 2.6 50 1.2 51.4 0.4"/>
-                <path d="M51.6 2.8 C53.4 2.4 55.2 2.8 56.4 3.8"/>
-              </g>
-              <!-- 짧은 흰 꼬리 -->
-              <path d="M6.6 22.2 C4 21 2.8 18.4 3.8 16.4 C5.6 17.2 7.4 19.4 8.4 21.8 Z" fill="#FFF4DE"/>
-              <!-- 먼 쪽 다리 (어두운 갈색) — 어깨·엉덩이 관절(translate) 기준 회전 -->
-              <g transform="translate(30 27.6)">
-                <g class="xmas-leg xmas-leg--front-far">
-                  <path d="M0 0 L4 4.4 L4.8 8" fill="none" stroke="#8E5628" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M4.8 8 L7.4 8.5" fill="none" stroke="#2E1E0F" stroke-width="2.3" stroke-linecap="round"/>
-                </g>
-              </g>
-              <g transform="translate(13.6 28.6)">
-                <g class="xmas-leg xmas-leg--rear-far">
-                  <path d="M0 0 L-5.4 4.4 L-6.4 7" fill="none" stroke="#8E5628" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M-6.4 7 L-9 7.6" fill="none" stroke="#2E1E0F" stroke-width="2.3" stroke-linecap="round"/>
-                </g>
-              </g>
-              <!-- 몸통 -->
-              <path d="M6.2 23.5 C7 20.4 11 18.4 17 18.2 C23 18 28.5 18.8 32 20.8 C35.2 22.6 36.6 25.2 36.2 27.6 C35.8 29.8 33.2 30.6 29.4 30.8 C22.6 31.2 14.8 30.8 10 29.6 C7 28.8 5.6 26.2 6.2 23.5 Z" fill="#B5763C"/>
-              <path d="M9.5 28.6 C14.5 30.2 22.5 30.8 29.6 30.3 C32.4 30.1 34.5 29.5 35.9 28.3 C35.6 29.6 33.4 30.9 29.4 31.1 C22.6 31.5 14.8 31.1 10 29.9 C9.2 29.6 8.8 29.1 9.5 28.6 Z" fill="#9E622E"/>
-              <!-- 목 -->
-              <path d="M30.5 21.2 C32.6 17.6 36.4 13.6 40.6 10.8 L46.6 12.8 C43.4 16.4 41.4 20 40.6 25.4 C38 27 34 25.2 30.5 21.2 Z" fill="#B5763C"/>
-              <!-- 귀 -->
-              <path d="M43 10.6 C40.6 8 38.4 6.6 36.4 6.8 C36.8 9 38.8 11.4 42 12.8 Z" fill="#9E622E"/>
-              <path d="M41.6 10.8 C39.8 9 38.4 8.2 37.4 8.2 C38 9.6 39.4 11 41.2 12 Z" fill="#E2B58C"/>
-              <!-- 머리 -->
-              <path d="M41.6 10.4 C44 8.6 47.8 8.8 49.8 10.8 L55.4 14.2 C57.2 15.2 57.2 17.8 55.4 18.8 L51.8 20 C48.4 20.8 45 19 43 16.6 L40.6 13.6 Z" fill="#B5763C"/>
-              <!-- 눈 -->
-              <circle cx="48.6" cy="13.6" r="1.15" fill="#20150C"/>
-              <circle cx="49" cy="13.2" r="0.4" fill="#FFFFFF"/>
-              <!-- 빨간 루돌프 코 + 글로우 -->
-              <circle cx="56.2" cy="17.2" r="4.6" fill="#FF2E2E" opacity="0.32"/>
-              <circle cx="56.2" cy="17.2" r="2.6" fill="#FF2E2E"/>
-              <circle cx="55.5" cy="16.5" r="0.8" fill="#FFA3A3" opacity="0.9"/>
-              <!-- 빨간 크리스마스 담요 + 흰 털 테두리 + 금색 장식 -->
-              <path d="M8.8 21.6 C11 18.8 16 17.6 22 17.8 C26.4 18 30 19 32.6 20.8 L31.6 27.8 C26.4 28.8 18 28.6 11.2 26.8 L7.6 24.8 Z" fill="#E62429"/>
-              <path d="M8.2 25.2 C13 27.4 22 28.2 31.2 27.4" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
-              <path d="M32.2 21 L31.2 27.6" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
-              <circle cx="16" cy="22.6" r="1" fill="#F5C542"/>
-              <circle cx="22" cy="23.6" r="0.85" fill="#F5C542"/>
-              <circle cx="26.8" cy="21.8" r="0.95" fill="#F5C542"/>
-              <!-- 빨간 목걸이(흰 털 테두리) + 금색 방울 -->
-              <path d="M35.2 14.4 L43.8 20.4" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
-              <path d="M35.2 14.4 L43.8 20.4" fill="none" stroke="#E62429" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cx="44.6" cy="22" r="2.2" fill="#F5C542"/>
-              <path d="M43.4 22.7 H45.8 M44.6 20 V21.2" fill="none" stroke="#8A6210" stroke-width="0.8" stroke-linecap="round"/>
-              <circle cx="44.1" cy="21.3" r="0.5" fill="#FFF3C4"/>
-              <!-- 가까운 쪽 다리 (앞뒤로 뻗어 달리는 자세) — 어깨·엉덩이 관절 기준 회전 -->
-              <g transform="translate(31 27.2)">
-                <g class="xmas-leg xmas-leg--front-near">
-                  <path d="M0 0 L6.2 4.2 L13.4 8.3" fill="none" stroke="#B5763C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M13.4 8.3 L16.8 8.9" fill="none" stroke="#2E1E0F" stroke-width="2.5" stroke-linecap="round"/>
-                </g>
-              </g>
-              <g transform="translate(11.4 28.2)">
-                <g class="xmas-leg xmas-leg--rear-near">
-                  <path d="M0 0 L-7 3.8 L-9.6 7.2" fill="none" stroke="#B5763C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M-9.6 7.2 L-12.2 7.9" fill="none" stroke="#2E1E0F" stroke-width="2.5" stroke-linecap="round"/>
-                </g>
-              </g>
-            </g>
-          </g>
-          </g>
-        </svg>
-      </div>
-    </div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-20 flex items-center justify-between gap-3">
       
@@ -868,6 +619,12 @@
           </svg>
         </button>
       </div>
+    </div>
+
+    <!-- 🌇 연말 배지: 아듀 2026 (고정 · 은은한 노을빛 반짝임 · 지우면 원상복구) -->
+    <div id="adieu-2026-badge" class="adieu-2026-badge" role="img" aria-label="아듀 2026">
+      <span class="adieu-2026-sr">아듀 2026</span>
+      <img src="assets/adieu-2026-sunset-banner.webp" alt="아듀 2026 — 저무는 노을" width="1213" height="274" draggable="false">
     </div>
 
     <!-- MOBILE MAIN MENU (below lg) -->
