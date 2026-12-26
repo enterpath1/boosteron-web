@@ -1,6 +1,6 @@
 /*!
  * wonil-toolbox.js — WONIL 공통 🧰 내 도구 박스 (관리자·직원 전용)
- * v1.0.0 · zero dependency · namespaced wtb-
+ * v1.2.0 · zero dependency · namespaced wtb-
  *
  * ── 쓰는 법 ────────────────────────────────────────────────────────────────
  *   <script src="/assets/wonil-toolbox.js"></script>
@@ -33,7 +33,7 @@
 
   if (global.WonilToolbox && global.WonilToolbox.__isWonilToolbox) return;
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var ROOT_ID = 'wtbRoot';
   var BOX_POS_KEY = 'wtb_box_pos_v1';
   var URL_REQ_KEY = 'wtb_last_url_request';
@@ -181,6 +181,10 @@
     '#wtbRoot .wtb-btn:hover { filter: brightness(1.12); }',
     '#wtbRoot .wtb-btn:disabled, #wtbRoot .wtb-btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }',
     '#wtbRoot .wtb-btn-primary { background: #0D9488; border-color: #0D9488 !important; color: #fff; }',
+    '#wtbRoot .wtb-btn-booster { background: linear-gradient(135deg, #2563EB 0%, #0EA5E9 55%, #14B8A6 100%); border-color: #60A5FA !important; color: #fff; font-weight: 800; padding: 8px 12px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45); }',
+    '#wtbRoot .wtb-btn-booster:hover { filter: brightness(1.08); }',
+    '#wtbRoot .wtb-btn-booster.is-copied { background: linear-gradient(135deg, #059669 0%, #10B981 100%); border-color: #34D399 !important; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.45); }',
+    '#wtbRoot .wtb-cap-hint { font-size: 11.5px; font-weight: 700; color: #86EFAC; line-height: 1.35; letter-spacing: -0.01em; }',
     '#wtbRoot .wtb-btn-amber { background: #D97706; border-color: #D97706 !important; color: #fff; }',
     '#wtbRoot .wtb-btn-copy { border-color: #00E5C3 !important; color: #00E5C3; }',
     '#wtbRoot .wtb-btn-idea { border-color: #C084FC !important; color: #C084FC; }',
@@ -299,9 +303,11 @@
       '      <button type="button" class="wtb-btn" id="wtbCapPenBtn">✏️ 펜 사용하기</button>',
       '      <button type="button" class="wtb-btn wtb-btn-undo" id="wtbCapUndo" hidden>↩ 되돌리기 (0)</button>',
       '      <span class="wtb-spacer"></span>',
+      '      <span class="wtb-cap-hint" id="wtbCapHint" role="status" aria-live="polite" hidden></span>',
       '      <button type="button" class="wtb-btn" data-wtb-close="cap">저장하지 않음</button>',
       '      <button type="button" class="wtb-btn wtb-btn-copy" id="wtbCapCopy">📋 요청 문구 복사</button>',
       '      <button type="button" class="wtb-btn wtb-btn-primary" id="wtbCapDl">💾 PNG 저장</button>',
+      '      <button type="button" class="wtb-btn wtb-btn-primary wtb-btn-booster" id="wtbCapSendBooster">📨 부스터에게 보내기</button>',
       '    </div>',
       '  </div>',
       '</div>',
@@ -1037,6 +1043,7 @@
     if (m) m.hidden = true;
     cap.penOn = false;
     cap.cur = null;
+    resetCapSendUI();
   }
 
   function openCapture(mode) {
@@ -1055,6 +1062,7 @@
       if (title) title.textContent = isIdea ? '💡 아이디어 찬스 (밑줄/박스 표시 후 제안)' : '📸 화면 캡처 완료';
       if (copyBtn) copyBtn.textContent = isIdea ? '💡 아이디어 문구 복사' : '📋 요청 문구 복사';
       if (dlBtn) dlBtn.textContent = isIdea ? '💾 PNG 저장' : '💾 PNG 저장';
+      resetCapSendUI();
       cap.penOn = false;
       setCapPen(false);
       syncCapUndoUI();
@@ -1116,6 +1124,117 @@
     if (!url) return;
     triggerDownload(url, (cap.mode === 'idea' ? '아이디어찬스_' : '화면캡처_') + capStamp() + '.png');
     showToast('PNG 파일로 저장했어요', 1800);
+  }
+
+  /* ── 📨 부스터에게 보내기 (v1.2.0) ────────────────────────────────────── */
+  var capSendTimer = null;
+  var capHintTimer = null;
+  var capSendLock = 0;
+
+  function isTouchDevice() {
+    try {
+      if (global.matchMedia && global.matchMedia('(pointer: coarse)').matches) return true;
+      return (navigator.maxTouchPoints || 0) > 0 && (global.innerWidth || 0) <= 900;
+    } catch (e) { return false; }
+  }
+
+  function resetCapSendUI() {
+    clearTimeout(capSendTimer);
+    clearTimeout(capHintTimer);
+    var sb = $('wtbCapSendBooster');
+    if (sb) {
+      sb.textContent = '📨 부스터에게 보내기';
+      sb.classList.remove('is-copied');
+      sb.removeAttribute('aria-disabled');
+    }
+    var hint = $('wtbCapHint');
+    if (hint) { hint.hidden = true; hint.textContent = ''; }
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    try {
+      var parts = String(dataUrl || '').split(',');
+      if (parts.length < 2) return null;
+      var mime = (parts[0].match(/:(.*?);/) || [null, 'image/png'])[1] || 'image/png';
+      var bin = atob(parts[1]);
+      var len = bin.length;
+      var arr = new Uint8Array(len);
+      for (var i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    } catch (e) { return null; }
+  }
+
+  function capSendFeedback(ok) {
+    var isTouch = isTouchDevice();
+    var sb = $('wtbCapSendBooster');
+    var hint = $('wtbCapHint');
+    clearTimeout(capSendTimer);
+    clearTimeout(capHintTimer);
+    if (!sb) return;
+    if (!ok) {
+      sb.textContent = '📨 부스터에게 보내기';
+      sb.classList.remove('is-copied');
+      if (hint) { hint.hidden = true; hint.textContent = ''; }
+      return;
+    }
+    sb.textContent = isTouch ? '✅ 복사됨 (붙여넣기)' : '✅ 복사됨 (Ctrl+V)';
+    sb.classList.add('is-copied');
+    if (hint) {
+      hint.textContent = isTouch ? '복사됨 · 피클 채팅에 붙여넣기' : '복사됨 · 피클 채팅에 Ctrl+V';
+      hint.hidden = false;
+      capHintTimer = setTimeout(function () {
+        var h = $('wtbCapHint');
+        if (h) { h.hidden = true; h.textContent = ''; }
+      }, 4500);
+    }
+    capSendTimer = setTimeout(function () {
+      var b = $('wtbCapSendBooster');
+      if (b) { b.textContent = '📨 부스터에게 보내기'; b.classList.remove('is-copied'); }
+    }, 2500);
+  }
+
+  function capSendFallback(dataUrl) {
+    var url = dataUrl || capOutputUrl();
+    if (url) triggerDownload(url, (cap.mode === 'idea' ? '아이디어찬스_' : '화면캡처_') + capStamp() + '.png');
+    var text = '[' + contextLabel() + '] ' + (cap.mode === 'idea' ? '아이디어 찬스' : '화면 캡처') + ' · ' + location.href;
+    try { copyText(text); } catch (e) {}
+    capSendFeedback(false);
+    showToast('이미지 복사가 막혀 PNG로 저장했어요. 피클 채팅에 첨부해 주세요!', 4500);
+  }
+
+  function sendCapToBooster() {
+    var now = Date.now();
+    if (now - capSendLock < 600) return;
+    capSendLock = now;
+    var sb = $('wtbCapSendBooster');
+    if (sb) sb.setAttribute('aria-disabled', 'true');
+    // 💾 PNG 저장 과 완전히 같은 캔버스(기본 화면 + 펜 선/박스/밑줄)를 동기로 내보낸다
+    var dataUrl = capOutputUrl();
+    var blob = dataUrlToBlob(dataUrl);
+    var done = function () { if (sb) sb.removeAttribute('aria-disabled'); };
+    var okPath = function () {
+      var isTouch = isTouchDevice();
+      showToast(isTouch
+        ? '✅ 캡처 이미지 복사 완료! 피클 채팅에 붙여넣기 해 주세요.'
+        : '✅ 캡처 이미지 복사 완료! 피클 채팅에 Ctrl+V만 누르세요.', 4500);
+      capSendFeedback(true);
+      done();
+    };
+    var failPath = function () {
+      capSendFallback(dataUrl);
+      done();
+    };
+    var canWrite = !!(blob && typeof global.ClipboardItem === 'function' && global.navigator
+      && navigator.clipboard && typeof navigator.clipboard.write === 'function');
+    if (!canWrite) { failPath(); return; }
+    var writePromise;
+    try {
+      // 사용자 클릭 안에서 바로 ClipboardItem 을 만들어야 Safari 등에서도 허용된다
+      writePromise = navigator.clipboard.write([new global.ClipboardItem({ 'image/png': blob })]);
+    } catch (e) {
+      writePromise = Promise.reject(e);
+    }
+    Promise.resolve(writePromise).then(function () { okPath(); }, function () { failPath(); });
   }
 
   /* ── 영상 수정(녹화) ───────────────────────────────────────────────────── */
@@ -1407,6 +1526,8 @@
     if (capCopy) capCopy.addEventListener('click', capCopyRequest);
     var capDl = $('wtbCapDl');
     if (capDl) capDl.addEventListener('click', capDownload);
+    var capSend = $('wtbCapSendBooster');
+    if (capSend) capSend.addEventListener('click', sendCapToBooster);
     var capModal = $('wtbCapModal');
     if (capModal) capModal.addEventListener('click', function (ev) {
       if (ev.target === capModal) closeCapModal();
@@ -1539,6 +1660,8 @@
     }
     if (rec.url) { try { URL.revokeObjectURL(rec.url); } catch (e) {} rec.url = ''; }
     clearTimeout(toastTimer);
+    clearTimeout(capSendTimer);
+    clearTimeout(capHintTimer);
     var root = $(ROOT_ID);
     if (root && root.parentNode) root.parentNode.removeChild(root);
     mounted = false;
