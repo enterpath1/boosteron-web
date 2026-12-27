@@ -1,6 +1,6 @@
 /*!
  * wonil-toolbox.js — WONIL 공통 🧰 내 도구 박스 (관리자·직원 전용)
- * v1.5.2 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표 + 전체 핀 격자 통째 드래그 + 닫힌 영역 실시간 컬러 미리보기(화살표 방향 무관) + 20×10 (200) 극정밀 격자 + 화살표 거리(px·cm) 표시
+ * v1.5.3 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표 + 전체 핀 격자 통째 드래그 + 닫힌 영역 실시간 컬러 미리보기(화살표 방향 무관) + 20×10 (200) 극정밀 격자 + 화살표 거리(px·cm) 표시 + 200 점 넉넉한 호버·클릭 히트 영역
  *
  * ── 쓰는 법 ────────────────────────────────────────────────────────────────
  *   <script src="/assets/wonil-toolbox.js"></script>
@@ -33,7 +33,7 @@
 
   if (global.WonilToolbox && global.WonilToolbox.__isWonilToolbox) return;
 
-  var VERSION = '1.5.2';
+  var VERSION = '1.5.3';
   var ROOT_ID = 'wtbRoot';
   var BOX_POS_KEY = 'wtb_box_pos_v1';
   var PIN_BAR_POS_KEY = 'wtb_pin_bar_pos_v1';
@@ -436,6 +436,10 @@
     "#wtbRoot .wtb-pin-dot.is-tiny:hover { opacity: 1; transform: scale(2.2); z-index: 99; font-size: 9px; background: rgba(13, 14, 19, 0.95); color: #FFFFFF; border-color: #FBBF24; box-shadow: 0 0 0 2.5px #FBBF24, 0 0 22px 5px rgba(251, 191, 36, 0.62), 0 10px 24px rgba(0, 0, 0, 0.55); }",
     "#wtbRoot .wtb-pin-dot.is-tiny.is-ultra:hover { font-size: 8px; }",
     "#wtbRoot .wtb-pin-dot.is-tiny.is-micro:hover { font-size: 8px; }",
+    "/* v1.5.3 — 200 극정밀 점: 보이는 점은 12px(모바일 11px) 그대로, ::before 로 보이지 않는 히트 영역을 사방 10px 넓혀 호버·클릭이 중심에서 8px 벗어나도 바로 활성화 */",
+    "#wtbRoot .wtb-pin-dot.is-micro::before { content: ''; position: absolute; inset: -10px; border-radius: 999px; background: transparent; pointer-events: auto; }",
+    "@media (max-width: 640px) { #wtbRoot .wtb-pin-dot.is-micro::before { inset: calc(-1 * clamp(0px, (100vw - 221px) / 38, 10px)); } /* 모바일 200점 가로 간격(18px) 안에서 이웃 점과 겹치지 않는 만큼만 넓힘 */ }",
+    "#wtbRoot .wtb-pin-dot.is-micro:hover, #wtbRoot .wtb-pin-dot.is-tiny.is-micro:hover { opacity: 1 !important; transform: scale(2.4); z-index: 999; font-size: 8.5px; }",
     "#wtbRoot.wtb-light .wtb-pin-dot.is-tiny:hover { background: #FFFFFF; color: #0F172A; border-color: #D97706; box-shadow: 0 0 0 2.5px #D97706, 0 0 20px 4px rgba(217, 119, 6, 0.50), 0 10px 22px rgba(15, 23, 42, 0.32); }",
     "#wtbRoot .wtb-pin-dot.is-tiny.is-sel, #wtbRoot .wtb-pin-dot.is-tiny.is-src, #wtbRoot .wtb-pin-dot.is-tiny.is-dst, #wtbRoot .wtb-pin-dot.is-tiny.is-mark { opacity: 1; transform: scale(1.55); font-size: 8.5px; }",
     "",
