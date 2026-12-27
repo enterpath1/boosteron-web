@@ -36,6 +36,7 @@
   var VERSION = '1.4.1';
   var ROOT_ID = 'wtbRoot';
   var BOX_POS_KEY = 'wtb_box_pos_v1';
+  var PIN_BAR_POS_KEY = 'wtb_pin_bar_pos_v1';
   var URL_REQ_KEY = 'wtb_last_url_request';
 
   /* 소유자 전용 — 이 이메일(소문자·앞뒤 공백 제거 후 정확히 일치)로 로그인했을 때만 박스를 켠다.
@@ -442,6 +443,11 @@
     "",
     "/* 하단 플로팅 핀 바 */",
     "#wtbRoot .wtb-pin-bar { position: fixed; left: calc(50% - var(--wtb-pin-shift, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 5px; height: 48px; padding: 0 7px 0 10px; max-width: calc(100vw - 16px); border-radius: 999px; background: var(--wtb-glass); border: 1px solid var(--wtb-line); color: var(--wtb-fg); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); box-shadow: var(--wtb-shadow); pointer-events: auto; white-space: nowrap; animation: wtb-dock-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }",
+    "/* v1.4.1 — 핀 바를 빈 공간·라벨·구분선에서 잡고 드래그 (버튼은 클릭 그대로) */",
+    "#wtbRoot .wtb-pin-bar { cursor: grab; -webkit-user-select: none; user-select: none; touch-action: none; }",
+    "#wtbRoot .wtb-pin-bar.is-dragging { cursor: grabbing; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.50); }",
+    "#wtbRoot.wtb-light .wtb-pin-bar.is-dragging { box-shadow: 0 16px 36px rgba(15, 23, 42, 0.30); }",
+    "#wtbRoot .wtb-pin-bar.is-dragging .wtb-pin-d, #wtbRoot .wtb-pin-bar.is-dragging .wtb-pin-act { cursor: grabbing; }",
     "#wtbRoot .wtb-pin-brand { display: inline-flex; align-items: center; gap: 5px; padding: 0 2px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; color: var(--wtb-fg); }",
     "#wtbRoot .wtb-pin-brand svg { width: 15px; height: 15px; display: block; color: var(--wtb-accent-pin); }",
     "#wtbRoot .wtb-pin-div { width: 1px; height: 22px; background: var(--wtb-line); flex: 0 0 auto; }",
@@ -742,6 +748,36 @@
       }
     }
     root.style.setProperty('--wtb-pin-shift', Math.round(shift) + 'px');
+  }
+
+  /* v1.4.1 — 핀 바 끌어서 옮기기: 버튼이 아닌 빈 공간·라벨·구분선을 잡고 드래그 · 화면 안 clamp · 위치 기억 */
+  var pinBarPos = null;
+  var pinBarDrag = { active: false, id: null, dx: 0, dy: 0, moved: false };
+  function loadPinBarPos() {
+    try {
+      var raw = global.localStorage && localStorage.getItem(PIN_BAR_POS_KEY);
+      if (!raw) return null;
+      var p = JSON.parse(raw);
+      if (p && typeof p.x === 'number' && typeof p.y === 'number') return { x: p.x, y: p.y };
+    } catch (e) {}
+    return null;
+  }
+  function clampPinBarPos(x, y) {
+    var bar = $('wtbPinBar');
+    if (!bar) return { x: 8, y: 8 };
+    var vw = global.innerWidth || 1440, vh = global.innerHeight || 900;
+    var bw = bar.offsetWidth || 0, bh = bar.offsetHeight || 0;
+    return { x: Math.max(8, Math.min(x, Math.max(8, vw - bw - 8))), y: Math.max(8, Math.min(y, Math.max(8, vh - bh - 8))) };
+  }
+  function applyPinBarPos() {
+    var bar = $('wtbPinBar');
+    if (!bar || !pinBarPos) return;
+    var c = clampPinBarPos(pinBarPos.x, pinBarPos.y);
+    pinBarPos = c;
+    bar.style.left = '0px';
+    bar.style.top = '0px';
+    bar.style.bottom = 'auto';
+    bar.style.transform = 'translate(' + c.x + 'px,' + c.y + 'px)';
   }
 
   /* ── 박스 드래그 (노란 박스 전체를 잡고 화면 어디든 · mousedown/touchstart) ── */
@@ -2072,6 +2108,8 @@
     if (pinIsCompact() && boxOpen) closeBox();
     renderPinLayer();
     positionPinBar();
+    if (!pinBarPos) pinBarPos = loadPinBarPos();
+    applyPinBarPos();
     showToast('점을 눌러 시작 → 도착 순서로 연결하세요. 같은 점을 두 번 누르면 한 점 표시.', 3200);
   }
 
@@ -2364,6 +2402,37 @@
       renderPinLayer();
       showToast('점 밀도 ' + dv + '개 — 번호가 새로 매겨져 표시를 지웠어요.', 2200);
     });
+    if (pinBarEl) {
+      pinBarEl.addEventListener('pointerdown', function (ev) {
+        if (ev.button != null && ev.button !== 0) return;
+        var t = ev.target;
+        if (t && t.closest && t.closest('button')) return; /* 버튼 클릭은 그대로 */
+        var r = pinBarEl.getBoundingClientRect();
+        pinBarDrag.active = true; pinBarDrag.id = ev.pointerId; pinBarDrag.moved = false;
+        pinBarDrag.dx = ev.clientX - r.left; pinBarDrag.dy = ev.clientY - r.top;
+        pinBarPos = { x: r.left, y: r.top };
+        try { pinBarEl.setPointerCapture(ev.pointerId); } catch (e) {}
+        pinBarEl.classList.add('is-dragging');
+        ev.preventDefault();
+      });
+      pinBarEl.addEventListener('pointermove', function (ev) {
+        if (!pinBarDrag.active || ev.pointerId !== pinBarDrag.id) return;
+        pinBarDrag.moved = true;
+        pinBarPos = clampPinBarPos(ev.clientX - pinBarDrag.dx, ev.clientY - pinBarDrag.dy);
+        applyPinBarPos();
+      });
+      var endPinBarDrag = function (ev) {
+        if (!pinBarDrag.active || (ev && ev.pointerId !== pinBarDrag.id)) return;
+        pinBarDrag.active = false; pinBarDrag.id = null;
+        pinBarEl.classList.remove('is-dragging');
+        if (pinBarDrag.moved && pinBarPos) {
+          try { if (global.localStorage) localStorage.setItem(PIN_BAR_POS_KEY, JSON.stringify(pinBarPos)); } catch (e) {}
+        }
+      };
+      pinBarEl.addEventListener('pointerup', endPinBarDrag);
+      pinBarEl.addEventListener('pointercancel', endPinBarDrag);
+      pinBarEl.addEventListener('lostpointercapture', endPinBarDrag);
+    }
     var pinUndoBtn = $('wtbPinUndoBtn');
     if (pinUndoBtn) pinUndoBtn.addEventListener('click', pinUndo);
     var pinClearBtn = $('wtbPinClearBtn');
@@ -2389,7 +2458,7 @@
         pin.move = { x: ev.clientX, y: ev.clientY };
         updatePinPreview(ev.clientX, ev.clientY);
       });
-      global.addEventListener('resize', function () { if (pin.on) { renderPinLayer(); positionPinBar(); } });
+      global.addEventListener('resize', function () { if (pin.on) { renderPinLayer(); positionPinBar(); applyPinBarPos(); } });
       document.addEventListener('keydown', function (ev) {
         if (ev.key !== 'Escape' || !pin.on) return;
         var pm = $('wtbPinModal');
