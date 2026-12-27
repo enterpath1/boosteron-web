@@ -1,6 +1,6 @@
 /*!
  * wonil-toolbox.js — WONIL 공통 🧰 내 도구 박스 (관리자·직원 전용)
- * v1.5.0 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표 + 닫힌 영역 실시간 컬러 미리보기
+ * v1.5.1 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표 + 전체 핀 격자 통째 드래그 + 닫힌 영역 실시간 컬러 미리보기
  *
  * ── 쓰는 법 ────────────────────────────────────────────────────────────────
  *   <script src="/assets/wonil-toolbox.js"></script>
@@ -33,7 +33,7 @@
 
   if (global.WonilToolbox && global.WonilToolbox.__isWonilToolbox) return;
 
-  var VERSION = '1.5.0';
+  var VERSION = '1.5.1';
   var ROOT_ID = 'wtbRoot';
   var BOX_POS_KEY = 'wtb_box_pos_v1';
   var PIN_BAR_POS_KEY = 'wtb_pin_bar_pos_v1';
@@ -102,7 +102,9 @@
 
   // 핀(번호 점 격자 + 연결 화살표) — v1.4.1. density 0 = 화면 폭에 맞춤(PC 24 · 모바일 12) · 프리셋 12·24·40·100·150
   // v1.5 미리보기 — 닫힌 화살표 고리가 만든 영역(pin.zone)에 컬러를 실시간으로 입혀 보는 컬러 미리보기 존
-  var pin = { on: false, density: 0, sel: null, items: [], move: null, modal: false, lastPng: '', zone: null };
+  var pin = { on: false, density: 0, sel: null, items: [], move: null, modal: false, lastPng: '', zone: null, gridX: 0, gridY: 0, renderedGX: 0, renderedGY: 0 };
+  // v1.5.1 — 전체 핀 격자 통째 드래그: 빈 공간(오버레이)을 잡고 끌면 모든 점·화살표·태그·영역이 (gridX, gridY) 만큼 함께 이동한다
+  var pinGridDrag = { active: false, id: null, sx: 0, sy: 0, startGx: 0, startGy: 0, moved: false };
   var pinDocBound = false;
   var PIN_SWATCHES = [
     { hex: '#C6FF00', name: '네온 라임' },
@@ -404,9 +406,12 @@
     "#wtbRoot.wtb-light .wtb-tool-pin.is-on .wtb-tool-ic { color: #047857; }",
     "",
     "/* 핀 레이어 */",
-    "#wtbRoot .wtb-pin-layer { position: fixed; inset: 0; z-index: 4; pointer-events: none; }",
-    "#wtbRoot .wtb-pin-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }",
-    "#wtbRoot .wtb-pin-dots, #wtbRoot .wtb-pin-tags { position: absolute; inset: 0; pointer-events: none; }",
+    "#wtbRoot .wtb-pin-layer { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: clip; }",
+    "/* v1.5.1 — 빈 공간을 잡고 드래그: 점·화살표·태그·닫힌 영역이 통째로 함께 움직인다 */",
+    "#wtbRoot .wtb-pin-overlay { position: absolute; inset: 0; z-index: 0; pointer-events: auto; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; background: transparent; }",
+    "#wtbRoot .wtb-pin-overlay.is-dragging { cursor: grabbing; }",
+    "#wtbRoot .wtb-pin-svg { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }",
+    "#wtbRoot .wtb-pin-dots, #wtbRoot .wtb-pin-tags { position: absolute; inset: 0; z-index: 2; pointer-events: none; }",
     "#wtbRoot .wtb-pin-halo { fill: none; stroke: var(--wtb-pin-halo); stroke-width: 6.4; stroke-linecap: round; stroke-linejoin: round; }",
     "#wtbRoot .wtb-pin-line { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }",
     "#wtbRoot .wtb-pin-head { stroke: none; }",
@@ -482,6 +487,11 @@
     "#wtbRoot .wtb-pin-act.wtb-pin-exit:hover { background: rgba(251, 113, 133, 0.14); color: #FECDD3; }",
     "#wtbRoot.wtb-light .wtb-pin-act.wtb-pin-exit { color: #BE123C; }",
     "#wtbRoot.wtb-light .wtb-pin-act.wtb-pin-exit:hover { background: rgba(225, 29, 72, 0.08); }",
+    "/* v1.5.1 — ↺ 핀 격자 원위치 버튼 (격자를 옮겼을 때만 보인다) */",
+    "#wtbRoot .wtb-pin-act.wtb-pin-grid-reset { width: 30px; padding: 0; justify-content: center; color: #FCD34D; font-size: 16px; font-weight: 700; letter-spacing: 0; }",
+    "#wtbRoot .wtb-pin-act.wtb-pin-grid-reset:hover { background: rgba(251, 191, 36, 0.14); color: #FEF3C7; }",
+    "#wtbRoot.wtb-light .wtb-pin-act.wtb-pin-grid-reset { color: #B45309; }",
+    "#wtbRoot.wtb-light .wtb-pin-act.wtb-pin-grid-reset:hover { background: rgba(217, 119, 6, 0.10); }",
     "",
     "/* 핀 요약 모달 */",
     "#wtbRoot .wtb-pin-card { max-width: min(94vw, 640px); }",
@@ -499,6 +509,7 @@
     "  #wtbRoot .wtb-pin-d { padding: 0 7px; font-size: 10.5px; }",
     "  #wtbRoot .wtb-pin-d .wtb-pin-d-s { display: none; }",
     "  #wtbRoot .wtb-pin-act { padding: 0 6px; font-size: 11.5px; }",
+    "  #wtbRoot .wtb-pin-act.wtb-pin-grid-reset { width: 25px; padding: 0; font-size: 14px; }",
     "  #wtbRoot .wtb-pin-act.wtb-pin-undo .wtb-pin-act-tx { display: none; }",
     "  #wtbRoot .wtb-pin-act.wtb-pin-copy { padding: 0 10px; }",
     "  #wtbRoot .wtb-pin-dot { width: 26px; height: 26px; margin: -13px 0 0 -13px; font-size: 11px; }",
@@ -635,6 +646,7 @@
 
       // ── 핀(번호 점 격자 · 연결 화살표) 레이어 + 하단 플로팅 바 ─────────
       '<div class="wtb-pin-layer" id="wtbPinLayer" hidden>',
+      '  <div class="wtb-pin-overlay" id="wtbPinOverlay" aria-hidden="true"></div>',
       '  <svg class="wtb-pin-svg" id="wtbPinSvg" aria-hidden="true"></svg>',
       '  <div class="wtb-pin-dots" id="wtbPinDots"></div>',
       '</div>',
@@ -650,6 +662,7 @@
       '  </div>',
       '  <span class="wtb-pin-div" aria-hidden="true"></span>',
       '  <div class="wtb-pin-acts">',
+      '    <button type="button" class="wtb-pin-act wtb-pin-grid-reset" id="wtbPinGridResetBtn" data-wtb-pin-grid-reset="1" title="핀 격자 원위치 (0, 0)" aria-label="핀 격자 원위치" aria-disabled="true" hidden>↺</button>',
       '    <button type="button" class="wtb-pin-act wtb-pin-undo" id="wtbPinUndoBtn" aria-disabled="true" title="되돌리기">' + ICON.undo + '<span class="wtb-pin-act-tx">되돌리기</span></button>',
       '    <button type="button" class="wtb-pin-act wtb-pin-clear" id="wtbPinClearBtn" title="지우기">지우기</button>',
       '    <button type="button" class="wtb-pin-act wtb-pin-copy" id="wtbPinCopyBtn" aria-disabled="true" title="문구 + PNG 복사">복사</button>',
@@ -2006,12 +2019,47 @@
     return { l: padX, r: vw - padX, t: top, b: bottom };
   }
 
+  /* v1.5.1 — 전체 핀 격자 통째 드래그: 화면 반폭·반높이까지 이동 (모든 점을 화면 어디든 올릴 수 있게) */
+  function pinGridLimits() {
+    var vw = global.innerWidth || 1440, vh = global.innerHeight || 900;
+    return { x: Math.max(0, Math.round(vw / 2)), y: Math.max(0, Math.round(vh / 2)) };
+  }
+  function clampPinGridOffset(x, y) {
+    var lim = pinGridLimits();
+    return {
+      x: Math.round(Math.max(-lim.x, Math.min(lim.x, Number(x) || 0))),
+      y: Math.round(Math.max(-lim.y, Math.min(lim.y, Number(y) || 0)))
+    };
+  }
+  function pinGridMoved() { return pin.gridX !== 0 || pin.gridY !== 0; }
+  function clearPinGridDragTransform() {
+    var dd = $('wtbPinDots'), ss = $('wtbPinSvg'), tt = $('wtbPinTags');
+    if (dd) dd.style.transform = '';
+    if (ss) ss.style.transform = '';
+    if (tt) tt.style.transform = '';
+  }
+  /* 드래그 중에는 150점을 다시 그리지 않고 컨테이너 3개를 transform 으로만 60fps 이동 */
+  function applyPinGridDragTransform() {
+    var t = 'translate(' + (pin.gridX - pin.renderedGX) + 'px,' + (pin.gridY - pin.renderedGY) + 'px)';
+    var dd = $('wtbPinDots'), ss = $('wtbPinSvg'), tt = $('wtbPinTags');
+    if (dd) dd.style.transform = t;
+    if (ss) ss.style.transform = t;
+    if (tt) tt.style.transform = t;
+  }
+  function resetPinGridOffset(notify) {
+    pin.gridX = 0; pin.gridY = 0;
+    clearPinGridDragTransform();
+    if (pin.on) renderPinLayer();
+    if (notify) showToast('핀 격자를 원래 자리 (0, 0)로 돌렸어요.', 1800);
+  }
+
   function pinPos(n) {
     var d = pinDims(), cols = d[0], rows = d[1];
     var i = Math.max(0, n - 1), c = i % cols, r = Math.floor(i / cols);
     var g = pinGridRect();
     var x = cols <= 1 ? (g.l + g.r) / 2 : g.l + (g.r - g.l) * c / (cols - 1);
     var y = rows <= 1 ? (g.t + g.b) / 2 : g.t + (g.b - g.t) * r / (rows - 1);
+    x += pin.gridX; y += pin.gridY;
     return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
   }
 
@@ -2095,6 +2143,12 @@
       var on = Number(btns[i].getAttribute('data-wtb-pin-density')) === dens;
       btns[i].classList.toggle('is-on', on);
       btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    var gr = $('wtbPinGridResetBtn');
+    if (gr) {
+      var gm = pinGridMoved();
+      gr.hidden = !gm;
+      gr.setAttribute('aria-disabled', gm ? 'false' : 'true');
     }
   }
 
@@ -2308,6 +2362,8 @@
     if (!pin.on) return;
     var layer = $('wtbPinLayer'), svg = $('wtbPinSvg'), dots = $('wtbPinDots');
     if (!layer || !svg || !dots) return;
+    pin.renderedGX = pin.gridX; pin.renderedGY = pin.gridY;
+    clearPinGridDragTransform();
     var count = pinCount();
 
     // 밀도가 줄면 새 격자에 없는 번호의 표시는 정리
@@ -2389,7 +2445,13 @@
     if (on && live.on) setLivePen(false);
     pin.on = on;
     pin.move = null;
-    if (!on) pin.sel = null;
+    if (!on) {
+      pin.sel = null;
+      pin.gridX = 0; pin.gridY = 0;
+      pinGridDrag.active = false; pinGridDrag.id = null; pinGridDrag.moved = false;
+      var pov = $('wtbPinOverlay'); if (pov) pov.classList.remove('is-dragging');
+      clearPinGridDragTransform();
+    }
     var layer = $('wtbPinLayer'), bar = $('wtbPinBar'), btn = $('wtbPinBtn');
     if (layer) layer.hidden = !on;
     if (bar) bar.hidden = !on;
@@ -2467,6 +2529,8 @@
     pin.zone = null;
     pinColor.locked = null;
     pinColor.hover = null;
+    pin.gridX = 0; pin.gridY = 0;
+    clearPinGridDragTransform();
     renderPinLayer();
   }
 
@@ -2769,6 +2833,52 @@
       pinBarEl.addEventListener('pointercancel', endPinBarDrag);
       pinBarEl.addEventListener('lostpointercapture', endPinBarDrag);
     }
+    // v1.5.1 — 전체 핀 격자 통째 드래그: 점이 아닌 빈 공간(오버레이)을 잡고 끌면 모든 점·화살표·태그·영역이 함께 이동
+    var pinOverlayEl = $('wtbPinOverlay');
+    if (pinOverlayEl) {
+      pinOverlayEl.addEventListener('pointerdown', function (ev) {
+        if (!pin.on) return;
+        if (ev.button != null && ev.button !== 0) return;
+        var t = ev.target;
+        if (t && t.closest && t.closest('.wtb-pin-dot, #wtbPinBar, #wtbPinColorBar, [data-wtb-pin-rm]')) return;
+        pinGridDrag.active = true; pinGridDrag.id = ev.pointerId; pinGridDrag.moved = false;
+        pinGridDrag.sx = ev.clientX; pinGridDrag.sy = ev.clientY;
+        pinGridDrag.startGx = pin.gridX; pinGridDrag.startGy = pin.gridY;
+        try { pinOverlayEl.setPointerCapture(ev.pointerId); } catch (e) {}
+        ev.preventDefault();
+      });
+      pinOverlayEl.addEventListener('pointermove', function (ev) {
+        if (!pinGridDrag.active || ev.pointerId !== pinGridDrag.id) return;
+        var dx = ev.clientX - pinGridDrag.sx, dy = ev.clientY - pinGridDrag.sy;
+        if (!pinGridDrag.moved) {
+          if (Math.sqrt(dx * dx + dy * dy) < 4) return; /* 4px 미만은 클릭 — 격자를 움직이지 않는다 */
+          pinGridDrag.moved = true;
+          pinOverlayEl.classList.add('is-dragging');
+        }
+        var gc = clampPinGridOffset(pinGridDrag.startGx + dx, pinGridDrag.startGy + dy);
+        pin.gridX = gc.x; pin.gridY = gc.y;
+        applyPinGridDragTransform();
+        syncPinBar();
+      });
+      var endPinGridDrag = function (ev) {
+        if (!pinGridDrag.active || (ev && ev.pointerId !== pinGridDrag.id)) return;
+        pinGridDrag.active = false; pinGridDrag.id = null;
+        pinOverlayEl.classList.remove('is-dragging');
+        if (pinGridDrag.moved) {
+          pinGridDrag.moved = false;
+          renderPinLayer();
+          if (pinGridMoved()) showToast('핀 격자 이동 (' + pin.gridX + ', ' + pin.gridY + ')px — ↺ 로 원위치', 1900);
+        }
+      };
+      pinOverlayEl.addEventListener('pointerup', endPinGridDrag);
+      pinOverlayEl.addEventListener('pointercancel', endPinGridDrag);
+      pinOverlayEl.addEventListener('lostpointercapture', endPinGridDrag);
+    }
+    var pinGridResetBtn = $('wtbPinGridResetBtn');
+    if (pinGridResetBtn) pinGridResetBtn.addEventListener('click', function () {
+      if (!pinGridMoved()) return;
+      resetPinGridOffset(true);
+    });
     // v1.5 미리보기 — 닫힌 영역 컬러 스트립 (호버 = 실시간 미리보기 · 클릭 = 색 잠금)
     var pinColorBar = $('wtbPinColorBar');
     if (pinColorBar) {
@@ -2823,10 +2933,17 @@
       pinDocBound = true;
       document.addEventListener('pointermove', function (ev) {
         if (!pin.on || pin.sel == null) return;
+        if (pinGridDrag.active) return;
         pin.move = { x: ev.clientX, y: ev.clientY };
         updatePinPreview(ev.clientX, ev.clientY);
       });
-      global.addEventListener('resize', function () { if (pin.on) { renderPinLayer(); positionPinBar(); applyPinBarPos(); } });
+      global.addEventListener('resize', function () {
+        if (pin.on) {
+          var gc = clampPinGridOffset(pin.gridX, pin.gridY);
+          pin.gridX = gc.x; pin.gridY = gc.y;
+          renderPinLayer(); positionPinBar(); applyPinBarPos();
+        }
+      });
       document.addEventListener('keydown', function (ev) {
         if (ev.key !== 'Escape' || !pin.on) return;
         var pm = $('wtbPinModal');
@@ -3164,7 +3281,8 @@
     toggleRecord: toggleRecord,
     togglePin: function () { setPinMode(!pin.on); },
     setPinMode: setPinMode,
-    getPinState: function () { return { on: pin.on, density: pinDensity(), count: pinCount(), sel: pin.sel, items: pin.items.slice(), zone: pin.zone ? { nodes: pin.zone.nodes.slice(), area: pin.zone.area } : null, color: { locked: pinColor.locked, hover: pinColor.hover, opacity: pinColor.opacity, mode: pinColor.mode, picker: pinColor.picker } }; },
+    getPinState: function () { return { on: pin.on, density: pinDensity(), count: pinCount(), sel: pin.sel, items: pin.items.slice(), zone: pin.zone ? { nodes: pin.zone.nodes.slice(), area: pin.zone.area } : null, grid: { x: pin.gridX, y: pin.gridY }, color: { locked: pinColor.locked, hover: pinColor.hover, opacity: pinColor.opacity, mode: pinColor.mode, picker: pinColor.picker } }; },
+    resetPinGrid: function () { resetPinGridOffset(false); },
     pinSummary: pinSummary,
     pinZoneSummary: pinZoneSummary,
     resetBoxPosition: resetBoxPosition,
