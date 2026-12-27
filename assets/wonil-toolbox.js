@@ -1,6 +1,6 @@
 /*!
  * wonil-toolbox.js — WONIL 공통 🧰 내 도구 박스 (관리자·직원 전용)
- * v1.3.0 · zero dependency · namespaced wtb- · 글래스 명령 도크 리디자인
+ * v1.4.0 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표
  *
  * ── 쓰는 법 ────────────────────────────────────────────────────────────────
  *   <script src="/assets/wonil-toolbox.js"></script>
@@ -33,7 +33,7 @@
 
   if (global.WonilToolbox && global.WonilToolbox.__isWonilToolbox) return;
 
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   var ROOT_ID = 'wtbRoot';
   var BOX_POS_KEY = 'wtb_box_pos_v1';
   var URL_REQ_KEY = 'wtb_last_url_request';
@@ -98,6 +98,10 @@
 
   // 화면 위에 바로 그리는 상시 펜 (녹화 없이도 동작, 녹화 중에도 같은 캔버스)
   var live = { on: false, color: '#EF4444', strokes: [], cur: null };
+
+  // 핀(번호 점 격자 + 연결 화살표) — v1.4.0. density 0 = 화면 폭에 맞춤(PC 24 · 모바일 12)
+  var pin = { on: false, density: 0, sel: null, items: [], move: null, modal: false, lastPng: '' };
+  var pinDocBound = false;
 
   function $(id) { return document.getElementById(id); }
 
@@ -374,6 +378,110 @@
     "}"
   ].join('\n');
 
+  /* ── v1.4.0: 핀 번호 격자 · 연결 화살표 (wtb-pin-) ──────────────────── */
+  CSS += '\n' + [
+    "/* 핀 색 · 타일 */",
+    "#wtbRoot { --wtb-accent-pin: #34D399; --wtb-pin-c1: #FBBF24; --wtb-pin-c2: #34D399; --wtb-pin-halo: rgba(8, 9, 12, 0.62); --wtb-pin-glow: rgba(52, 211, 153, 0.55); }",
+    "#wtbRoot.wtb-light { --wtb-accent-pin: #047857; --wtb-pin-c1: #D97706; --wtb-pin-c2: #059669; --wtb-pin-halo: rgba(255, 255, 255, 0.92); --wtb-pin-glow: rgba(15, 23, 42, 0.30); }",
+    "#wtbRoot .wtb-tool-pin { --wtb-tool-accent: var(--wtb-accent-pin); }",
+    "#wtbRoot .wtb-tool-pin.is-on { background: rgba(52, 211, 153, 0.14); color: #A7F3D0; box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.36); }",
+    "#wtbRoot .wtb-tool-pin.is-on .wtb-tool-ic { color: #34D399; }",
+    "#wtbRoot.wtb-light .wtb-tool-pin.is-on { background: rgba(5, 150, 105, 0.11); color: #065F46; box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.30); }",
+    "#wtbRoot.wtb-light .wtb-tool-pin.is-on .wtb-tool-ic { color: #047857; }",
+    "",
+    "/* 핀 레이어 */",
+    "#wtbRoot .wtb-pin-layer { position: fixed; inset: 0; z-index: 4; pointer-events: none; }",
+    "#wtbRoot .wtb-pin-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }",
+    "#wtbRoot .wtb-pin-dots, #wtbRoot .wtb-pin-tags { position: absolute; inset: 0; pointer-events: none; }",
+    "#wtbRoot .wtb-pin-halo { fill: none; stroke: var(--wtb-pin-halo); stroke-width: 6.4; stroke-linecap: round; stroke-linejoin: round; }",
+    "#wtbRoot .wtb-pin-line { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }",
+    "#wtbRoot .wtb-pin-head { stroke: none; }",
+    "#wtbRoot .wtb-pin-link { filter: drop-shadow(0 0 5px var(--wtb-pin-glow)); }",
+    "#wtbRoot .wtb-pin-preview { fill: none; stroke: var(--wtb-pin-c1); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1.5 7; opacity: 0.9; }",
+    "",
+    "/* 번호 점 */",
+    "#wtbRoot .wtb-pin-dot { position: absolute; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; border-radius: 999px; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: 0; color: rgba(244, 245, 247, 0.94); background: rgba(13, 14, 19, 0.60); border: 1px solid rgba(255, 255, 255, 0.28); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.15); -webkit-backdrop-filter: blur(8px) saturate(150%); backdrop-filter: blur(8px) saturate(150%); pointer-events: auto; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease; }",
+    "#wtbRoot.wtb-light .wtb-pin-dot { color: #0F172A; background: rgba(255, 255, 255, 0.88); border-color: rgba(15, 23, 42, 0.30); box-shadow: 0 2px 10px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.95); }",
+    "#wtbRoot .wtb-pin-dot:hover { transform: scale(1.16); border-color: var(--wtb-pin-c1); opacity: 1; }",
+    "/* 100 정밀 격자: 작고 엷게, 호버·선택 때만 또렷하게 */",
+    "#wtbRoot .wtb-pin-dot.is-tiny { width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; font-size: 7px; font-weight: 700; color: rgba(244, 245, 247, 0.78); background: rgba(13, 14, 19, 0.46); border-color: rgba(255, 255, 255, 0.18); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.28); opacity: 0.42; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }",
+    "#wtbRoot.wtb-light .wtb-pin-dot.is-tiny { color: rgba(15, 23, 42, 0.78); background: rgba(255, 255, 255, 0.62); border-color: rgba(15, 23, 42, 0.22); box-shadow: 0 1px 5px rgba(15, 23, 42, 0.16); }",
+    "#wtbRoot .wtb-pin-dot.is-tiny:hover { opacity: 1; transform: scale(1.55); background: rgba(13, 14, 19, 0.86); color: #FFFFFF; border-color: var(--wtb-pin-c1); box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55), 0 2px 10px rgba(0, 0, 0, 0.45); }",
+    "#wtbRoot.wtb-light .wtb-pin-dot.is-tiny:hover { background: #FFFFFF; color: #0F172A; box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.65), 0 2px 10px rgba(15, 23, 42, 0.25); }",
+    "#wtbRoot .wtb-pin-dot.is-tiny.is-sel, #wtbRoot .wtb-pin-dot.is-tiny.is-src, #wtbRoot .wtb-pin-dot.is-tiny.is-dst, #wtbRoot .wtb-pin-dot.is-tiny.is-mark { opacity: 1; transform: scale(1.55); font-size: 8.5px; }",
+    "",
+    "/* 선택 · 연결 · 표시 상태 */",
+    "#wtbRoot .wtb-pin-dot.is-sel { background: rgba(245, 158, 11, 0.30); border-color: #FBBF24; color: #FEF3C7; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.95), 0 0 22px 6px rgba(251, 191, 36, 0.52); transform: scale(1.14); }",
+    "#wtbRoot.wtb-light .wtb-pin-dot.is-sel { background: #F59E0B; border-color: #B45309; color: #1F1302; box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.95), 0 0 18px 4px rgba(245, 158, 11, 0.42); }",
+    "#wtbRoot .wtb-pin-dot.is-src { background: rgba(251, 191, 36, 0.24); border-color: #FBBF24; color: #FDE68A; box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.88), 0 0 12px 2px rgba(251, 191, 36, 0.38); }",
+    "#wtbRoot.wtb-light .wtb-pin-dot.is-src { background: #FEF3C7; border-color: #D97706; color: #92400E; box-shadow: 0 0 0 2px #D97706, 0 2px 10px rgba(217, 119, 6, 0.35); }",
+    "#wtbRoot .wtb-pin-dot.is-dst { background: rgba(52, 211, 153, 0.24); border-color: #34D399; color: #D1FAE5; box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.90), 0 0 12px 2px rgba(52, 211, 153, 0.42); }",
+    "#wtbRoot.wtb-light .wtb-pin-dot.is-dst { background: #D1FAE5; border-color: #059669; color: #065F46; box-shadow: 0 0 0 2px #059669, 0 2px 10px rgba(5, 150, 105, 0.32); }",
+    "#wtbRoot .wtb-pin-dot.is-mark { background: linear-gradient(160deg, #6EE7B7, #10B981); border-color: #A7F3D0; color: #04251B; box-shadow: 0 0 0 2.5px rgba(52, 211, 153, 0.92), 0 0 18px 4px rgba(16, 185, 129, 0.55); }",
+    "#wtbRoot.wtb-light .wtb-pin-dot.is-mark { background: linear-gradient(160deg, #34D399, #059669); border-color: #065F46; color: #FFFFFF; box-shadow: 0 0 0 2.5px #059669, 0 0 16px 3px rgba(5, 150, 105, 0.4); }",
+    "",
+    "/* 연결 · 표시 태그 */",
+    "#wtbRoot .wtb-pin-tag { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 999px; background: rgba(13, 14, 19, 0.88); border: 1px solid rgba(255, 255, 255, 0.18); color: #F8FAFC; font-size: 11.5px; font-weight: 700; line-height: 1; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: auto; cursor: pointer; box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }",
+    "#wtbRoot.wtb-light .wtb-pin-tag { background: rgba(255, 255, 255, 0.95); border-color: rgba(15, 23, 42, 0.14); color: #0F172A; box-shadow: 0 6px 18px -8px rgba(15, 23, 42, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.9); }",
+    "#wtbRoot .wtb-pin-tag b { font-weight: 700; }",
+    "#wtbRoot .wtb-pin-tag .wtb-pin-tag-a { color: #FCD34D; }",
+    "#wtbRoot .wtb-pin-tag .wtb-pin-tag-b { color: #6EE7B7; }",
+    "#wtbRoot .wtb-pin-tag i { font-style: normal; color: rgba(255, 255, 255, 0.6); font-size: 11px; }",
+    "#wtbRoot.wtb-light .wtb-pin-tag .wtb-pin-tag-a { color: #B45309; }",
+    "#wtbRoot.wtb-light .wtb-pin-tag .wtb-pin-tag-b { color: #047857; }",
+    "#wtbRoot.wtb-light .wtb-pin-tag i { color: rgba(15, 23, 42, 0.48); }",
+    "#wtbRoot .wtb-pin-tag.is-mark { padding: 0 8px; height: 22px; background: linear-gradient(160deg, #10B981, #059669); border-color: rgba(167, 243, 208, 0.55); color: #FFFFFF; }",
+    "#wtbRoot.wtb-light .wtb-pin-tag.is-mark { background: linear-gradient(160deg, #10B981, #059669); border-color: #065F46; color: #FFFFFF; }",
+    "#wtbRoot .wtb-pin-tag:hover { filter: brightness(1.12); }",
+    "",
+    "/* 하단 플로팅 핀 바 */",
+    "#wtbRoot .wtb-pin-bar { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 5px; height: 48px; padding: 0 7px 0 10px; max-width: calc(100vw - 16px); border-radius: 999px; background: var(--wtb-glass); border: 1px solid var(--wtb-line); color: var(--wtb-fg); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); box-shadow: var(--wtb-shadow); pointer-events: auto; white-space: nowrap; animation: wtb-dock-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }",
+    "#wtbRoot .wtb-pin-brand { display: inline-flex; align-items: center; gap: 5px; padding: 0 2px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; color: var(--wtb-fg); }",
+    "#wtbRoot .wtb-pin-brand svg { width: 15px; height: 15px; display: block; color: var(--wtb-accent-pin); }",
+    "#wtbRoot .wtb-pin-div { width: 1px; height: 22px; background: var(--wtb-line); flex: 0 0 auto; }",
+    "#wtbRoot .wtb-pin-dens { display: inline-flex; align-items: center; gap: 1px; padding: 3px; border-radius: 999px; background: var(--wtb-glass-2); border: 1px solid var(--wtb-line-2); }",
+    "#wtbRoot .wtb-pin-d { display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 8px; border-radius: 999px; color: var(--wtb-fg-2); font-size: 11px; font-weight: 600; line-height: 1; cursor: pointer; white-space: nowrap; transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease; }",
+    "#wtbRoot .wtb-pin-d:hover { color: var(--wtb-fg); background: var(--wtb-hover); }",
+    "#wtbRoot .wtb-pin-d .wtb-pin-d-n { font-variant-numeric: tabular-nums; }",
+    "#wtbRoot .wtb-pin-d.is-on { background: rgba(52, 211, 153, 0.16); color: #A7F3D0; box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.40); }",
+    "#wtbRoot.wtb-light .wtb-pin-d.is-on { background: rgba(5, 150, 105, 0.12); color: #065F46; box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.34); }",
+    "#wtbRoot .wtb-pin-acts { display: inline-flex; align-items: center; gap: 1px; }",
+    "#wtbRoot .wtb-pin-act { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px; border-radius: 999px; color: var(--wtb-fg-2); font-size: 12px; font-weight: 600; line-height: 1; cursor: pointer; white-space: nowrap; transition: background 0.14s ease, color 0.14s ease, filter 0.14s ease; }",
+    "#wtbRoot .wtb-pin-act:hover { background: var(--wtb-hover); color: var(--wtb-fg); }",
+    "#wtbRoot .wtb-pin-act svg { width: 13px; height: 13px; display: block; }",
+    "#wtbRoot .wtb-pin-act[aria-disabled=\"true\"] { opacity: 0.45; }",
+    "#wtbRoot .wtb-pin-act.wtb-pin-copy { background: linear-gradient(135deg, #F59E0B 0%, #10B981 100%); color: #04120C; font-weight: 700; padding: 0 12px; box-shadow: 0 4px 14px -4px rgba(16, 185, 129, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3); }",
+    "#wtbRoot .wtb-pin-act.wtb-pin-copy:hover { background: linear-gradient(135deg, #F59E0B 0%, #10B981 100%); color: #04120C; filter: brightness(1.06); }",
+    "#wtbRoot .wtb-pin-act.wtb-pin-copy[aria-disabled=\"true\"] { opacity: 0.45; filter: saturate(0.45); }",
+    "#wtbRoot .wtb-pin-act.wtb-pin-exit { color: #FDA4AF; }",
+    "#wtbRoot .wtb-pin-act.wtb-pin-exit:hover { background: rgba(251, 113, 133, 0.14); color: #FECDD3; }",
+    "#wtbRoot.wtb-light .wtb-pin-act.wtb-pin-exit { color: #BE123C; }",
+    "#wtbRoot.wtb-light .wtb-pin-act.wtb-pin-exit:hover { background: rgba(225, 29, 72, 0.08); }",
+    "",
+    "/* 핀 요약 모달 */",
+    "#wtbRoot .wtb-pin-card { max-width: min(94vw, 640px); }",
+    "#wtbRoot .wtb-pin-lead { margin: 0 0 10px; font-size: 12px; color: var(--wtb-fg-2); line-height: 1.5; flex: 0 0 auto; }",
+    "#wtbRoot .wtb-pin-summary { width: 100%; resize: none; border-radius: 12px; border: 1px solid var(--wtb-field-line); background: var(--wtb-field); color: var(--wtb-fg); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.55; padding: 10px 12px; margin-bottom: 10px; outline: none; flex: 0 0 auto; }",
+    "#wtbRoot .wtb-pin-shot { display: block; width: 100%; max-height: 44vh; object-fit: contain; object-position: top center; border-radius: 12px; border: 1px solid var(--wtb-card-line); background: rgba(0, 0, 0, 0.35); margin-bottom: 10px; }",
+    "#wtbRoot.wtb-light .wtb-pin-shot { background: rgba(15, 23, 42, 0.06); }",
+    "#wtbRoot .wtb-pin-shot-empty { display: flex; align-items: center; justify-content: center; height: 110px; border-radius: 12px; border: 1px dashed var(--wtb-card-line); color: var(--wtb-fg-2); font-size: 12px; margin-bottom: 10px; }",
+    "",
+    "/* 핀 모바일 (≤640px) */",
+    "@media (max-width: 640px) {",
+    "  #wtbRoot .wtb-pin-bar { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); height: 44px; gap: 3px; padding: 0 5px 0 7px; }",
+    "  #wtbRoot .wtb-pin-brand { display: none; }",
+    "  #wtbRoot .wtb-pin-brand + .wtb-pin-div { display: none; }",
+    "  #wtbRoot .wtb-pin-d { padding: 0 7px; font-size: 10.5px; }",
+    "  #wtbRoot .wtb-pin-d .wtb-pin-d-s { display: none; }",
+    "  #wtbRoot .wtb-pin-act { padding: 0 6px; font-size: 11.5px; }",
+    "  #wtbRoot .wtb-pin-act.wtb-pin-undo .wtb-pin-act-tx { display: none; }",
+    "  #wtbRoot .wtb-pin-act.wtb-pin-copy { padding: 0 10px; }",
+    "  #wtbRoot .wtb-pin-dot { width: 26px; height: 26px; margin: -13px 0 0 -13px; font-size: 11px; }",
+    "  #wtbRoot .wtb-pin-dot.is-tiny { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; font-size: 6.5px; }",
+    "  #wtbRoot .wtb-pin-tag { height: 22px; padding: 0 8px; font-size: 11px; }",
+    "}"
+  ].join('\n');
+
   /* ════════════════════════════════════════════════════════════════════════
    * 2) DOM 템플릿
    * ════════════════════════════════════════════════════════════════════════ */
@@ -388,7 +496,8 @@
     capture: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5V6.5A2.5 2.5 0 0 1 6.5 4h2"/><path d="M15.5 4h2A2.5 2.5 0 0 1 20 6.5v2"/><path d="M20 15.5v2a2.5 2.5 0 0 1-2.5 2.5h-2"/><path d="M8.5 20h-2A2.5 2.5 0 0 1 4 17.5v-2"/><circle cx="12" cy="12" r="2.6"/></svg>',
     video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13.5" height="12" rx="3"/><path d="M16 10.4l4.6-2.8a.6.6 0 0 1 .9.5v7.8a.6.6 0 0 1-.9.5L16 13.6"/></svg>',
     pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 3.4a2.3 2.3 0 0 1 3.3 3.3L7.6 19.2 3.5 20.5l1.3-4.1Z"/><path d="M14.5 5.7l3.8 3.8"/></svg>',
-    undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4.5 9.5 9 5"/><path d="M4.5 9.5h9.5a5 5 0 0 1 0 10h-3"/></svg>'
+    undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4.5 9.5 9 5"/><path d="M4.5 9.5h9.5a5 5 0 0 1 0 10h-3"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6.4"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><path d="M12 2.6v3.2M12 18.2v3.2M2.6 12h3.2M18.2 12h3.2"/></svg>'
   };
 
   function buildHtml() {
@@ -438,6 +547,7 @@
       '      <button type="button" class="wtb-tool wtb-tool-rec" id="wtbRecBtn" title="영상 수정 — 화면 녹화" aria-label="영상 수정"><span class="wtb-tool-ic">' + ICON.video + '</span><span class="wtb-rec-ind" aria-hidden="true"></span><span class="wtb-tool-label" data-wtb-label>영상 수정</span></button>',
       '      <span class="wtb-sep" aria-hidden="true"></span>',
       '      <button type="button" class="wtb-tool wtb-tool-live" id="wtbLivePenBtn" aria-pressed="false" title="화면에 바로 그리기" aria-label="펜"><span class="wtb-tool-ic">' + ICON.pen + '</span><span class="wtb-tool-label" data-wtb-label>펜</span></button>',
+      '      <button type="button" class="wtb-tool wtb-tool-pin" id="wtbPinBtn" aria-pressed="false" title="핀 — 번호 점으로 가리키고 화살표로 연결" aria-label="핀"><span class="wtb-tool-ic">' + ICON.pin + '</span><span class="wtb-tool-label" data-wtb-label>핀</span></button>',
       '    </div>',
       '    <div class="wtb-live-bar" id="wtbLiveBar" role="group" aria-label="펜 색상" hidden>',
       '      <div class="wtb-live-colors">' + liveColors + '</div>',
@@ -449,6 +559,29 @@
       '    </div>',
       '  </div>',
       '  <button type="button" class="wtb-pill" id="wtbPill" aria-expanded="false" aria-controls="wtbBar" aria-label="내 도구 박스 열기" title="내 도구 박스"><span class="wtb-pill-ic">' + ICON.tool + '</span><span class="wtb-pill-tx">도구</span>' + ICON.chev + '</button>',
+      '</div>',
+
+      // ── 핀(번호 점 격자 · 연결 화살표) 레이어 + 하단 플로팅 바 ─────────
+      '<div class="wtb-pin-layer" id="wtbPinLayer" hidden>',
+      '  <svg class="wtb-pin-svg" id="wtbPinSvg" aria-hidden="true"></svg>',
+      '  <div class="wtb-pin-dots" id="wtbPinDots"></div>',
+      '</div>',
+      '<div class="wtb-pin-bar" id="wtbPinBar" role="group" aria-label="핀 도구" hidden>',
+      '  <span class="wtb-pin-brand">' + ICON.pin + '핀</span>',
+      '  <span class="wtb-pin-div" aria-hidden="true"></span>',
+      '  <div class="wtb-pin-dens" role="group" aria-label="점 밀도">',
+      '    <button type="button" class="wtb-pin-d" data-wtb-pin-density="12" title="4×3 — 12개 점"><span class="wtb-pin-d-s">4×3</span><span class="wtb-pin-d-n">(12)</span></button>',
+      '    <button type="button" class="wtb-pin-d" data-wtb-pin-density="24" title="6×4 — 24개 점"><span class="wtb-pin-d-s">6×4</span><span class="wtb-pin-d-n">(24)</span></button>',
+      '    <button type="button" class="wtb-pin-d" data-wtb-pin-density="40" title="8×5 — 40개 점"><span class="wtb-pin-d-s">8×5</span><span class="wtb-pin-d-n">(40)</span></button>',
+      '    <button type="button" class="wtb-pin-d" data-wtb-pin-density="100" title="10×10 — 100개 정밀 점"><span class="wtb-pin-d-s">10×10</span><span class="wtb-pin-d-n">(100)</span></button>',
+      '  </div>',
+      '  <span class="wtb-pin-div" aria-hidden="true"></span>',
+      '  <div class="wtb-pin-acts">',
+      '    <button type="button" class="wtb-pin-act wtb-pin-undo" id="wtbPinUndoBtn" aria-disabled="true" title="되돌리기">' + ICON.undo + '<span class="wtb-pin-act-tx">되돌리기</span></button>',
+      '    <button type="button" class="wtb-pin-act wtb-pin-clear" id="wtbPinClearBtn" title="지우기">지우기</button>',
+      '    <button type="button" class="wtb-pin-act wtb-pin-copy" id="wtbPinCopyBtn" aria-disabled="true" title="문구 + PNG 복사">복사</button>',
+      '    <button type="button" class="wtb-pin-act wtb-pin-exit" id="wtbPinCloseBtn" title="핀 종료">종료</button>',
+      '  </div>',
       '</div>',
 
       // ── URL 생성 모달 ──────────────────────────────────────────────────
@@ -530,6 +663,27 @@
       '  </div>',
       '</div>',
 
+      // ── 핀 요약(문구 + PNG) 모달 ───────────────────────────────────────
+      '<div class="wtb-modal" id="wtbPinModal" role="dialog" aria-modal="true" aria-labelledby="wtbPinModalTitle" hidden>',
+      '  <div class="wtb-card wtb-pin-card">',
+      '    <div class="wtb-head">',
+      '      <div class="wtb-title" id="wtbPinModalTitle">핀 요약 — 문구 + PNG</div>',
+      '      <button type="button" class="wtb-btn" data-wtb-close="pin" aria-label="닫기">' + ICON.close + '</button>',
+      '    </div>',
+      '    <p class="wtb-pin-lead">요약 문구와 화살표를 그린 화면 캡처가 함께 복사됩니다. 피클 채팅에 붙여넣어 주세요.</p>',
+      '    <textarea class="wtb-pin-summary" id="wtbPinSummary" rows="2" readonly aria-label="핀 요약 문구"></textarea>',
+      '    <img class="wtb-pin-shot" id="wtbPinShot" alt="핀 화살표가 표시된 화면 미리보기" hidden />',
+      '    <div class="wtb-pin-shot-empty" id="wtbPinShotEmpty" hidden>화면 캡처를 만들 수 없어 문구만 복사했습니다.</div>',
+      '    <div class="wtb-foot">',
+      '      <span class="wtb-spacer"></span>',
+      '      <button type="button" class="wtb-btn" id="wtbPinCopyTextBtn">문구 복사</button>',
+      '      <button type="button" class="wtb-btn wtb-btn-primary" id="wtbPinCopyImgBtn" hidden>이미지 복사</button>',
+      '      <button type="button" class="wtb-btn" id="wtbPinSaveImgBtn" hidden>PNG 저장</button>',
+      '      <button type="button" class="wtb-btn" data-wtb-close="pin">닫기</button>',
+      '    </div>',
+      '  </div>',
+      '</div>',
+      '',
       '<div class="wtb-toast" id="wtbToast" role="status" aria-live="polite"></div>'
     ].join('\n');
   }
@@ -1497,6 +1651,7 @@
   }
 
   function setLivePen(on) {
+    if (on && pin.on) setPinMode(false);
     live.on = !!on;
     var lc = $('wtbLiveCanvas');
     var lb = $('wtbLivePenBtn');
@@ -1676,6 +1831,459 @@
   /* ════════════════════════════════════════════════════════════════════════
    * 6) 마운트 / 언마운트
    * ════════════════════════════════════════════════════════════════════════ */
+  /* ════════════════════════════════════════════════════════════════════════
+   * 핀 — 번호 점 격자 + 클릭 연결 화살표 (v1.4.0)
+   * ════════════════════════════════════════════════════════════════════════ */
+  var PIN_DIMS = { 12: [4, 3], 24: [6, 4], 40: [8, 5], 100: [10, 10] };
+
+  function pinIsCompact() { return (global.innerWidth || 1024) <= 640; }
+  function pinDensity() {
+    var d = Number(pin.density) || 0;
+    if (d && PIN_DIMS[d]) return d;
+    return pinIsCompact() ? 12 : 24;
+  }
+  function pinDims() { return PIN_DIMS[pinDensity()] || PIN_DIMS[24]; }
+  function pinCount() { var d = pinDims(); return d[0] * d[1]; }
+  function pinIsTiny() { return pinDensity() === 100; }
+
+  function pinGridRect() {
+    var vw = global.innerWidth || 1440, vh = global.innerHeight || 900;
+    var compact = pinIsCompact();
+    var padX = compact ? 30 : Math.max(84, Math.round(vw * 0.068));
+    var top = compact ? 170 : 128;
+    var bottom = Math.max(top + 140, vh - 146);
+    return { l: padX, r: vw - padX, t: top, b: bottom };
+  }
+
+  function pinPos(n) {
+    var d = pinDims(), cols = d[0], rows = d[1];
+    var i = Math.max(0, n - 1), c = i % cols, r = Math.floor(i / cols);
+    var g = pinGridRect();
+    var x = cols <= 1 ? (g.l + g.r) / 2 : g.l + (g.r - g.l) * c / (cols - 1);
+    var y = rows <= 1 ? (g.t + g.b) / 2 : g.t + (g.b - g.t) * r / (rows - 1);
+    return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+  }
+
+  function pinArrow(a, b) {
+    var A = pinPos(a), B = pinPos(b);
+    var tiny = pinIsTiny();
+    var rad = tiny ? (pinIsCompact() ? 8 : 8.5) : 14;
+    var r0 = rad + (tiny ? 6 : 8);
+    var r1 = rad + (tiny ? 11 : 14);
+    var head = tiny ? 8.5 : 11, hw = tiny ? 4.6 : 5.6;
+    var dx = B.x - A.x, dy = B.y - A.y;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var ux = dx / len, uy = dy / len;
+    var px = uy, py = -ux;
+    var straight = Math.abs(dy) < 2 || Math.abs(dx) < 2;
+    var sx, sy, ex, ey, cx = 0, cy = 0, d, mx, my, dirx, diry;
+    if (straight) {
+      sx = A.x + ux * r0; sy = A.y + uy * r0;
+      ex = B.x - ux * r1; ey = B.y - uy * r1;
+      d = 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ' L' + ex.toFixed(1) + ' ' + ey.toFixed(1);
+      mx = (sx + ex) / 2; my = (sy + ey) / 2;
+      dirx = ux; diry = uy;
+    } else {
+      var bend = Math.min(74, len * 0.15) + 10;
+      cx = (A.x + B.x) / 2 + px * bend; cy = (A.y + B.y) / 2 + py * bend;
+      var t0 = Math.atan2(cy - A.y, cx - A.x);
+      sx = A.x + Math.cos(t0) * r0; sy = A.y + Math.sin(t0) * r0;
+      var t1 = Math.atan2(cy - B.y, cx - B.x);
+      ex = B.x + Math.cos(t1) * r1; ey = B.y + Math.sin(t1) * r1;
+      d = 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ' Q' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1);
+      mx = 0.25 * sx + 0.5 * cx + 0.25 * ex; my = 0.25 * sy + 0.5 * cy + 0.25 * ey;
+      var tdx = ex - cx, tdy = ey - cy, tl = Math.sqrt(tdx * tdx + tdy * tdy) || 1;
+      dirx = tdx / tl; diry = tdy / tl;
+    }
+    var tipx = ex + dirx * head, tipy = ey + diry * head;
+    var bx = ex - dirx * 2, by = ey - diry * 2;
+    var nxp = -diry, nyp = dirx;
+    var pts = tipx.toFixed(1) + ',' + tipy.toFixed(1) + ' '
+      + (bx + nxp * hw).toFixed(1) + ',' + (by + nyp * hw).toFixed(1) + ' '
+      + (bx - nxp * hw).toFixed(1) + ',' + (by - nyp * hw).toFixed(1);
+    var tagX = mx + px * (straight ? 20 : 12), tagY = my + py * (straight ? 20 : 12);
+    return { d: d, x1: sx, y1: sy, x2: ex, y2: ey, pts: pts, tagX: tagX, tagY: tagY, straight: straight };
+  }
+
+  function pinStateMaps() {
+    var map = {};
+    for (var i = 0; i < pin.items.length; i++) {
+      var it = pin.items[i];
+      if (it.type === 'link') {
+        var sa = map[it.a] || (map[it.a] = {});
+        sa.src = true;
+        var sb = map[it.b] || (map[it.b] = {});
+        sb.dst = true;
+      } else if (it.type === 'mark') {
+        var sm = map[it.n] || (map[it.n] = {});
+        sm.mark = true;
+      }
+    }
+    return map;
+  }
+
+  function updatePinPreview(x, y) {
+    var pv = $('wtbPinPreview');
+    if (!pv || pin.sel == null) return;
+    var a = pinPos(pin.sel);
+    var dx = x - a.x, dy = y - a.y, len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 22) { pv.setAttribute('visibility', 'hidden'); return; }
+    var ux = dx / len, uy = dy / len;
+    pv.setAttribute('visibility', 'visible');
+    pv.setAttribute('d', 'M' + (a.x + ux * 17).toFixed(1) + ' ' + (a.y + uy * 17).toFixed(1) + ' L' + x.toFixed(1) + ' ' + y.toFixed(1));
+  }
+
+  function syncPinBar() {
+    var n = pin.items.length;
+    var ub = $('wtbPinUndoBtn'), cb = $('wtbPinCopyBtn');
+    if (ub) ub.setAttribute('aria-disabled', n > 0 ? 'false' : 'true');
+    if (cb) cb.setAttribute('aria-disabled', n > 0 ? 'false' : 'true');
+    var dens = pinDensity();
+    var btns = document.querySelectorAll('#wtbPinBar [data-wtb-pin-density]');
+    for (var i = 0; i < btns.length; i++) {
+      var on = Number(btns[i].getAttribute('data-wtb-pin-density')) === dens;
+      btns[i].classList.toggle('is-on', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function renderPinLayer() {
+    if (!pin.on) return;
+    var layer = $('wtbPinLayer'), svg = $('wtbPinSvg'), dots = $('wtbPinDots');
+    if (!layer || !svg || !dots) return;
+    var count = pinCount();
+
+    // 밀도가 줄면 새 격자에 없는 번호의 표시는 정리
+    var kept = [], j;
+    for (j = 0; j < pin.items.length; j++) {
+      var kj = pin.items[j];
+      if (kj.type === 'link') { if (kj.a <= count && kj.b <= count) kept.push(kj); }
+      else if (kj.type === 'mark' && kj.n <= count) kept.push(kj);
+    }
+    pin.items = kept;
+    if (pin.sel != null && pin.sel > count) pin.sel = null;
+
+    var tiny = pinIsTiny();
+    var map = pinStateMaps();
+    var html = '', i;
+    for (i = 0; i < count; i++) {
+      var n = i + 1, p = pinPos(n), st = map[n] || {};
+      var cls = 'wtb-pin-dot' + (tiny ? ' is-tiny' : '');
+      if (pin.sel === n) cls += ' is-sel';
+      if (st.dst) cls += ' is-dst';
+      if (st.src) cls += ' is-src';
+      if (st.mark) cls += ' is-mark';
+      html += '<button type="button" class="' + cls + '" data-wtb-pin="' + n + '" style="left:' + p.x + 'px;top:' + p.y + 'px" aria-label="점 ' + n + '" aria-pressed="' + (pin.sel === n ? 'true' : 'false') + '">' + n + '</button>';
+    }
+
+    var defs = '', body = '', tags = '';
+    for (i = 0; i < pin.items.length; i++) {
+      var item = pin.items[i];
+      if (item.type === 'link') {
+        var g = pinArrow(item.a, item.b);
+        var gid = 'wtbPinGrad' + i;
+        defs += '<linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="' + g.x1.toFixed(1) + '" y1="' + g.y1.toFixed(1) + '" x2="' + g.x2.toFixed(1) + '" y2="' + g.y2.toFixed(1) + '"><stop offset="0" stop-color="var(--wtb-pin-c1)"/><stop offset="1" stop-color="var(--wtb-pin-c2)"/></linearGradient>';
+        body += '<g class="wtb-pin-link" data-wtb-pin-link="' + i + '">'
+          + '<path class="wtb-pin-halo" d="' + g.d + '"/>'
+          + '<path class="wtb-pin-line" d="' + g.d + '" stroke="url(#' + gid + ')"/>'
+          + '<polygon class="wtb-pin-head" points="' + g.pts + '" fill="var(--wtb-pin-c2)"/>'
+          + '</g>';
+        tags += '<button type="button" class="wtb-pin-tag" data-wtb-pin-rm="' + i + '" style="left:' + g.tagX.toFixed(1) + 'px;top:' + g.tagY.toFixed(1) + 'px" title="눌러서 이 연결 지우기"><b class="wtb-pin-tag-a">' + item.a + '</b><i>→</i><b class="wtb-pin-tag-b">' + item.b + '</b></button>';
+      } else if (item.type === 'mark') {
+        var mp = pinPos(item.n);
+        var mox = tiny ? 20 : 27, moy = tiny ? -17 : -23;
+        tags += '<button type="button" class="wtb-pin-tag is-mark" data-wtb-pin-rm="' + i + '" style="left:' + (mp.x + mox).toFixed(1) + 'px;top:' + (mp.y + moy).toFixed(1) + 'px" title="눌러서 이 표시 지우기"><b>[' + item.n + ']</b></button>';
+      }
+    }
+
+    svg.innerHTML = '<defs>' + defs + '</defs>' + body + '<path class="wtb-pin-preview" id="wtbPinPreview" d="" visibility="hidden"/>';
+    dots.innerHTML = html;
+    var tagBox = $('wtbPinTags');
+    if (!tagBox) {
+      tagBox = document.createElement('div');
+      tagBox.id = 'wtbPinTags';
+      tagBox.className = 'wtb-pin-tags';
+      layer.appendChild(tagBox);
+    }
+    tagBox.innerHTML = tags;
+    if (pin.sel != null && pin.move) updatePinPreview(pin.move.x, pin.move.y);
+    syncPinBar();
+  }
+
+  function setPinMode(on) {
+    on = !!on;
+    if (on === pin.on) return;
+    if (on && live.on) setLivePen(false);
+    pin.on = on;
+    pin.move = null;
+    if (!on) pin.sel = null;
+    var layer = $('wtbPinLayer'), bar = $('wtbPinBar'), btn = $('wtbPinBtn');
+    if (layer) layer.hidden = !on;
+    if (bar) bar.hidden = !on;
+    if (btn) {
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (!on) {
+      var dd = $('wtbPinDots'), ss = $('wtbPinSvg'), tt = $('wtbPinTags');
+      if (dd) dd.innerHTML = '';
+      if (ss) ss.innerHTML = '';
+      if (tt) tt.innerHTML = '';
+      closePinModal();
+      return;
+    }
+    // 모바일에서는 핀 바 자리를 내주려고 도크를 알약으로 접는다
+    if (pinIsCompact() && boxOpen) closeBox();
+    renderPinLayer();
+    showToast('점을 눌러 시작 → 도착 순서로 연결하세요. 같은 점을 두 번 누르면 한 점 표시.', 3200);
+  }
+
+  function addPinLink(a, b) {
+    if (!a || !b || a === b) return;
+    var cnt = pinCount();
+    if (a > cnt || b > cnt) return;
+    pin.items.push({ type: 'link', a: a, b: b });
+  }
+
+  function togglePinMark(n) {
+    var idx = -1;
+    for (var i = 0; i < pin.items.length; i++) {
+      if (pin.items[i].type === 'mark' && pin.items[i].n === n) { idx = i; break; }
+    }
+    if (idx >= 0) pin.items.splice(idx, 1);
+    else pin.items.push({ type: 'mark', n: n });
+  }
+
+  function onPinDotClick(n) {
+    if (!pin.on || !n) return;
+    if (pin.sel == null) {
+      pin.sel = n;
+    } else if (pin.sel === n) {
+      pin.sel = null;
+      togglePinMark(n);
+    } else {
+      addPinLink(pin.sel, n);
+      pin.sel = null;
+    }
+    renderPinLayer();
+  }
+
+  function removePinItem(idx) {
+    if (idx < 0 || idx >= pin.items.length) return;
+    pin.items.splice(idx, 1);
+    renderPinLayer();
+  }
+
+  function pinUndo() {
+    if (!pin.items.length) return;
+    pin.items.pop();
+    pin.sel = null;
+    renderPinLayer();
+  }
+
+  function pinClear() {
+    pin.items = [];
+    pin.sel = null;
+    renderPinLayer();
+  }
+
+  function pinSummary() {
+    var parts = [];
+    for (var i = 0; i < pin.items.length; i++) {
+      var it = pin.items[i];
+      if (it.type === 'link') parts.push(it.a + ' → ' + it.b);
+      else if (it.type === 'mark') parts.push('[' + it.n + ']');
+    }
+    return '수정 핀: ' + parts.join(', ');
+  }
+
+  function pinFullText() {
+    return '[' + contextLabel() + '] ' + pinSummary() + '\n' + location.href;
+  }
+
+  function copyImageFromDataUrl(url) {
+    return new Promise(function (resolve) {
+      try {
+        if (!global.navigator || !navigator.clipboard || typeof global.ClipboardItem === 'undefined' || !navigator.clipboard.write) { resolve(false); return; }
+        var blob = dataUrlToBlob(url);
+        if (!blob) { resolve(false); return; }
+        var item = new global.ClipboardItem({ 'image/png': blob });
+        navigator.clipboard.write([item]).then(function () { resolve(true); }, function () { resolve(false); });
+      } catch (e) { resolve(false); }
+    });
+  }
+
+  function drawPinAnnotations(ctx, s) {
+    var root = $(ROOT_ID);
+    var light = !!(root && root.classList.contains('wtb-light'));
+    var tiny = pinIsTiny();
+    var c1 = light ? '#D97706' : '#FBBF24';
+    var c2 = light ? '#059669' : '#34D399';
+    var rad = tiny ? (pinIsCompact() ? 7.5 : 8.5) : 14;
+    var i;
+    ctx.save();
+    ctx.scale(s, s);
+
+    // 화살표
+    for (i = 0; i < pin.items.length; i++) {
+      var it = pin.items[i];
+      if (it.type !== 'link') continue;
+      var g = pinArrow(it.a, it.b);
+      var p2d = new Path2D(g.d);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = light ? 'rgba(255,255,255,0.92)' : 'rgba(8,9,12,0.62)';
+      ctx.lineWidth = 6.4;
+      ctx.stroke(p2d);
+      var grd = ctx.createLinearGradient(g.x1, g.y1, g.x2, g.y2);
+      grd.addColorStop(0, c1); grd.addColorStop(1, c2);
+      ctx.strokeStyle = grd; ctx.lineWidth = 3.2;
+      ctx.stroke(p2d);
+      var pts = g.pts.split(' ');
+      ctx.fillStyle = c2;
+      ctx.beginPath();
+      for (var pi = 0; pi < pts.length; pi++) {
+        var xy = pts[pi].split(',');
+        if (pi === 0) ctx.moveTo(Number(xy[0]), Number(xy[1]));
+        else ctx.lineTo(Number(xy[0]), Number(xy[1]));
+      }
+      ctx.closePath(); ctx.fill();
+    }
+
+    // 점
+    var map = pinStateMaps();
+    for (var n = 1; n <= pinCount(); n++) {
+      var p = pinPos(n), st = map[n] || {};
+      var r = rad * ((tiny && (pin.sel === n || st.src || st.dst || st.mark)) ? 1.5 : 1);
+      var fill, stroke, txt;
+      if (st.mark) { fill = light ? '#059669' : '#10B981'; stroke = light ? '#065F46' : '#A7F3D0'; txt = light ? '#FFFFFF' : '#04251B'; }
+      else if (pin.sel === n) { fill = light ? '#F59E0B' : 'rgba(245,158,11,0.34)'; stroke = light ? '#B45309' : '#FBBF24'; txt = light ? '#1F1302' : '#FEF3C7'; }
+      else if (st.dst) { fill = light ? '#D1FAE5' : 'rgba(52,211,153,0.26)'; stroke = light ? '#059669' : '#34D399'; txt = light ? '#065F46' : '#D1FAE5'; }
+      else if (st.src) { fill = light ? '#FEF3C7' : 'rgba(251,191,36,0.26)'; stroke = light ? '#D97706' : '#FBBF24'; txt = light ? '#92400E' : '#FDE68A'; }
+      else if (light) { fill = tiny ? 'rgba(255,255,255,0.62)' : 'rgba(255,255,255,0.88)'; stroke = tiny ? 'rgba(15,23,42,0.22)' : 'rgba(15,23,42,0.30)'; txt = light ? '#0F172A' : '#0F172A'; }
+      else { fill = tiny ? 'rgba(13,14,19,0.46)' : 'rgba(13,14,19,0.60)'; stroke = tiny ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.28)'; txt = tiny ? 'rgba(244,245,247,0.78)' : 'rgba(244,245,247,0.94)'; }
+      if (tiny && !(pin.sel === n || st.src || st.dst || st.mark)) ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.lineWidth = (pin.sel === n || st.src || st.dst || st.mark) ? 2.2 : 1;
+      ctx.strokeStyle = stroke; ctx.stroke();
+      ctx.fillStyle = txt;
+      ctx.font = '700 ' + (tiny ? (r > 9 ? 8.5 : 7) : 11.5) + 'px "Pretendard Variable", Pretendard, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(n), p.x, p.y + 0.5);
+      ctx.globalAlpha = 1;
+    }
+
+    // 태그
+    for (i = 0; i < pin.items.length; i++) {
+      var tg = pin.items[i];
+      var tx, ty, label, mark = false;
+      if (tg.type === 'link') {
+        var ag = pinArrow(tg.a, tg.b);
+        tx = ag.tagX; ty = ag.tagY; label = tg.a + ' → ' + tg.b;
+      } else if (tg.type === 'mark') {
+        var mp = pinPos(tg.n);
+        tx = mp.x + (tiny ? 20 : 27); ty = mp.y + (tiny ? -17 : -23); label = '[' + tg.n + ']'; mark = true;
+      } else continue;
+      ctx.font = '700 11.5px "Pretendard Variable", Pretendard, -apple-system, sans-serif';
+      var tw = ctx.measureText(label).width;
+      var pw = tw + 18, ph = mark ? 22 : 24;
+      var rx = tx - pw / 2, ry = ty - ph / 2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(rx, ry, pw, ph, ph / 2); else ctx.rect(rx, ry, pw, ph);
+      if (mark) { ctx.fillStyle = '#059669'; ctx.fill(); ctx.strokeStyle = light ? '#065F46' : 'rgba(167,243,208,0.55)'; }
+      else { ctx.fillStyle = light ? 'rgba(255,255,255,0.95)' : 'rgba(13,14,19,0.88)'; ctx.fill(); ctx.strokeStyle = light ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.18)'; }
+      ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (mark) ctx.fillStyle = '#FFFFFF';
+      else ctx.fillStyle = light ? '#0F172A' : '#F8FAFC';
+      ctx.fillText(label, tx, ty + 0.5);
+    }
+    ctx.restore();
+  }
+
+  function buildPinAnnotated() {
+    return new Promise(function (resolve, reject) {
+      var rootEl = document.body || document.documentElement;
+      captureDomToPng(rootEl, { maxHeight: 5200 }).then(function (dataUrl) {
+        loadImage(dataUrl).then(function (im) {
+          if (!im) { resolve(null); return; }
+          try {
+            var vw = global.innerWidth || 1440, vh = global.innerHeight || 900;
+            var scale = im.width / Math.max(1, Math.round(rootEl.getBoundingClientRect().width || vw));
+            var sy = Math.round((global.pageYOffset || global.scrollY || 0) * scale);
+            var sh = Math.min(im.height - sy, Math.round(vh * scale));
+            if (sh <= 0) { resolve(dataUrl); return; }
+            var out = document.createElement('canvas');
+            out.width = im.width; out.height = sh;
+            var ctx = out.getContext('2d');
+            ctx.drawImage(im, 0, sy, im.width, sh, 0, 0, im.width, sh);
+            drawPinAnnotations(ctx, scale);
+            resolve(out.toDataURL('image/png'));
+          } catch (e) { resolve(dataUrl); }
+        });
+      }).catch(reject);
+    });
+  }
+
+  function closePinModal() {
+    var m = $('wtbPinModal');
+    if (m) m.hidden = true;
+    pin.modal = false;
+  }
+
+  function pinCopy() {
+    if (!pin.items.length) { showToast('먼저 점을 눌러 연결하거나 표시해 주세요', 2200); return; }
+    var text = pinFullText();
+    var ta = $('wtbPinSummary'), img = $('wtbPinShot'), empty = $('wtbPinShotEmpty');
+    var cb = $('wtbPinCopyImgBtn'), sb = $('wtbPinSaveImgBtn');
+    if (ta) ta.value = text;
+    if (img) { img.hidden = true; img.removeAttribute('src'); }
+    if (empty) empty.hidden = true;
+    if (cb) cb.hidden = true;
+    if (sb) sb.hidden = true;
+    pin.lastPng = '';
+    var modal = $('wtbPinModal');
+    if (modal) modal.hidden = false;
+    pin.modal = true;
+
+    copyText(text).then(function (ok) {
+      showToast(ok ? '핀 요약 문구를 복사했어요' : '복사가 안 돼요. 아래 문구를 직접 복사해 주세요.', 2400);
+    });
+
+    buildPinAnnotated().then(function (url) {
+      if (!url) { if (empty) empty.hidden = false; return; }
+      if (img) { img.src = url; img.hidden = false; }
+      if (cb) cb.hidden = false;
+      if (sb) sb.hidden = false;
+      pin.lastPng = url;
+      copyImageFromDataUrl(url).then(function (ok) {
+        if (ok) showToast('문구 + PNG 복사 완료! 피클 채팅에 붙여넣어 주세요.', 3200);
+      });
+    }).catch(function () { if (empty) empty.hidden = false; });
+  }
+
+  function pinCopyText() {
+    var ta = $('wtbPinSummary');
+    var text = ta ? ta.value : pinFullText();
+    copyText(text).then(function (ok) { showToast(ok ? '요약 문구를 복사했어요' : '문구 복사에 실패했어요', 2000); });
+  }
+
+  function pinCopyImg() {
+    if (!pin.lastPng) return;
+    copyImageFromDataUrl(pin.lastPng).then(function (ok) {
+      showToast(ok ? 'PNG 이미지를 복사했어요' : '이 브라우저에서는 이미지 복사를 지원하지 않아요. PNG 저장을 눌러 주세요.', 2600);
+    });
+  }
+
+  function pinSaveImg() {
+    if (!pin.lastPng) return;
+    triggerDownload(pin.lastPng, '수정핀_' + capStamp() + '.png');
+    showToast('PNG 파일로 저장했어요', 1800);
+  }
+
   function bindEvents() {
     var pill = $('wtbPill');
     var hideBtn = $('wtbHideBtn');
@@ -1696,6 +2304,62 @@
     if (capBtn) capBtn.addEventListener('click', function () { openCapture('capture'); });
     if (recBtn) recBtn.addEventListener('click', toggleRecord);
     if (livePenBtn) livePenBtn.addEventListener('click', function () { setLivePen(!live.on); });
+
+    // 핀 (v1.4.0)
+    var pinBtn = $('wtbPinBtn');
+    if (pinBtn) pinBtn.addEventListener('click', function () { setPinMode(!pin.on); });
+    var pinLayerEl = $('wtbPinLayer');
+    if (pinLayerEl) pinLayerEl.addEventListener('click', function (ev) {
+      var rm = ev.target && ev.target.closest ? ev.target.closest('[data-wtb-pin-rm]') : null;
+      if (rm) { removePinItem(Number(rm.getAttribute('data-wtb-pin-rm'))); return; }
+      var d = ev.target && ev.target.closest ? ev.target.closest('[data-wtb-pin]') : null;
+      if (d) onPinDotClick(Number(d.getAttribute('data-wtb-pin')));
+    });
+    var pinBarEl = $('wtbPinBar');
+    if (pinBarEl) pinBarEl.addEventListener('click', function (ev) {
+      var db = ev.target && ev.target.closest ? ev.target.closest('[data-wtb-pin-density]') : null;
+      if (!db) return;
+      var dv = Number(db.getAttribute('data-wtb-pin-density')) || 24;
+      if (dv === pinDensity()) return;
+      pin.density = dv;
+      pin.items = [];
+      pin.sel = null;
+      renderPinLayer();
+      showToast('점 밀도 ' + dv + '개 — 번호가 새로 매겨져 표시를 지웠어요.', 2200);
+    });
+    var pinUndoBtn = $('wtbPinUndoBtn');
+    if (pinUndoBtn) pinUndoBtn.addEventListener('click', pinUndo);
+    var pinClearBtn = $('wtbPinClearBtn');
+    if (pinClearBtn) pinClearBtn.addEventListener('click', pinClear);
+    var pinCopyBtn = $('wtbPinCopyBtn');
+    if (pinCopyBtn) pinCopyBtn.addEventListener('click', pinCopy);
+    var pinCloseBtn = $('wtbPinCloseBtn');
+    if (pinCloseBtn) pinCloseBtn.addEventListener('click', function () { setPinMode(false); });
+    var pinCopyTextBtn = $('wtbPinCopyTextBtn');
+    if (pinCopyTextBtn) pinCopyTextBtn.addEventListener('click', pinCopyText);
+    var pinCopyImgBtn = $('wtbPinCopyImgBtn');
+    if (pinCopyImgBtn) pinCopyImgBtn.addEventListener('click', pinCopyImg);
+    var pinSaveImgBtn = $('wtbPinSaveImgBtn');
+    if (pinSaveImgBtn) pinSaveImgBtn.addEventListener('click', pinSaveImg);
+    var pinModalEl = $('wtbPinModal');
+    if (pinModalEl) pinModalEl.addEventListener('click', function (ev) {
+      if (ev.target === pinModalEl) closePinModal();
+    });
+    if (!pinDocBound) {
+      pinDocBound = true;
+      document.addEventListener('pointermove', function (ev) {
+        if (!pin.on || pin.sel == null) return;
+        pin.move = { x: ev.clientX, y: ev.clientY };
+        updatePinPreview(ev.clientX, ev.clientY);
+      });
+      global.addEventListener('resize', function () { if (pin.on) renderPinLayer(); });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape' || !pin.on) return;
+        var pm = $('wtbPinModal');
+        if (pm && !pm.hidden) { closePinModal(); return; }
+        if (pin.sel != null) { pin.sel = null; pin.move = null; renderPinLayer(); }
+      });
+    }
     if (liveUndoBtn) liveUndoBtn.addEventListener('click', function () {
       if (!live.strokes.length) return;
       live.strokes.pop();
@@ -1814,6 +2478,7 @@
       if (kind === 'url') closeUrlModal();
       else if (kind === 'cap') closeCapModal();
       else if (kind === 'rec') closeRecModal();
+      else if (kind === 'pin') closePinModal();
       else if (kind === 'box') closeBox();
     });
     if (root) root.addEventListener('keydown', function (ev) {
@@ -1931,6 +2596,7 @@
     cap = { baseUrl: '', penOn: false, color: '#EF4444', tool: 'free', strokes: [], cur: null, mode: 'capture' };
     rec.penOn = false; rec.strokes = []; rec.cur = null; rec.tool = 'free'; rec.color = '#EF4444';
     live = { on: false, color: '#EF4444', strokes: [], cur: null };
+    pin.on = false; pin.density = 0; pin.sel = null; pin.items = []; pin.move = null; pin.modal = false; pin.lastPng = '';
   }
 
   function openBox() {
@@ -1938,6 +2604,9 @@
     var bar = $('wtbBar'), pill = $('wtbPill');
     if (!bar) return;
     boxOpen = true;
+    var boxRoot = $(ROOT_ID);
+    if (boxRoot) boxRoot.classList.add('wtb-box-open');
+    if (pin.on && pinIsCompact()) setPinMode(false);
     bar.hidden = false;
     if (pill) { pill.hidden = true; pill.setAttribute('aria-expanded', 'true'); }
     applySavedBoxPos();
@@ -1949,6 +2618,8 @@
     if (bar) bar.hidden = true;
     if (pill) { pill.hidden = false; pill.setAttribute('aria-expanded', 'false'); }
     boxOpen = false;
+    var boxRoot = $(ROOT_ID);
+    if (boxRoot) boxRoot.classList.remove('wtb-box-open');
   }
 
   function toggleBox() {
@@ -2014,6 +2685,10 @@
     openCapture: function () { return openCapture('capture'); },
     openIdea: function () { return openCapture('idea'); },
     toggleRecord: toggleRecord,
+    togglePin: function () { setPinMode(!pin.on); },
+    setPinMode: setPinMode,
+    getPinState: function () { return { on: pin.on, density: pinDensity(), count: pinCount(), sel: pin.sel, items: pin.items.slice() }; },
+    pinSummary: pinSummary,
     resetBoxPosition: resetBoxPosition,
     destroy: destroy
   };
