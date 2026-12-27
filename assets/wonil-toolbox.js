@@ -1,6 +1,6 @@
 /*!
  * wonil-toolbox.js — WONIL 공통 🧰 내 도구 박스 (관리자·직원 전용)
- * v1.2.0 · zero dependency · namespaced wtb-
+ * v1.3.0 · zero dependency · namespaced wtb- · 글래스 명령 도크 리디자인
  *
  * ── 쓰는 법 ────────────────────────────────────────────────────────────────
  *   <script src="/assets/wonil-toolbox.js"></script>
@@ -33,18 +33,17 @@
 
   if (global.WonilToolbox && global.WonilToolbox.__isWonilToolbox) return;
 
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
   var ROOT_ID = 'wtbRoot';
   var BOX_POS_KEY = 'wtb_box_pos_v1';
   var URL_REQ_KEY = 'wtb_last_url_request';
 
   /* 소유자 전용 — 이 이메일(소문자·앞뒤 공백 제거 후 정확히 일치)로 로그인했을 때만 박스를 켠다.
-     직원·관리자·파트너·구독자·공개 방문자는 모두 제외된다. */
+     redmaai.com에서는 슈퍼마스터(enterpath1@gmail.com) 전용. 관리자(admin@redmaai.com)·직원·파트너·구독자·공개 방문자는 모두 제외된다. */
   var OWNER_EMAILS = [
     'enterpath1@gmail.com',
     'enterpath@boosteron.kr',
-    'enterpath@wonilpro.com',
-    'admin@redmaai.com'
+    'enterpath@wonilpro.com'
   ];
 
   function normalizeEmail(v) { return String(v == null ? '' : v).trim().toLowerCase(); }
@@ -97,8 +96,8 @@
     vpW: 480, vpH: 720, ctx: null, drawing: false, silent: false
   };
 
-  // 녹화 중 화면 위에 바로 그리는 펜
-  var live = { on: false, strokes: [], cur: null };
+  // 화면 위에 바로 그리는 상시 펜 (녹화 없이도 동작, 녹화 중에도 같은 캔버스)
+  var live = { on: false, color: '#EF4444', strokes: [], cur: null };
 
   function $(id) { return document.getElementById(id); }
 
@@ -147,87 +146,276 @@
    * 1) 스타일 (wtb- 격리)
    * ════════════════════════════════════════════════════════════════════════ */
   var CSS = [
-    '#wtbRoot, #wtbRoot * { box-sizing: border-box; }',
-    '#wtbRoot { position: fixed; inset: 0; pointer-events: none; font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Malgun Gothic", sans-serif; font-size: 13px; line-height: 1.4; color: #0F172A; text-align: left; -webkit-font-smoothing: antialiased; }',
-    '#wtbRoot [hidden] { display: none !important; }',
-    '#wtbRoot button { font-family: inherit; margin: 0; border: 0; background: none; text-transform: none; letter-spacing: normal; -webkit-appearance: none; appearance: none; }',
-    '#wtbRoot .wtb-dock { position: fixed; z-index: 5; right: calc(var(--wtb-right, 12px) + env(safe-area-inset-right, 0px)); bottom: calc(var(--wtb-bottom, 14px) + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 16px); pointer-events: none; }',
-    '#wtbRoot .wtb-pill { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 42px; padding: 0 16px; border-radius: 999px; border: 2px solid #FACC15; background: #FEF9C3; color: #0F172A; font-size: 13.5px; font-weight: 800; line-height: 1; cursor: pointer; white-space: nowrap; letter-spacing: -0.02em; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.2); transition: transform 0.12s ease, filter 0.12s ease; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }',
-    '#wtbRoot .wtb-pill:hover { filter: brightness(0.97); transform: translateY(-1px); }',
-    '#wtbRoot .wtb-pill:active { transform: scale(0.97); }',
-    '#wtbRoot .wtb-bar { pointer-events: auto; display: flex; flex-direction: column; gap: 7px; padding: 8px 10px 9px; border-radius: 14px; background: #FEF9C3; border: 2px solid #FACC15; color: #0F172A; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32); width: max-content; max-width: min(calc(100vw - 16px), 580px); cursor: grab; touch-action: none; }',
-    '#wtbRoot .wtb-bar.wtb-bar-floating { position: fixed; z-index: 3; margin: 0; }',
-    '#wtbRoot .wtb-bar.wtb-bar-dragging { box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42); cursor: grabbing; }',
-    '#wtbRoot .wtb-bar-head { display: flex; align-items: center; gap: 6px; user-select: none; -webkit-user-select: none; padding: 0 0 1px; min-height: 24px; }',
-    '#wtbRoot .wtb-bar-title { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 800; white-space: nowrap; letter-spacing: -0.02em; padding-left: 2px; pointer-events: none; }',
-    '#wtbRoot .wtb-grip { font-size: 15px; line-height: 1; color: #92400E; opacity: 0.8; letter-spacing: -2px; margin-right: -2px; }',
-    '#wtbRoot .wtb-bar-hide { margin-left: auto; border: 1px solid #CA8A04 !important; background: #FEF08A; color: #0F172A; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 800; cursor: pointer; line-height: 1.5; }',
-    '#wtbRoot .wtb-bar-btns { display: flex; flex-wrap: wrap; gap: 5px; }',
-    '#wtbRoot .wtb-tool { display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; border-radius: 8px; background: #1E293B; border: 1.5px solid transparent; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; line-height: 1.3; }',
-    '#wtbRoot .wtb-tool-url { color: #60A5FA; border-color: #60A5FA; }',
-    '#wtbRoot .wtb-tool-idea { color: #C084FC; border-color: #C084FC; }',
-    '#wtbRoot .wtb-tool-cap { color: #FBBF24; border-color: #FBBF24; }',
-    '#wtbRoot .wtb-tool-rec { color: #F87171; border-color: #F87171; }',
-    '#wtbRoot .wtb-tool-live { color: #FBBF24; border-color: #FBBF24; }',
-    '#wtbRoot .wtb-tool-undo { color: #F8FAFC; border-color: #94A3B8; }',
-    '#wtbRoot .wtb-bar-note { font-size: 11px; line-height: 1.45; color: #78350F; opacity: 0.9; letter-spacing: -0.01em; }',
-    '#wtbRoot .wtb-modal { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(15, 23, 42, 0.6); pointer-events: auto; }',
-    '#wtbRoot .wtb-card { width: 100%; max-width: 560px; max-height: 94vh; display: flex; flex-direction: column; background: #111827; color: #F8FAFC; border: 1px solid #334155; border-radius: 16px; padding: 12px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); overflow: hidden; }',
-    '#wtbRoot .wtb-card-wide { max-width: min(96vw, 1100px); }',
-    '#wtbRoot .wtb-card-url { max-width: min(96vw, 640px); }',
-    '#wtbRoot .wtb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex: 0 0 auto; }',
-    '#wtbRoot .wtb-title { font-size: 15px; font-weight: 800; line-height: 1.3; }',
-    '#wtbRoot .wtb-btn { border: 1px solid #475569 !important; background: #1E293B; color: #F8FAFC; font-size: 12px; font-weight: 700; padding: 7px 10px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; line-height: 1.2; white-space: nowrap; }',
-    '#wtbRoot .wtb-btn:hover { filter: brightness(1.12); }',
-    '#wtbRoot .wtb-btn:disabled, #wtbRoot .wtb-btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }',
-    '#wtbRoot .wtb-btn-primary { background: #0D9488; border-color: #0D9488 !important; color: #fff; }',
-    '#wtbRoot .wtb-btn-booster { background: linear-gradient(135deg, #2563EB 0%, #0EA5E9 55%, #14B8A6 100%); border-color: #60A5FA !important; color: #fff; font-weight: 800; padding: 8px 12px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45); }',
-    '#wtbRoot .wtb-btn-booster:hover { filter: brightness(1.08); }',
-    '#wtbRoot .wtb-btn-booster.is-copied { background: linear-gradient(135deg, #059669 0%, #10B981 100%); border-color: #34D399 !important; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.45); }',
-    '#wtbRoot .wtb-cap-hint { font-size: 11.5px; font-weight: 700; color: #86EFAC; line-height: 1.35; letter-spacing: -0.01em; }',
-    '#wtbRoot .wtb-btn-amber { background: #D97706; border-color: #D97706 !important; color: #fff; }',
-    '#wtbRoot .wtb-btn-copy { border-color: #00E5C3 !important; color: #00E5C3; }',
-    '#wtbRoot .wtb-btn-idea { border-color: #C084FC !important; color: #C084FC; }',
-    '#wtbRoot .wtb-btn-url { border-color: #60A5FA !important; color: #60A5FA; }',
-    '#wtbRoot .wtb-btn-undo { border-color: #FACC15 !important; color: #FEF08A; }',
-    '#wtbRoot .wtb-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; margin-top: 2px; flex: 0 0 auto; }',
-    '#wtbRoot .wtb-spacer { flex: 1 1 auto; }',
-    '#wtbRoot .wtb-cap-stage { position: relative; flex: 1 1 auto; min-height: 120px; max-height: 58vh; overflow: auto; border-radius: 12px; border: 1px solid #334155; background: #0F172A; margin-bottom: 10px; }',
-    '#wtbRoot #wtbCapImg { width: 100%; display: block; }',
-    '#wtbRoot #wtbCapCanvas { display: block; width: 100%; touch-action: none; cursor: crosshair; }',
-    '#wtbRoot .wtb-penbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; padding: 6px 8px; border-radius: 10px; background: #1E293B; border: 1px solid #334155; flex-wrap: wrap; flex: 0 0 auto; }',
-    '#wtbRoot .wtb-pen-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }',
-    '#wtbRoot .wtb-pen-right { display: flex; align-items: center; gap: 4px; }',
-    '#wtbRoot .wtb-swatch { width: 26px; height: 26px; padding: 0; border-radius: 999px; background: transparent; border: 1.5px solid var(--c); color: var(--c); font-size: 12px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }',
-    '#wtbRoot .wtb-swatch.is-on { box-shadow: inset 0 0 0 2px #111827, 0 0 0 2px var(--c); }',
-    '#wtbRoot .wtb-rec-stage { position: relative; flex: 1 1 auto; min-height: 160px; max-height: 66vh; overflow: hidden; border-radius: 12px; border: 1px solid #334155; background: #000; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; }',
-    '#wtbRoot #wtbRecVideo { width: 100%; height: 100%; max-height: 64vh; object-fit: contain; display: block; background: #000; }',
-    '#wtbRoot #wtbRecCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; pointer-events: none; }',
-    '#wtbRoot .wtb-url-lead { margin: 0 0 10px; font-size: 12.5px; color: #CBD5E1; line-height: 1.55; flex: 0 0 auto; }',
-    '#wtbRoot .wtb-url-input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1.5px solid #475569 !important; background: #0F172A; color: #F8FAFC; font-size: 14px; font-family: inherit; outline: none; }',
-    '#wtbRoot .wtb-url-input:focus { border-color: #60A5FA !important; }',
-    '#wtbRoot .wtb-url-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 9px 0 10px; flex: 0 0 auto; }',
-    '#wtbRoot .wtb-chip { border: 1px solid #475569 !important; background: #1E293B; color: #CBD5E1; font-size: 11.5px; font-weight: 700; padding: 4px 8px; border-radius: 8px; cursor: pointer; }',
-    '#wtbRoot .wtb-chip:hover { border-color: #60A5FA !important; color: #93C5FD; }',
-    '#wtbRoot .wtb-url-result { padding: 12px 13px; border-radius: 10px; border: 1px solid #334155; background: #0F172A; font-size: 13px; line-height: 1.6; color: #E2E8F0; margin-bottom: 12px; overflow-wrap: anywhere; overflow-y: auto; flex: 0 1 auto; }',
-    '#wtbRoot .wtb-url-result[data-state="blocked"] { border-color: #EF4444; background: rgba(127, 29, 29, 0.28); }',
-    '#wtbRoot .wtb-url-result[data-state="warn"] { border-color: #F59E0B; background: rgba(120, 53, 15, 0.28); }',
-    '#wtbRoot .wtb-url-result[data-state="ok"] { border-color: #10B981; background: rgba(6, 78, 59, 0.32); }',
-    '#wtbRoot .wtb-url-result code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 4px; }',
-    '#wtbRoot .wtb-toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(10px); background: #0F172A; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700; opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 20; white-space: normal; max-width: min(92vw, 440px); text-align: center; border: 1px solid #334155; line-height: 1.45; }',
-    '#wtbRoot .wtb-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }',
-    '#wtbRoot .wtb-live { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2; pointer-events: auto; touch-action: none; cursor: crosshair; }'
+    "#wtbRoot, #wtbRoot * { box-sizing: border-box; }",
+    "#wtbRoot { position: fixed; inset: 0; pointer-events: none; font-family: \"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans KR\", \"Malgun Gothic\", sans-serif; font-size: 13px; line-height: 1.4; text-align: left; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; color: var(--wtb-fg);",
+    "  --wtb-fg: #F4F5F7;",
+    "  --wtb-fg-2: rgba(244, 245, 247, 0.62);",
+    "  --wtb-fg-3: rgba(244, 245, 247, 0.36);",
+    "  --wtb-glass: rgba(18, 19, 24, 0.72);",
+    "  --wtb-glass-2: rgba(255, 255, 255, 0.055);",
+    "  --wtb-line: rgba(255, 255, 255, 0.11);",
+    "  --wtb-line-2: rgba(255, 255, 255, 0.065);",
+    "  --wtb-hover: rgba(255, 255, 255, 0.075);",
+    "  --wtb-press: rgba(255, 255, 255, 0.13);",
+    "  --wtb-sheen: rgba(255, 255, 255, 0.10);",
+    "  --wtb-ring: #16171D;",
+    "  --wtb-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.74), 0 8px 20px -8px rgba(0, 0, 0, 0.52), inset 0 1px 0 var(--wtb-sheen);",
+    "  --wtb-shadow-sm: 0 14px 34px -12px rgba(0, 0, 0, 0.66), 0 3px 8px rgba(0, 0, 0, 0.34), inset 0 1px 0 var(--wtb-sheen);",
+    "  --wtb-accent-url: #7DD3FC;",
+    "  --wtb-accent-idea: #C4B5FD;",
+    "  --wtb-accent-cap: #FCD34D;",
+    "  --wtb-accent-rec: #FDA4AF;",
+    "  --wtb-accent-live: #6EE7B7;",
+    "  --wtb-accent-on: #FBBF24;",
+    "  --wtb-card: rgba(20, 21, 27, 0.88);",
+    "  --wtb-card-line: rgba(255, 255, 255, 0.11);",
+    "  --wtb-field: rgba(255, 255, 255, 0.055);",
+    "  --wtb-field-line: rgba(255, 255, 255, 0.12);",
+    "  --wtb-primary-bg: #F4F5F7;",
+    "  --wtb-primary-fg: #0B0C10;",
+    "  --wtb-mono: rgba(255, 255, 255, 0.08);",
+    "  --wtb-ok: #6EE7B7;",
+    "  --wtb-warn: #FCD34D;",
+    "  --wtb-bad: #FDA4AF;",
+    "}",
+    "#wtbRoot.wtb-light {",
+    "  --wtb-fg: #0F172A;",
+    "  --wtb-fg-2: rgba(15, 23, 42, 0.58);",
+    "  --wtb-fg-3: rgba(15, 23, 42, 0.34);",
+    "  --wtb-glass: rgba(255, 255, 255, 0.74);",
+    "  --wtb-glass-2: rgba(15, 23, 42, 0.035);",
+    "  --wtb-line: rgba(15, 23, 42, 0.10);",
+    "  --wtb-line-2: rgba(15, 23, 42, 0.065);",
+    "  --wtb-hover: rgba(15, 23, 42, 0.055);",
+    "  --wtb-press: rgba(15, 23, 42, 0.10);",
+    "  --wtb-sheen: rgba(255, 255, 255, 0.85);",
+    "  --wtb-ring: #FFFFFF;",
+    "  --wtb-shadow: 0 28px 64px -20px rgba(15, 23, 42, 0.30), 0 8px 20px -10px rgba(15, 23, 42, 0.16), inset 0 1px 0 var(--wtb-sheen);",
+    "  --wtb-shadow-sm: 0 14px 34px -14px rgba(15, 23, 42, 0.28), 0 3px 8px rgba(15, 23, 42, 0.08), inset 0 1px 0 var(--wtb-sheen);",
+    "  --wtb-accent-url: #0369A1;",
+    "  --wtb-accent-idea: #6D28D9;",
+    "  --wtb-accent-cap: #B45309;",
+    "  --wtb-accent-rec: #BE123C;",
+    "  --wtb-accent-live: #047857;",
+    "  --wtb-accent-on: #B45309;",
+    "  --wtb-card: rgba(255, 255, 255, 0.92);",
+    "  --wtb-card-line: rgba(15, 23, 42, 0.10);",
+    "  --wtb-field: rgba(15, 23, 42, 0.045);",
+    "  --wtb-field-line: rgba(15, 23, 42, 0.12);",
+    "  --wtb-primary-bg: #0F172A;",
+    "  --wtb-primary-fg: #FFFFFF;",
+    "  --wtb-mono: rgba(15, 23, 42, 0.065);",
+    "  --wtb-ok: #047857;",
+    "  --wtb-warn: #B45309;",
+    "  --wtb-bad: #BE123C;",
+    "}",
+    "#wtbRoot [hidden] { display: none !important; }",
+    "#wtbRoot button { font-family: inherit; margin: 0; border: 0; background: none; text-transform: none; letter-spacing: normal; -webkit-appearance: none; appearance: none; }",
+    "#wtbRoot button:focus-visible { outline: 2px solid var(--wtb-accent-url); outline-offset: 2px; }",
+    "",
+    "/* ── 플로팅 도크 ─────────────────────────────────────────────────────────── */",
+    "#wtbRoot .wtb-dock { position: fixed; z-index: 5; right: calc(var(--wtb-right, 12px) + env(safe-area-inset-right, 0px)); bottom: calc(var(--wtb-bottom, 14px) + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; max-width: calc(100vw - 16px); pointer-events: none; }",
+    "",
+    "#wtbRoot .wtb-pill { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 8px; border-radius: 999px; background: var(--wtb-glass); color: var(--wtb-fg); border: 1px solid var(--wtb-line); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--wtb-shadow-sm); font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer; white-space: nowrap; letter-spacing: -0.01em; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }",
+    "#wtbRoot .wtb-pill:hover { transform: translateY(-1px); border-color: rgba(255, 255, 255, 0.22); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.72), 0 4px 10px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--wtb-sheen); }",
+    "#wtbRoot.wtb-light .wtb-pill:hover { border-color: rgba(15, 23, 42, 0.18); box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.32), 0 4px 10px rgba(15, 23, 42, 0.10), inset 0 1px 0 var(--wtb-sheen); }",
+    "#wtbRoot .wtb-pill:active { transform: scale(0.96); }",
+    "#wtbRoot .wtb-pill-ic { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.04)); border: 1px solid var(--wtb-line-2); color: var(--wtb-fg); }",
+    "#wtbRoot.wtb-light .wtb-pill-ic { background: linear-gradient(160deg, rgba(15, 23, 42, 0.09), rgba(15, 23, 42, 0.025)); }",
+    "#wtbRoot .wtb-pill-ic svg { width: 16px; height: 16px; display: block; }",
+    "#wtbRoot .wtb-pill-tx { margin-right: 1px; }",
+    "#wtbRoot .wtb-pill-chev { width: 12px; height: 12px; display: block; opacity: 0.45; transition: transform 0.18s ease, opacity 0.18s ease; }",
+    "#wtbRoot .wtb-pill:hover .wtb-pill-chev { transform: translateY(-2px); opacity: 0.75; }",
+    "",
+    "/* ── 명령 도크 (열린 박스) ──────────────────────────────────────────────── */",
+    "#wtbRoot .wtb-bar { pointer-events: auto; position: relative; display: flex; flex-direction: column; gap: 5px; padding: 8px; border-radius: 22px; background: var(--wtb-glass); border: 1px solid var(--wtb-line); color: var(--wtb-fg); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); box-shadow: var(--wtb-shadow); width: max-content; max-width: min(calc(100vw - 16px), 420px); cursor: grab; touch-action: none; animation: wtb-dock-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }",
+    "@keyframes wtb-dock-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }",
+    "#wtbRoot .wtb-bar.wtb-bar-floating { position: fixed; z-index: 3; margin: 0; }",
+    "#wtbRoot .wtb-bar.wtb-bar-dragging { cursor: grabbing; box-shadow: 0 36px 80px -16px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 1px 0 var(--wtb-sheen); }",
+    "#wtbRoot.wtb-light .wtb-bar.wtb-bar-dragging { box-shadow: 0 36px 80px -18px rgba(15, 23, 42, 0.36), 0 0 0 1px rgba(15, 23, 42, 0.10), inset 0 1px 0 var(--wtb-sheen); }",
+    "",
+    "#wtbRoot .wtb-bar-head { display: flex; align-items: center; gap: 5px; padding: 0 0 0 8px; min-height: 24px; user-select: none; -webkit-user-select: none; }",
+    "#wtbRoot .wtb-grip { display: inline-flex; align-items: center; justify-content: center; width: 10px; height: 16px; color: var(--wtb-fg-3); }",
+    "#wtbRoot .wtb-grip svg { width: 10px; height: 16px; display: block; }",
+    "#wtbRoot .wtb-bar-title { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--wtb-fg-2); white-space: nowrap; pointer-events: none; }",
+    "#wtbRoot .wtb-bar-title svg { width: 13px; height: 13px; display: block; opacity: 0.75; }",
+    "#wtbRoot .wtb-bar-hide { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 8px; color: var(--wtb-fg-2); cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }",
+    "#wtbRoot .wtb-bar-hide:hover { background: var(--wtb-hover); color: var(--wtb-fg); }",
+    "#wtbRoot .wtb-bar-hide svg { width: 13px; height: 13px; display: block; }",
+    "",
+    "#wtbRoot .wtb-bar-btns { display: flex; align-items: stretch; gap: 2px; }",
+    "#wtbRoot .wtb-tool { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 62px; height: 58px; padding: 0 2px; border-radius: 15px; color: var(--wtb-fg-2); font-size: 10.5px; font-weight: 600; letter-spacing: -0.015em; line-height: 1; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: background 0.16s ease, color 0.16s ease, transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); }",
+    "#wtbRoot .wtb-tool:hover { background: var(--wtb-hover); color: var(--wtb-fg); transform: translateY(-1px); }",
+    "#wtbRoot .wtb-tool:active { transform: scale(0.95); background: var(--wtb-press); }",
+    "#wtbRoot .wtb-tool-ic { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; color: var(--wtb-fg-2); transition: color 0.16s ease; }",
+    "#wtbRoot .wtb-tool-ic svg { width: 21px; height: 21px; display: block; }",
+    "#wtbRoot .wtb-tool:hover .wtb-tool-ic { color: var(--wtb-tool-accent, var(--wtb-fg)); }",
+    "#wtbRoot .wtb-tool-url { --wtb-tool-accent: var(--wtb-accent-url); }",
+    "#wtbRoot .wtb-tool-idea { --wtb-tool-accent: var(--wtb-accent-idea); }",
+    "#wtbRoot .wtb-tool-cap { --wtb-tool-accent: var(--wtb-accent-cap); }",
+    "#wtbRoot .wtb-tool-rec { --wtb-tool-accent: var(--wtb-accent-rec); }",
+    "#wtbRoot .wtb-tool-live { --wtb-tool-accent: var(--wtb-accent-live); }",
+    "#wtbRoot .wtb-tool-label { font-variant-numeric: tabular-nums; }",
+    "",
+    "#wtbRoot .wtb-sep { width: 1px; align-self: center; height: 28px; background: var(--wtb-line); margin: 0 4px; flex: 0 0 auto; }",
+    "",
+    "#wtbRoot .wtb-rec-ind { display: none; align-items: center; justify-content: center; width: 22px; height: 22px; }",
+    "#wtbRoot .wtb-rec-ind::before { content: \"\"; display: block; width: 10px; height: 10px; border-radius: 3px; background: #FB7185; box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.22); }",
+    "#wtbRoot .wtb-tool-rec.is-recording { background: rgba(251, 113, 133, 0.14); color: #FFE4E6; }",
+    "#wtbRoot.wtb-light .wtb-tool-rec.is-recording { background: rgba(225, 29, 72, 0.10); color: #BE123C; }",
+    "#wtbRoot .wtb-tool-rec.is-recording .wtb-tool-ic { display: none; }",
+    "#wtbRoot .wtb-tool-rec.is-recording .wtb-rec-ind { display: inline-flex; }",
+    "#wtbRoot .wtb-tool-rec.is-recording .wtb-rec-ind::before { animation: wtb-pulse 1.2s ease-in-out infinite; }",
+    "@keyframes wtb-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }",
+    "",
+    "#wtbRoot .wtb-tool-live.is-on { background: rgba(251, 191, 36, 0.13); color: #FDE68A; box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.32); }",
+    "#wtbRoot .wtb-tool-live.is-on .wtb-tool-ic { color: #FBBF24; }",
+    "#wtbRoot.wtb-light .wtb-tool-live.is-on { background: rgba(245, 158, 11, 0.12); color: #92400E; box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.28); }",
+    "#wtbRoot.wtb-light .wtb-tool-live.is-on .wtb-tool-ic { color: #B45309; }",
+    "",
+    "#wtbRoot .wtb-live-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 8px 6px 10px; border-radius: 15px; background: var(--wtb-glass-2); border: 1px solid var(--wtb-line-2); }",
+    "#wtbRoot .wtb-live-colors { display: inline-flex; align-items: center; gap: 6px; }",
+    "#wtbRoot .wtb-live-sw { width: 19px; height: 19px; padding: 0; border-radius: 999px; background: var(--c); border: 0; cursor: pointer; flex: 0 0 auto; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.30); transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s ease; }",
+    "#wtbRoot.wtb-light .wtb-live-sw { box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.22); }",
+    "#wtbRoot .wtb-live-sw:hover { transform: scale(1.14); }",
+    "#wtbRoot .wtb-live-sw.is-on { box-shadow: 0 0 0 2px var(--wtb-ring), 0 0 0 3.5px var(--c); transform: scale(1.05); }",
+    "#wtbRoot .wtb-live-actions { display: inline-flex; align-items: center; gap: 1px; margin-left: auto; }",
+    "#wtbRoot .wtb-live-act { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 7px; border-radius: 8px; color: var(--wtb-fg-2); font-size: 11.5px; font-weight: 600; line-height: 1; cursor: pointer; white-space: nowrap; transition: background 0.15s ease, color 0.15s ease; }",
+    "#wtbRoot .wtb-live-act:hover { background: var(--wtb-hover); color: var(--wtb-fg); }",
+    "#wtbRoot .wtb-live-act svg { width: 12px; height: 12px; display: block; }",
+    "#wtbRoot .wtb-live-act.wtb-live-close { color: #FDA4AF; }",
+    "#wtbRoot .wtb-live-act.wtb-live-close:hover { background: rgba(251, 113, 133, 0.14); color: #FECDD3; }",
+    "#wtbRoot.wtb-light .wtb-live-act.wtb-live-close { color: #BE123C; }",
+    "#wtbRoot.wtb-light .wtb-live-act.wtb-live-close:hover { background: rgba(225, 29, 72, 0.08); }",
+    "",
+    "/* ── 모달 ──────────────────────────────────────────────────────────────── */",
+    "#wtbRoot .wtb-modal { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(5, 6, 10, 0.62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); pointer-events: auto; }",
+    "#wtbRoot.wtb-light .wtb-modal { background: rgba(15, 23, 42, 0.32); }",
+    "#wtbRoot .wtb-card { width: 100%; max-width: 560px; max-height: 94vh; display: flex; flex-direction: column; background: var(--wtb-card); color: var(--wtb-fg); border: 1px solid var(--wtb-card-line); border-radius: 22px; padding: 16px; box-shadow: 0 36px 90px -24px rgba(0, 0, 0, 0.72), inset 0 1px 0 var(--wtb-sheen); -webkit-backdrop-filter: blur(28px) saturate(170%); backdrop-filter: blur(28px) saturate(170%); overflow: hidden; }",
+    "#wtbRoot.wtb-light .wtb-card { box-shadow: 0 36px 90px -28px rgba(15, 23, 42, 0.36), inset 0 1px 0 var(--wtb-sheen); }",
+    "#wtbRoot .wtb-card-wide { max-width: min(96vw, 1100px); }",
+    "#wtbRoot .wtb-card-url { max-width: min(96vw, 640px); }",
+    "#wtbRoot .wtb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex: 0 0 auto; }",
+    "#wtbRoot .wtb-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }",
+    "#wtbRoot .wtb-head > .wtb-btn { width: 30px; height: 30px; padding: 0; justify-content: center; border-radius: 9px; }",
+    "#wtbRoot .wtb-head > .wtb-btn svg { width: 13px; height: 13px; display: block; }",
+    "#wtbRoot .wtb-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 12px; border-radius: 10px; background: var(--wtb-field); border: 1px solid var(--wtb-field-line) !important; color: var(--wtb-fg); font-size: 12.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, filter 0.15s ease, transform 0.12s ease; }",
+    "#wtbRoot .wtb-btn:hover { background: var(--wtb-hover); }",
+    "#wtbRoot .wtb-btn:active { transform: scale(0.97); }",
+    "#wtbRoot .wtb-btn:disabled, #wtbRoot .wtb-btn[aria-disabled=\"true\"] { opacity: 0.5; cursor: default; }",
+    "#wtbRoot .wtb-btn-primary { background: var(--wtb-primary-bg); border-color: transparent !important; color: var(--wtb-primary-fg); font-weight: 700; }",
+    "#wtbRoot .wtb-btn-primary:hover { background: var(--wtb-primary-bg); filter: brightness(0.94); }",
+    "#wtbRoot .wtb-btn-amber { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.42) !important; color: #FDE68A; }",
+    "#wtbRoot.wtb-light .wtb-btn-amber { background: rgba(245, 158, 11, 0.12); border-color: rgba(217, 119, 6, 0.36) !important; color: #92400E; }",
+    "#wtbRoot .wtb-btn-booster { background: linear-gradient(135deg, #2563EB 0%, #0EA5E9 55%, #14B8A6 100%); border-color: transparent !important; color: #FFFFFF; font-weight: 700; padding: 0 14px; box-shadow: 0 6px 18px -6px rgba(37, 99, 235, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22); }",
+    "#wtbRoot .wtb-btn-booster:hover { background: linear-gradient(135deg, #2563EB 0%, #0EA5E9 55%, #14B8A6 100%); filter: brightness(1.07); }",
+    "#wtbRoot .wtb-btn-booster.is-copied { background: linear-gradient(135deg, #059669 0%, #10B981 100%); box-shadow: 0 6px 18px -6px rgba(16, 185, 129, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22); }",
+    "#wtbRoot .wtb-btn-copy { border-color: rgba(110, 231, 183, 0.38) !important; color: var(--wtb-ok); }",
+    "#wtbRoot .wtb-btn-idea { border-color: rgba(196, 181, 253, 0.40) !important; color: var(--wtb-accent-idea); }",
+    "#wtbRoot .wtb-btn-url { border-color: rgba(125, 211, 252, 0.40) !important; color: var(--wtb-accent-url); }",
+    "#wtbRoot .wtb-btn-undo { border-color: rgba(252, 211, 77, 0.40) !important; color: var(--wtb-warn); }",
+    "#wtbRoot .wtb-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; margin-top: 6px; flex: 0 0 auto; }",
+    "#wtbRoot .wtb-spacer { flex: 1 1 auto; }",
+    "#wtbRoot .wtb-cap-hint { font-size: 11.5px; font-weight: 600; color: var(--wtb-ok); line-height: 1.35; letter-spacing: -0.01em; }",
+    "",
+    "#wtbRoot .wtb-cap-stage { position: relative; flex: 1 1 auto; min-height: 120px; max-height: 58vh; overflow: auto; border-radius: 14px; border: 1px solid var(--wtb-card-line); background: rgba(0, 0, 0, 0.35); margin-bottom: 10px; }",
+    "#wtbRoot.wtb-light .wtb-cap-stage { background: rgba(15, 23, 42, 0.05); }",
+    "#wtbRoot #wtbCapImg { width: 100%; display: block; }",
+    "#wtbRoot #wtbCapCanvas { display: block; width: 100%; touch-action: none; cursor: crosshair; }",
+    "#wtbRoot .wtb-penbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding: 6px 8px; border-radius: 13px; background: var(--wtb-glass-2); border: 1px solid var(--wtb-line-2); flex-wrap: wrap; flex: 0 0 auto; }",
+    "#wtbRoot .wtb-pen-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }",
+    "#wtbRoot .wtb-pen-right { display: flex; align-items: center; gap: 4px; }",
+    "#wtbRoot .wtb-penbar .wtb-btn { min-height: 30px; padding: 0 10px; font-size: 12px; border-radius: 9px; }",
+    "#wtbRoot .wtb-swatch { width: 24px; height: 24px; padding: 0; border-radius: 999px; background: var(--c); border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.30); }",
+    "#wtbRoot.wtb-light .wtb-swatch { box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.22); }",
+    "#wtbRoot .wtb-swatch.is-on { box-shadow: 0 0 0 2px var(--wtb-ring), 0 0 0 3.5px var(--c); }",
+    "#wtbRoot .wtb-rec-stage { position: relative; flex: 1 1 auto; min-height: 160px; max-height: 66vh; overflow: hidden; border-radius: 14px; border: 1px solid var(--wtb-card-line); background: #000; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; }",
+    "#wtbRoot #wtbRecVideo { width: 100%; height: 100%; max-height: 64vh; object-fit: contain; display: block; background: #000; }",
+    "#wtbRoot #wtbRecCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; pointer-events: none; }",
+    "",
+    "#wtbRoot .wtb-url-lead { margin: 0 0 12px; font-size: 12.5px; color: var(--wtb-fg-2); line-height: 1.6; flex: 0 0 auto; }",
+    "#wtbRoot .wtb-url-input { width: 100%; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--wtb-field-line) !important; background: var(--wtb-field); color: var(--wtb-fg); font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }",
+    "#wtbRoot .wtb-url-input::placeholder { color: var(--wtb-fg-3); }",
+    "#wtbRoot .wtb-url-input:focus { border-color: var(--wtb-accent-url) !important; box-shadow: 0 0 0 3px rgba(125, 211, 252, 0.16); }",
+    "#wtbRoot .wtb-url-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 10px; flex: 0 0 auto; }",
+    "#wtbRoot .wtb-chip { padding: 0 9px; min-height: 26px; border-radius: 999px; border: 1px solid var(--wtb-field-line) !important; background: var(--wtb-field); color: var(--wtb-fg-2); font-size: 11.5px; font-weight: 600; cursor: pointer; transition: border-color 0.15s ease, color 0.15s ease; }",
+    "#wtbRoot .wtb-chip:hover { border-color: var(--wtb-accent-url) !important; color: var(--wtb-accent-url); }",
+    "#wtbRoot .wtb-url-result { padding: 13px 14px; border-radius: 13px; border: 1px solid var(--wtb-card-line); background: var(--wtb-glass-2); font-size: 13px; line-height: 1.65; color: var(--wtb-fg); margin-bottom: 12px; overflow-wrap: anywhere; overflow-y: auto; flex: 0 1 auto; }",
+    "#wtbRoot .wtb-url-result > b:first-child { display: inline-block; }",
+    "#wtbRoot .wtb-url-result > b:first-child::before { content: \"\"; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--wtb-fg-3); }",
+    "#wtbRoot .wtb-url-result[data-state=\"blocked\"] { border-color: rgba(251, 113, 133, 0.45); background: rgba(244, 63, 94, 0.10); }",
+    "#wtbRoot .wtb-url-result[data-state=\"blocked\"] > b:first-child { color: var(--wtb-bad); }",
+    "#wtbRoot .wtb-url-result[data-state=\"blocked\"] > b:first-child::before { background: var(--wtb-bad); }",
+    "#wtbRoot .wtb-url-result[data-state=\"warn\"] { border-color: rgba(252, 211, 77, 0.42); background: rgba(245, 158, 11, 0.10); }",
+    "#wtbRoot .wtb-url-result[data-state=\"warn\"] > b:first-child { color: var(--wtb-warn); }",
+    "#wtbRoot .wtb-url-result[data-state=\"warn\"] > b:first-child::before { background: var(--wtb-warn); }",
+    "#wtbRoot .wtb-url-result[data-state=\"ok\"] { border-color: rgba(110, 231, 183, 0.45); background: rgba(16, 185, 129, 0.10); }",
+    "#wtbRoot .wtb-url-result[data-state=\"ok\"] > b:first-child { color: var(--wtb-ok); }",
+    "#wtbRoot .wtb-url-result[data-state=\"ok\"] > b:first-child::before { background: var(--wtb-ok); }",
+    "#wtbRoot .wtb-url-result code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; background: var(--wtb-mono); padding: 1px 5px; border-radius: 5px; }",
+    "",
+    "#wtbRoot .wtb-toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(10px); background: var(--wtb-glass); color: var(--wtb-fg); padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 20; white-space: normal; max-width: min(92vw, 440px); text-align: center; border: 1px solid var(--wtb-line); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--wtb-shadow-sm); line-height: 1.45; }",
+    "#wtbRoot .wtb-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }",
+    "#wtbRoot .wtb-live { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2; pointer-events: auto; touch-action: none; cursor: crosshair; }",
+    "",
+    "/* ── 모바일 ─────────────────────────────────────────────────────────────── */",
+    "@media (max-width: 460px) {",
+    "  #wtbRoot .wtb-dock { right: calc(8px + env(safe-area-inset-right, 0px)); gap: 8px; }",
+    "  #wtbRoot .wtb-bar { width: min(calc(100vw - 16px), 360px); padding: 7px; border-radius: 20px; }",
+    "  #wtbRoot .wtb-bar-btns { width: 100%; }",
+    "  #wtbRoot .wtb-tool { flex: 1 1 0; width: auto; min-width: 0; height: 54px; padding: 0; }",
+    "  #wtbRoot .wtb-sep { margin: 0 2px; }",
+    "  #wtbRoot .wtb-live-bar { padding: 6px 7px 6px 9px; gap: 4px; }",
+    "  #wtbRoot .wtb-live-actions { margin-left: auto; }",
+    "  #wtbRoot .wtb-live-act { padding: 0 6px; }",
+    "}",
+    "@media (prefers-reduced-motion: reduce) {",
+    "  #wtbRoot *, #wtbRoot *::before, #wtbRoot *::after { animation: none !important; transition: none !important; }",
+    "}"
   ].join('\n');
 
   /* ════════════════════════════════════════════════════════════════════════
    * 2) DOM 템플릿
    * ════════════════════════════════════════════════════════════════════════ */
-  var TOOLBOX_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex-shrink:0"><path d="M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6" stroke="#FDE047" stroke-width="2" stroke-linecap="round"/><rect x="3" y="6" width="18" height="14" rx="3" fill="#0D9488" stroke="#FDE047" stroke-width="1.8"/><path d="M3 11.5h18" stroke="#FDE047" stroke-width="1.8"/><rect x="10.2" y="10" width="3.6" height="3" rx="0.8" fill="#FDE047"/></svg>';
+  var TOOLBOX_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12.5" rx="3"/><path d="M8.5 7.5V6a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 6v1.5"/><path d="M3 12.5h18"/><path d="M11 12.5v1.3"/></svg>';
+  var ICON = {
+    tool: TOOLBOX_SVG,
+    grip: '<svg viewBox="0 0 10 16" fill="currentColor" aria-hidden="true"><circle cx="2.5" cy="2.5" r="1.35"/><circle cx="7.5" cy="2.5" r="1.35"/><circle cx="2.5" cy="8" r="1.35"/><circle cx="7.5" cy="8" r="1.35"/><circle cx="2.5" cy="13.5" r="1.35"/><circle cx="7.5" cy="13.5" r="1.35"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 13.8a4.6 4.6 0 0 0 6.5 0l2.6-2.6a4.6 4.6 0 0 0-6.5-6.5l-1.2 1.2"/><path d="M13.8 10.2a4.6 4.6 0 0 0-6.5 0l-2.6 2.6a4.6 4.6 0 0 0 6.5 6.5l1.2-1.2"/></svg>',
+    bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 17.5h5.6"/><path d="M10.3 20.5h3.4"/><path d="M12 3.5a5.8 5.8 0 0 0-3.6 10.4c.7.6 1.1 1.3 1.1 2.1v1.5h5v-1.5c0-.8.4-1.5 1.1-2.1A5.8 5.8 0 0 0 12 3.5Z"/></svg>',
+    capture: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5V6.5A2.5 2.5 0 0 1 6.5 4h2"/><path d="M15.5 4h2A2.5 2.5 0 0 1 20 6.5v2"/><path d="M20 15.5v2a2.5 2.5 0 0 1-2.5 2.5h-2"/><path d="M8.5 20h-2A2.5 2.5 0 0 1 4 17.5v-2"/><circle cx="12" cy="12" r="2.6"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13.5" height="12" rx="3"/><path d="M16 10.4l4.6-2.8a.6.6 0 0 1 .9.5v7.8a.6.6 0 0 1-.9.5L16 13.6"/></svg>',
+    pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 3.4a2.3 2.3 0 0 1 3.3 3.3L7.6 19.2 3.5 20.5l1.3-4.1Z"/><path d="M14.5 5.7l3.8 3.8"/></svg>',
+    undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4.5 9.5 9 5"/><path d="M4.5 9.5h9.5a5 5 0 0 1 0 10h-3"/></svg>'
+  };
 
   function buildHtml() {
     var chips = URL_EXAMPLES.map(function (ex) {
       return '<button type="button" class="wtb-chip" data-wtb-example="' + esc(ex) + '">' + esc(ex) + '</button>';
     }).join('');
+
+    var liveColors = [
+      ['#EF4444', '빨강', true], ['#FACC15', '노랑', false], ['#3B82F6', '파랑', false],
+      ['#22C55E', '초록', false], ['#FFFFFF', '흰색', false], ['#111827', '검정', false]
+    ].map(function (c) {
+      return '<button type="button" class="wtb-live-sw' + (c[2] ? ' is-on' : '') + '" data-wtb-live-color="' + c[0] + '" style="--c:' + c[0] + '" aria-label="' + c[1] + '" aria-pressed="' + (c[2] ? 'true' : 'false') + '" title="' + c[1] + '"></button>';
+    }).join('');
+
+    function penTools(kind) {
+      var attr = kind === 'rec' ? 'data-wtb-rec' : 'data-wtb-cap';
+      return [
+        '      <div class="wtb-pen-tools">',
+        '        <button type="button" class="wtb-btn wtb-btn-primary" ' + attr + '-tool="free">선</button>',
+        '        <button type="button" class="wtb-btn" ' + attr + '-tool="box">박스</button>',
+        '        <button type="button" class="wtb-btn" ' + attr + '-tool="line">밑줄</button>',
+        '        <button type="button" class="wtb-swatch is-on" ' + attr + '-color="#EF4444" style="--c:#EF4444" aria-label="빨강" title="빨강"></button>',
+        '        <button type="button" class="wtb-swatch" ' + attr + '-color="#F59E0B" style="--c:#F59E0B" aria-label="주황" title="주황"></button>',
+        '        <button type="button" class="wtb-swatch" ' + attr + '-color="#0D9488" style="--c:#0D9488" aria-label="청록" title="청록"></button>',
+        '      </div>'
+      ].join('\n');
+    }
 
     return [
       '<style id="wtbStyle">' + CSS + '</style>',
@@ -235,32 +423,40 @@
       // 녹화 중 화면 위에 바로 그리는 펜 캔버스
       '<canvas id="wtbLiveCanvas" class="wtb-live" hidden aria-hidden="true"></canvas>',
 
-      // ── 도크 (오른쪽 아래) ──────────────────────────────────────────────
+      // ── 도크 (오른쪽 아래) — 플로팅 글래스 명령 도크 ───────────────────
       '<div class="wtb-dock" id="wtbDock">',
       '  <div class="wtb-bar" id="wtbBar" role="region" aria-label="내 도구 박스" hidden>',
-      '    <div class="wtb-bar-head" id="wtbBarHead" title="박스를 잡고 끌어서 화면 어디든 옮길 수 있어요">',
-      '      <span class="wtb-bar-title"><span class="wtb-grip" aria-hidden="true">⠿</span>' + TOOLBOX_SVG + ' 내 도구 박스</span>',
-      '      <button type="button" class="wtb-bar-hide" id="wtbHideBtn" aria-label="도구 박스 닫기">숨김</button>',
+      '    <div class="wtb-bar-head" id="wtbBarHead" title="잡고 끌어서 화면 어디든 옮기기">',
+      '      <span class="wtb-grip" aria-hidden="true">' + ICON.grip + '</span>',
+      '      <span class="wtb-bar-title">' + ICON.tool + '도구</span>',
+      '      <button type="button" class="wtb-bar-hide" id="wtbHideBtn" aria-label="도구 박스 닫기" title="닫기">' + ICON.close + '</button>',
       '    </div>',
       '    <div class="wtb-bar-btns">',
-      '      <button type="button" class="wtb-tool wtb-tool-live" id="wtbLivePenBtn" hidden>✏️ 펜</button>',
-      '      <button type="button" class="wtb-tool wtb-tool-undo" id="wtbLiveUndoBtn" hidden>↩ 되돌리기</button>',
-      '      <button type="button" class="wtb-tool wtb-tool-url" id="wtbUrlBtn">🔗 URL 생성</button>',
-      '      <button type="button" class="wtb-tool wtb-tool-idea" id="wtbIdeaBtn">💡 아이디어 찬스</button>',
-      '      <button type="button" class="wtb-tool wtb-tool-cap" id="wtbCapBtn">📸 화면 캡처</button>',
-      '      <button type="button" class="wtb-tool wtb-tool-rec" id="wtbRecBtn">🔴 영상 수정</button>',
+      '      <button type="button" class="wtb-tool wtb-tool-url" id="wtbUrlBtn" title="URL 생성" aria-label="URL 생성"><span class="wtb-tool-ic">' + ICON.link + '</span><span class="wtb-tool-label" data-wtb-label>URL</span></button>',
+      '      <button type="button" class="wtb-tool wtb-tool-idea" id="wtbIdeaBtn" title="아이디어 찬스 — 표시하고 제안" aria-label="아이디어 찬스"><span class="wtb-tool-ic">' + ICON.bulb + '</span><span class="wtb-tool-label" data-wtb-label>아이디어</span></button>',
+      '      <button type="button" class="wtb-tool wtb-tool-cap" id="wtbCapBtn" title="화면 캡처" aria-label="화면 캡처"><span class="wtb-tool-ic">' + ICON.capture + '</span><span class="wtb-tool-label" data-wtb-label>캡처</span></button>',
+      '      <button type="button" class="wtb-tool wtb-tool-rec" id="wtbRecBtn" title="영상 수정 — 화면 녹화" aria-label="영상 수정"><span class="wtb-tool-ic">' + ICON.video + '</span><span class="wtb-rec-ind" aria-hidden="true"></span><span class="wtb-tool-label" data-wtb-label>영상 수정</span></button>',
+      '      <span class="wtb-sep" aria-hidden="true"></span>',
+      '      <button type="button" class="wtb-tool wtb-tool-live" id="wtbLivePenBtn" aria-pressed="false" title="화면에 바로 그리기" aria-label="펜"><span class="wtb-tool-ic">' + ICON.pen + '</span><span class="wtb-tool-label" data-wtb-label>펜</span></button>',
       '    </div>',
-      '    <div class="wtb-bar-note">💬 바로 대화·전화는 <b>피클 앱</b> 안에서 돼요. 이 웹페이지에서는 <b>문구 복사 · PNG 저장</b>으로 전달해요.</div>',
+      '    <div class="wtb-live-bar" id="wtbLiveBar" role="group" aria-label="펜 색상" hidden>',
+      '      <div class="wtb-live-colors">' + liveColors + '</div>',
+      '      <div class="wtb-live-actions">',
+      '        <button type="button" class="wtb-live-act" id="wtbLiveUndoBtn" aria-label="되돌리기" title="되돌리기" aria-disabled="true">' + ICON.undo + '되돌리기</button>',
+      '        <button type="button" class="wtb-live-act" id="wtbLiveClearBtn" aria-label="지우기" title="지우기">지우기</button>',
+      '        <button type="button" class="wtb-live-act wtb-live-close" id="wtbLiveCloseBtn" aria-label="펜 종료" title="종료">종료</button>',
+      '      </div>',
+      '    </div>',
       '  </div>',
-      '  <button type="button" class="wtb-pill" id="wtbPill" aria-expanded="false" aria-controls="wtbBar">🧰 도구 열기</button>',
+      '  <button type="button" class="wtb-pill" id="wtbPill" aria-expanded="false" aria-controls="wtbBar" aria-label="내 도구 박스 열기" title="내 도구 박스"><span class="wtb-pill-ic">' + ICON.tool + '</span><span class="wtb-pill-tx">도구</span>' + ICON.chev + '</button>',
       '</div>',
 
       // ── URL 생성 모달 ──────────────────────────────────────────────────
       '<div class="wtb-modal" id="wtbUrlModal" role="dialog" aria-modal="true" aria-labelledby="wtbUrlTitle" hidden>',
       '  <div class="wtb-card wtb-card-url">',
       '    <div class="wtb-head">',
-      '      <div class="wtb-title" id="wtbUrlTitle">🔗 URL 생성하기</div>',
-      '      <button type="button" class="wtb-btn" data-wtb-close="url" aria-label="닫기">✕</button>',
+      '      <div class="wtb-title" id="wtbUrlTitle">URL 생성</div>',
+      '      <button type="button" class="wtb-btn" data-wtb-close="url" aria-label="닫기">' + ICON.close + '</button>',
       '    </div>',
       '    <p class="wtb-url-lead">만들고 싶은 웹 주소를 직접 입력해 보세요. <b>바로 만들 수 있는지</b>와 <b>안 된다면 왜 안 되는지</b> 실시간으로 알려 드립니다.</p>',
       '    <input id="wtbUrlInput" class="wtb-url-input" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: wonilpro.com/no1 또는 enterpath1.github.io/no1" aria-label="만들고 싶은 웹 주소" />',
@@ -269,7 +465,7 @@
       '    <div class="wtb-foot">',
       '      <span class="wtb-spacer"></span>',
       '      <button type="button" class="wtb-btn" data-wtb-close="url">닫기</button>',
-      '      <button type="button" class="wtb-btn wtb-btn-url" id="wtbUrlSubmit" hidden>📤 이 URL 생성 요청</button>',
+      '      <button type="button" class="wtb-btn wtb-btn-url" id="wtbUrlSubmit" hidden>이 URL 생성 요청</button>',
       '    </div>',
       '  </div>',
       '</div>',
@@ -278,36 +474,29 @@
       '<div class="wtb-modal" id="wtbCapModal" role="dialog" aria-modal="true" aria-labelledby="wtbCapTitle" hidden>',
       '  <div class="wtb-card wtb-card-wide">',
       '    <div class="wtb-head">',
-      '      <div class="wtb-title" id="wtbCapTitle">📸 화면 캡처 완료</div>',
-      '      <button type="button" class="wtb-btn" data-wtb-close="cap" aria-label="닫기">✕</button>',
+      '      <div class="wtb-title" id="wtbCapTitle">화면 캡처</div>',
+      '      <button type="button" class="wtb-btn" data-wtb-close="cap" aria-label="닫기">' + ICON.close + '</button>',
       '    </div>',
       '    <div class="wtb-cap-stage" id="wtbCapStage">',
       '      <img id="wtbCapImg" alt="화면 캡처 미리보기" />',
       '      <canvas id="wtbCapCanvas" hidden></canvas>',
       '    </div>',
       '    <div class="wtb-penbar" id="wtbCapPenBar" hidden>',
-      '      <div class="wtb-pen-tools">',
-      '        <button type="button" class="wtb-btn wtb-btn-primary" data-wtb-cap-tool="free">✏️ 선</button>',
-      '        <button type="button" class="wtb-btn" data-wtb-cap-tool="box">⬜ 박스</button>',
-      '        <button type="button" class="wtb-btn" data-wtb-cap-tool="line">➖ 밑줄</button>',
-      '        <button type="button" class="wtb-swatch is-on" data-wtb-cap-color="#EF4444" style="--c:#EF4444" aria-label="빨강">●</button>',
-      '        <button type="button" class="wtb-swatch" data-wtb-cap-color="#F59E0B" style="--c:#F59E0B" aria-label="주황">●</button>',
-      '        <button type="button" class="wtb-swatch" data-wtb-cap-color="#0D9488" style="--c:#0D9488" aria-label="청록">●</button>',
-      '      </div>',
+      penTools('cap'),
       '      <div class="wtb-pen-right">',
-      '        <button type="button" class="wtb-btn" id="wtbCapUndoBar">↩ 되돌리기</button>',
+      '        <button type="button" class="wtb-btn" id="wtbCapUndoBar">되돌리기</button>',
       '        <button type="button" class="wtb-btn" id="wtbCapClear">지우기</button>',
       '      </div>',
       '    </div>',
       '    <div class="wtb-foot">',
-      '      <button type="button" class="wtb-btn" id="wtbCapPenBtn">✏️ 펜 사용하기</button>',
-      '      <button type="button" class="wtb-btn wtb-btn-undo" id="wtbCapUndo" hidden>↩ 되돌리기 (0)</button>',
+      '      <button type="button" class="wtb-btn" id="wtbCapPenBtn">펜</button>',
+      '      <button type="button" class="wtb-btn wtb-btn-undo" id="wtbCapUndo" hidden>되돌리기 (0)</button>',
       '      <span class="wtb-spacer"></span>',
       '      <span class="wtb-cap-hint" id="wtbCapHint" role="status" aria-live="polite" hidden></span>',
       '      <button type="button" class="wtb-btn" data-wtb-close="cap">저장하지 않음</button>',
-      '      <button type="button" class="wtb-btn wtb-btn-copy" id="wtbCapCopy">📋 요청 문구 복사</button>',
-      '      <button type="button" class="wtb-btn wtb-btn-primary" id="wtbCapDl">💾 PNG 저장</button>',
-      '      <button type="button" class="wtb-btn wtb-btn-primary wtb-btn-booster" id="wtbCapSendBooster">📨 부스터에게 보내기</button>',
+      '      <button type="button" class="wtb-btn wtb-btn-copy" id="wtbCapCopy">요청 문구 복사</button>',
+      '      <button type="button" class="wtb-btn wtb-btn-primary" id="wtbCapDl">PNG 저장</button>',
+      '      <button type="button" class="wtb-btn wtb-btn-primary wtb-btn-booster" id="wtbCapSendBooster">부스터에게 보내기</button>',
       '    </div>',
       '  </div>',
       '</div>',
@@ -316,34 +505,27 @@
       '<div class="wtb-modal" id="wtbRecModal" role="dialog" aria-modal="true" aria-labelledby="wtbRecTitle" hidden>',
       '  <div class="wtb-card wtb-card-wide">',
       '    <div class="wtb-head">',
-      '      <div class="wtb-title" id="wtbRecTitle">🎬 화면 녹화 완료</div>',
-      '      <button type="button" class="wtb-btn" data-wtb-close="rec" aria-label="닫기">✕</button>',
+      '      <div class="wtb-title" id="wtbRecTitle">영상 수정</div>',
+      '      <button type="button" class="wtb-btn" data-wtb-close="rec" aria-label="닫기">' + ICON.close + '</button>',
       '    </div>',
       '    <div class="wtb-rec-stage">',
       '      <video id="wtbRecVideo" controls playsinline></video>',
       '      <canvas id="wtbRecCanvas"></canvas>',
       '    </div>',
       '    <div class="wtb-penbar" id="wtbRecPenBar" hidden>',
-      '      <div class="wtb-pen-tools">',
-      '        <button type="button" class="wtb-btn wtb-btn-primary" data-wtb-rec-tool="free">✏️ 선</button>',
-      '        <button type="button" class="wtb-btn" data-wtb-rec-tool="box">⬜ 박스</button>',
-      '        <button type="button" class="wtb-btn" data-wtb-rec-tool="line">➖ 밑줄</button>',
-      '        <button type="button" class="wtb-swatch is-on" data-wtb-rec-color="#EF4444" style="--c:#EF4444" aria-label="빨강">●</button>',
-      '        <button type="button" class="wtb-swatch" data-wtb-rec-color="#F59E0B" style="--c:#F59E0B" aria-label="주황">●</button>',
-      '        <button type="button" class="wtb-swatch" data-wtb-rec-color="#0D9488" style="--c:#0D9488" aria-label="청록">●</button>',
-      '      </div>',
+      penTools('rec'),
       '      <div class="wtb-pen-right">',
-      '        <button type="button" class="wtb-btn" id="wtbRecUndoBar">↩ 되돌리기</button>',
+      '        <button type="button" class="wtb-btn" id="wtbRecUndoBar">되돌리기</button>',
       '        <button type="button" class="wtb-btn" id="wtbRecClear">지우기</button>',
       '      </div>',
       '    </div>',
       '    <div class="wtb-foot">',
-      '      <button type="button" class="wtb-btn" id="wtbRecPenBtn">✏️ 펜 사용하기</button>',
-      '      <button type="button" class="wtb-btn wtb-btn-undo" id="wtbRecUndo" hidden>↩ 되돌리기 (0)</button>',
+      '      <button type="button" class="wtb-btn" id="wtbRecPenBtn">펜</button>',
+      '      <button type="button" class="wtb-btn wtb-btn-undo" id="wtbRecUndo" hidden>되돌리기 (0)</button>',
       '      <span class="wtb-spacer"></span>',
       '      <button type="button" class="wtb-btn" data-wtb-close="rec">저장하지 않음</button>',
-      '      <button type="button" class="wtb-btn wtb-btn-copy" id="wtbRecCopy">📋 요청 문구 복사</button>',
-      '      <button type="button" class="wtb-btn wtb-btn-primary" id="wtbRecDl">💾 영상 저장</button>',
+      '      <button type="button" class="wtb-btn wtb-btn-copy" id="wtbRecCopy">요청 문구 복사</button>',
+      '      <button type="button" class="wtb-btn wtb-btn-primary" id="wtbRecDl">영상 저장</button>',
       '    </div>',
       '  </div>',
       '</div>',
@@ -549,7 +731,7 @@
       var pathPart = raw.indexOf('/') >= 0 ? raw.slice(raw.indexOf('/')).replace(/\s+/g, '') : '/no1';
       return {
         state: 'blocked', host: '', path: pathPart, url: '',
-        title: '❌ 생성할 수 없는 주소예요 (이메일 주소 포함)',
+        title: '생성할 수 없는 주소예요 (이메일 주소 포함)',
         message: '인터넷 규칙상 <b>@</b>가 들어간 이메일 주소 뒤에는 웹페이지를 붙일 수 없어서 브라우저로 열리지 않습니다.<br/>대신 앞 아이디로 <b><code>' +
           esc(idPart) + '.github.io' + esc(pathPart) + '</code></b> 또는 보유하신 도메인(예: <b>wonilpro.com' + esc(pathPart) + '</b>)을 써 보세요!'
       };
@@ -557,7 +739,7 @@
     if (/\s/.test(raw)) {
       return {
         state: 'blocked', host: '', path: '', url: '',
-        title: '❌ 주소에 공백(띄어쓰기)이 들어 있어요',
+        title: '주소에 공백(띄어쓰기)이 들어 있어요',
         message: '웹 주소에는 띄어쓰기를 넣을 수 없습니다. 공백을 빼거나 <code>-</code>로 이어서 입력해 주세요.'
       };
     }
@@ -569,16 +751,16 @@
     if (!hostOk) {
       return {
         state: 'blocked', host: host, path: path, url: '',
-        title: '❌ 웹 주소 형식이 맞지 않아요',
+        title: '웹 주소 형식이 맞지 않아요',
         message: '영문·숫자·점(<code>.</code>)·슬래시(<code>/</code>)로 된 주소로 입력해 주세요.<br/>예: <code>wonilpro.com/no1</code> 또는 <code>enterpath1.github.io/no1</code>'
       };
     }
     if (/[^a-zA-Z0-9\-._~/%]/.test(path)) {
       return {
         state: 'warn', host: host, path: path, url: 'https://' + host + (path === '/' ? '' : path),
-        title: '⚠️ 경로에 영문 외 문자가 있어요',
+        title: '경로에 영문 외 문자가 있어요',
         message: '경로(<code>/</code> 뒤)는 영문·숫자·<code>-</code>로 적는 것이 안전하고 공유할 때도 깨지지 않습니다. (예: <code>' + esc(host) + '/no1</code>)',
-        canSend: true, sendLabel: '📤 확인 후 생성 요청'
+        canSend: true, sendLabel: '확인 후 생성 요청'
       };
     }
     var blocked = null;
@@ -589,7 +771,7 @@
     if (blocked) {
       return {
         state: 'blocked', host: host, path: path, url: '',
-        title: '❌ 생성할 수 없는 주소예요 (' + blocked[1] + ' 소유 도메인)',
+        title: '생성할 수 없는 주소예요 (' + blocked[1] + ' 소유 도메인)',
         message: '<b>' + esc(host) + '</b>는 다른 회사가 소유한 도메인이라 그 아래에 페이지를 만들 권한이 없습니다.<br/>대신 본인 도메인(<code>wonilpro.com</code>, <code>boosteron.kr</code>, <code>wonilspace.com</code>, <code>redmaai.com</code>)이나 무료 <code>enterpath1.github.io</code> 뒤에 붙여 주세요!'
       };
     }
@@ -602,16 +784,16 @@
       var fullUrl = 'https://' + host + (path === '/' ? '' : path);
       return {
         state: 'ok', host: host, path: path, url: fullUrl,
-        title: '✅ 바로 생성할 수 있는 주소예요!',
+        title: '바로 생성할 수 있는 주소예요',
         message: '예정 주소: <b><code>' + esc(fullUrl) + '</code></b><br/>보유하신 도메인(또는 GitHub Pages)이라 새 페이지를 바로 만들어 연결할 수 있습니다.',
-        canSend: true, sendLabel: '📤 이 URL 생성 요청'
+        canSend: true, sendLabel: '이 URL 생성 요청'
       };
     }
     return {
       state: 'warn', host: host, path: path, url: 'https://' + host + (path === '/' ? '' : path),
-      title: '⚠️ 소유 여부 확인이 필요한 도메인이에요',
+      title: '소유 여부 확인이 필요한 도메인이에요',
       message: '<b>' + esc(host) + '</b>가 아직 이 계정에 연결돼 있지 않습니다.<br/>이미 구매하신 도메인이면 연결 설정 후, 아직 없으면 도메인 구매부터 함께 도와드릴 수 있어요!',
-      canSend: true, sendLabel: '📤 연결·생성 문의하기'
+      canSend: true, sendLabel: '연결·생성 문의하기'
     };
   }
 
@@ -629,7 +811,7 @@
     res.innerHTML = html;
     if (btn) {
       btn.hidden = !r.canSend;
-      btn.textContent = r.sendLabel || '📤 이 URL 생성 요청';
+      btn.textContent = r.sendLabel || '이 URL 생성 요청';
     }
   }
 
@@ -1004,10 +1186,10 @@
     var ubb = $('wtbCapUndoBar');
     if (ub) {
       ub.hidden = n <= 0;
-      ub.textContent = '↩ 되돌리기 (' + n + ')';
+      ub.textContent = '되돌리기 (' + n + ')';
     }
     if (ubb) {
-      ubb.textContent = n > 0 ? '↩ 되돌리기 (' + n + ')' : '↩ 되돌리기';
+      ubb.textContent = n > 0 ? '되돌리기 (' + n + ')' : '되돌리기';
       ubb.style.opacity = n > 0 ? '1' : '0.55';
     }
   }
@@ -1033,7 +1215,7 @@
     if (bar) bar.hidden = !cap.penOn;
     if (btn) {
       btn.classList.toggle('wtb-btn-amber', cap.penOn);
-      btn.textContent = cap.penOn ? '✏️ 펜 사용 중' : '✏️ 펜 사용하기';
+      btn.textContent = cap.penOn ? '펜 사용 중' : '펜';
     }
     if (cap.penOn) redrawCap();
   }
@@ -1059,9 +1241,9 @@
       var copyBtn = $('wtbCapCopy');
       var dlBtn = $('wtbCapDl');
       var img = $('wtbCapImg');
-      if (title) title.textContent = isIdea ? '💡 아이디어 찬스 (밑줄/박스 표시 후 제안)' : '📸 화면 캡처 완료';
-      if (copyBtn) copyBtn.textContent = isIdea ? '💡 아이디어 문구 복사' : '📋 요청 문구 복사';
-      if (dlBtn) dlBtn.textContent = isIdea ? '💾 PNG 저장' : '💾 PNG 저장';
+      if (title) title.textContent = isIdea ? '아이디어 찬스' : '화면 캡처';
+      if (copyBtn) copyBtn.textContent = isIdea ? '아이디어 문구 복사' : '요청 문구 복사';
+      if (dlBtn) dlBtn.textContent = 'PNG 저장';
       resetCapSendUI();
       cap.penOn = false;
       setCapPen(false);
@@ -1114,7 +1296,7 @@
       : '[' + contextLabel() + '] 화면 캡처에 표시한 부분 확인해 줘: ' + location.href;
     copyText(text).then(function (ok) {
       showToast(ok
-        ? '요청 문구를 복사했어요. 피클 앱 채팅에 붙여넣고, 그림은 💾 PNG 저장으로 함께 보내 주세요.'
+        ? '요청 문구를 복사했어요. 피클 앱 채팅에 붙여넣고, 그림은 PNG 저장으로 함께 보내 주세요.'
         : '복사가 안 돼요. 화면의 요청 문구를 길게 눌러 직접 복사해 주세요.', 3600);
     });
   }
@@ -1143,7 +1325,7 @@
     clearTimeout(capHintTimer);
     var sb = $('wtbCapSendBooster');
     if (sb) {
-      sb.textContent = '📨 부스터에게 보내기';
+      sb.textContent = '부스터에게 보내기';
       sb.classList.remove('is-copied');
       sb.removeAttribute('aria-disabled');
     }
@@ -1172,12 +1354,12 @@
     clearTimeout(capHintTimer);
     if (!sb) return;
     if (!ok) {
-      sb.textContent = '📨 부스터에게 보내기';
+      sb.textContent = '부스터에게 보내기';
       sb.classList.remove('is-copied');
       if (hint) { hint.hidden = true; hint.textContent = ''; }
       return;
     }
-    sb.textContent = isTouch ? '✅ 복사됨 (붙여넣기)' : '✅ 복사됨 (Ctrl+V)';
+    sb.textContent = isTouch ? '복사됨 · 붙여넣기' : '복사됨 · Ctrl+V';
     sb.classList.add('is-copied');
     if (hint) {
       hint.textContent = isTouch ? '복사됨 · 피클 채팅에 붙여넣기' : '복사됨 · 피클 채팅에 Ctrl+V';
@@ -1189,7 +1371,7 @@
     }
     capSendTimer = setTimeout(function () {
       var b = $('wtbCapSendBooster');
-      if (b) { b.textContent = '📨 부스터에게 보내기'; b.classList.remove('is-copied'); }
+      if (b) { b.textContent = '부스터에게 보내기'; b.classList.remove('is-copied'); }
     }, 2500);
   }
 
@@ -1215,8 +1397,8 @@
     var okPath = function () {
       var isTouch = isTouchDevice();
       showToast(isTouch
-        ? '✅ 캡처 이미지 복사 완료! 피클 채팅에 붙여넣기 해 주세요.'
-        : '✅ 캡처 이미지 복사 완료! 피클 채팅에 Ctrl+V만 누르세요.', 4500);
+        ? '캡처 이미지 복사 완료! 피클 채팅에 붙여넣기 해 주세요.'
+        : '캡처 이미지 복사 완료! 피클 채팅에 Ctrl+V만 누르세요.', 4500);
       capSendFeedback(true);
       done();
     };
@@ -1244,10 +1426,10 @@
     var ubb = $('wtbRecUndoBar');
     if (ub) {
       ub.hidden = n <= 0;
-      ub.textContent = '↩ 되돌리기 (' + n + ')';
+      ub.textContent = '되돌리기 (' + n + ')';
     }
     if (ubb) {
-      ubb.textContent = n > 0 ? '↩ 되돌리기 (' + n + ')' : '↩ 되돌리기';
+      ubb.textContent = n > 0 ? '되돌리기 (' + n + ')' : '되돌리기';
       ubb.style.opacity = n > 0 ? '1' : '0.55';
     }
   }
@@ -1256,8 +1438,27 @@
     var lb = $('wtbLiveUndoBtn');
     if (!lb) return;
     var n = live.strokes.length;
-    lb.textContent = n > 0 ? '↩ 되돌리기 (' + n + ')' : '↩ 되돌리기';
     lb.style.opacity = n > 0 ? '1' : '0.55';
+    lb.setAttribute('aria-disabled', n > 0 ? 'false' : 'true');
+  }
+
+  function setLiveColor(color) {
+    live.color = color || '#EF4444';
+    var bar = $('wtbLiveBar');
+    if (!bar) return;
+    var sws = bar.querySelectorAll('[data-wtb-live-color]');
+    for (var i = 0; i < sws.length; i++) {
+      var on = sws[i].getAttribute('data-wtb-live-color') === live.color;
+      sws[i].classList.toggle('is-on', on);
+      sws[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function clearLiveInk() {
+    live.strokes = [];
+    live.cur = null;
+    redrawLive();
+    syncLiveUndoUI();
   }
 
   function redrawRecOverlay() {
@@ -1290,7 +1491,7 @@
     if (bar) bar.hidden = !rec.penOn;
     if (btn) {
       btn.classList.toggle('wtb-btn-amber', rec.penOn);
-      btn.textContent = rec.penOn ? '✏️ 펜 사용 중' : '✏️ 펜 사용하기';
+      btn.textContent = rec.penOn ? '펜 사용 중' : '펜';
     }
     if (rec.penOn) redrawRecOverlay();
   }
@@ -1299,12 +1500,19 @@
     live.on = !!on;
     var lc = $('wtbLiveCanvas');
     var lb = $('wtbLivePenBtn');
-    if (lc) lc.style.pointerEvents = live.on ? 'auto' : 'none';
-    if (lb) {
-      lb.style.background = live.on ? '#F59E0B' : '';
-      lb.style.color = live.on ? '#111827' : '';
-      lb.textContent = live.on ? '✏️ 그리는 중' : '✏️ 펜';
+    var bar = $('wtbLiveBar');
+    if (lc) {
+      lc.hidden = !live.on;
+      lc.style.pointerEvents = live.on ? 'auto' : 'none';
+      if (live.on) redrawLive();
     }
+    if (bar) bar.hidden = !live.on;
+    if (lb) {
+      lb.hidden = false;
+      lb.classList.toggle('is-on', live.on);
+      lb.setAttribute('aria-pressed', live.on ? 'true' : 'false');
+    }
+    if (live.on) syncLiveUndoUI();
   }
 
   function closeRecModal() {
@@ -1332,7 +1540,7 @@
     rec.frameTimer = null;
     var lc = $('wtbLiveCanvas');
     var lb = $('wtbLivePenBtn');
-    var lub = $('wtbLiveUndoBtn');
+    var lbar = $('wtbLiveBar');
     var rbtn = $('wtbRecBtn');
     if (lc) {
       lc.hidden = true;
@@ -1340,9 +1548,10 @@
       try { lc.getContext('2d').clearRect(0, 0, lc.width, lc.height); } catch (e) {}
     }
     live.on = false; live.strokes = []; live.cur = null;
-    if (lb) { lb.hidden = true; lb.textContent = '✏️ 펜'; lb.style.background = ''; lb.style.color = ''; }
-    if (lub) { lub.hidden = true; lub.textContent = '↩ 되돌리기'; }
-    if (rbtn) { rbtn.textContent = '🔴 영상 수정'; rbtn.style.background = ''; rbtn.style.color = ''; }
+    if (lb) { lb.hidden = false; lb.classList.remove('is-on'); lb.setAttribute('aria-pressed', 'false'); }
+    if (lbar) lbar.hidden = true;
+    syncLiveUndoUI();
+    if (rbtn) { rbtn.classList.remove('is-recording'); var rlbl = rbtn.querySelector('[data-wtb-label]'); if (rlbl) rlbl.textContent = '영상 수정'; }
     try {
       if (rec.mr && rec.mr.state !== 'inactive') rec.mr.stop();
     } catch (e) {}
@@ -1422,20 +1631,22 @@
       rec.on = true;
       rec.start = Date.now();
       rec.strokes = []; rec.cur = null;
-      live.on = false; live.strokes = []; live.cur = null;
+      // 상시 펜 상태(live.on·색·획)는 녹화 시작으로 초기화하지 않고 그대로 이어서 같은 캔버스에 그린다
       var lcEl = $('wtbLiveCanvas');
-      if (lcEl) { lcEl.hidden = false; lcEl.style.pointerEvents = 'none'; redrawLive(); }
-      var lbEl = $('wtbLivePenBtn'), lubEl = $('wtbLiveUndoBtn');
-      if (lbEl) lbEl.hidden = false;
-      if (lubEl) { lubEl.hidden = false; syncLiveUndoUI(); }
-      if (btn) { btn.textContent = '⏹ 00:00'; btn.style.background = '#DC2626'; btn.style.color = '#fff'; }
+      if (lcEl) {
+        lcEl.hidden = !live.on;
+        lcEl.style.pointerEvents = live.on ? 'auto' : 'none';
+        redrawLive();
+      }
+      syncLiveUndoUI();
+      if (btn) { btn.classList.add('is-recording'); var rlbl0 = btn.querySelector('[data-wtb-label]'); if (rlbl0) rlbl0.textContent = '00:00'; }
       drawFrame();
       rec.mr.start(250);
       rec.frameTimer = setInterval(drawFrame, 450);
       rec.timer = setInterval(function () {
         if (!rec.on) return;
         var sec = Math.floor((Date.now() - rec.start) / 1000);
-        if (btn) btn.textContent = '⏹ ' + (sec < 10 ? '0' : '') + Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60);
+        if (btn) { var rlblT = btn.querySelector('[data-wtb-label]'); if (rlblT) rlblT.textContent = (sec < 10 ? '0' : '') + Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60); }
       }, 400);
       showToast('화면 녹화를 시작했어요. 펜으로 표시할 수 있어요', 2400);
     } catch (e) {
@@ -1448,7 +1659,7 @@
     var text = '[' + contextLabel() + '] 영상에서 표시한 부분 확인해 줘: ' + location.href;
     copyText(text).then(function (ok) {
       showToast(ok
-        ? '요청 문구를 복사했어요. 피클 앱 채팅에 붙여넣고, 영상은 💾 영상 저장으로 함께 보내 주세요.'
+        ? '요청 문구를 복사했어요. 피클 앱 채팅에 붙여넣고, 영상은 영상 저장으로 함께 보내 주세요.'
         : '복사가 안 돼요. 화면의 요청 문구를 길게 눌러 직접 복사해 주세요.', 3600);
     });
   }
@@ -1477,6 +1688,9 @@
     var recBtn = $('wtbRecBtn');
     var livePenBtn = $('wtbLivePenBtn');
     var liveUndoBtn = $('wtbLiveUndoBtn');
+    var liveClearBtn = $('wtbLiveClearBtn');
+    var liveCloseBtn = $('wtbLiveCloseBtn');
+    var liveBar = $('wtbLiveBar');
     if (urlBtn) urlBtn.addEventListener('click', openUrlModal);
     if (ideaBtn) ideaBtn.addEventListener('click', function () { openCapture('idea'); });
     if (capBtn) capBtn.addEventListener('click', function () { openCapture('capture'); });
@@ -1487,6 +1701,12 @@
       live.strokes.pop();
       redrawLive();
       syncLiveUndoUI();
+    });
+    if (liveClearBtn) liveClearBtn.addEventListener('click', clearLiveInk);
+    if (liveCloseBtn) liveCloseBtn.addEventListener('click', function () { setLivePen(false); });
+    if (liveBar) liveBar.addEventListener('click', function (ev) {
+      var sw = ev.target && ev.target.closest ? ev.target.closest('[data-wtb-live-color]') : null;
+      if (sw) setLiveColor(sw.getAttribute('data-wtb-live-color'));
     });
 
     // URL 모달
@@ -1602,6 +1822,7 @@
         if (recM && !recM.hidden) { closeRecModal(); ev.stopPropagation(); }
         else if (capM && !capM.hidden) { closeCapModal(); ev.stopPropagation(); }
         else if (urlM && !urlM.hidden) { closeUrlModal(); ev.stopPropagation(); }
+        else if (live.on) { setLivePen(false); ev.stopPropagation(); }
       }
     });
 
@@ -1624,13 +1845,50 @@
 
     bindDraw('wtbLiveCanvas', function () {
       return {
-        active: live.on, color: '#EF4444', tool: 'free',
+        active: live.on, color: live.color, tool: 'free',
         cur: live.cur, setCur: function (v) { live.cur = v; },
         push: function (v) { live.strokes.push(v); syncLiveUndoUI(); }
       };
     }, redrawLive);
 
     bindBoxDrag();
+  }
+
+  /* ── 테마(다크/라이트) 동기화 ─────────────────────────────────────────── */
+  var themeObs = null;
+
+  function detectLightTheme() {
+    try {
+      var de = document.documentElement, b = document.body;
+      var t = (de.getAttribute('data-theme') || '').toLowerCase();
+      if (t === 'light') return true;
+      if (t === 'dark') return false;
+      if (de.classList.contains('light-mode') || de.classList.contains('theme-light') || de.classList.contains('light')) return true;
+      if (de.classList.contains('dark-mode') || de.classList.contains('theme-dark') || de.classList.contains('dark')) return false;
+      if (b && (b.classList.contains('light-mode') || b.classList.contains('theme-light'))) return true;
+      if (b && (b.classList.contains('dark-mode') || b.classList.contains('theme-dark'))) return false;
+      if (cfg.site === 'redmaai' || cfg.site === 'boosteron') return false;
+      if (cfg.site === 'wonilpro' || cfg.site === 'wonilspace') return true;
+      return !!(global.matchMedia && global.matchMedia('(prefers-color-scheme: light)').matches);
+    } catch (e) { return false; }
+  }
+
+  function syncTheme() {
+    var root = $(ROOT_ID);
+    if (!root) return;
+    root.classList.toggle('wtb-light', detectLightTheme());
+  }
+
+  function bindThemeWatch() {
+    syncTheme();
+    if (themeObs || typeof MutationObserver === 'undefined') return;
+    themeObs = new MutationObserver(syncTheme);
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+    if (document.body) themeObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    try {
+      var mq = global.matchMedia && global.matchMedia('(prefers-color-scheme: light)');
+      if (mq && mq.addEventListener) mq.addEventListener('change', syncTheme);
+    } catch (e) {}
   }
 
   function mount() {
@@ -1644,7 +1902,9 @@
     document.body.appendChild(root);
     mounted = true;
     applyCfgVars();
+    syncTheme();
     bindEvents();
+    bindThemeWatch();
     return true;
   }
 
@@ -1662,6 +1922,7 @@
     clearTimeout(toastTimer);
     clearTimeout(capSendTimer);
     clearTimeout(capHintTimer);
+    if (themeObs) { themeObs.disconnect(); themeObs = null; }
     var root = $(ROOT_ID);
     if (root && root.parentNode) root.parentNode.removeChild(root);
     mounted = false;
@@ -1669,7 +1930,7 @@
     drag.active = false;
     cap = { baseUrl: '', penOn: false, color: '#EF4444', tool: 'free', strokes: [], cur: null, mode: 'capture' };
     rec.penOn = false; rec.strokes = []; rec.cur = null; rec.tool = 'free'; rec.color = '#EF4444';
-    live = { on: false, strokes: [], cur: null };
+    live = { on: false, color: '#EF4444', strokes: [], cur: null };
   }
 
   function openBox() {
@@ -1683,6 +1944,7 @@
   }
 
   function closeBox() {
+    if (live.on) setLivePen(false);
     var bar = $('wtbBar'), pill = $('wtbPill');
     if (bar) bar.hidden = true;
     if (pill) { pill.hidden = false; pill.setAttribute('aria-expanded', 'false'); }
