@@ -1,6 +1,8 @@
 /*!
  * wonil-toolbox.js — WONIL 공통 🧰 내 도구 박스 (관리자·직원 전용)
- * v1.5.3 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표 + 전체 핀 격자 통째 드래그 + 닫힌 영역 실시간 컬러 미리보기(화살표 방향 무관) + 20×10 (200) 극정밀 격자 + 화살표 거리(px·cm) 표시 + 200 점 넉넉한 호버·클릭 히트 영역
+ * v1.6.1 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표 + 전체 핀 격자 통째 드래그 + 닫힌 영역 실시간 컬러 미리보기(화살표 방향 무관) + 20×10 (200) 극정밀 격자 + 화살표 거리(px·cm) 표시 + 200 점 넉넉한 호버·클릭 히트 영역
+ * v1.6.0 추가 — 별도 슬림 팝업 창 분리: pc 도크를 window.open 팝업 창으로 띄워 메인 페이지를 새로고침(F5)·이동해도 도구 창과 🔴 영상 수정(getDisplayMedia) 녹화가 끊기지 않는다. 팝업 ↔ 메인은 BroadcastChannel('wonil-toolbox-sync') 양방향 연동 · 팝업 차단·모바일은 인라인 독 폴백 + localStorage 열림 상태 복원.
+ * v1.6.1 — 🔴 영상 수정을 인라인·팝업 모두 실제 화면 캡처(getDisplayMedia + MediaRecorder) 우선으로 바꿈(DOM 스냅샷은 <video> 픽셀을 못 그려 빈 박스·티커 overflow 로 찌그러졌음) · getDisplayMedia 미지원 환경만 DOM 캔버스로 폴백 + 안내 · 📸 화면 캡처 캔버스 폭을 documentElement.clientWidth 로 잘라 가로 overflow 에 안 찌그러짐
  *
  * ── 쓰는 법 ────────────────────────────────────────────────────────────────
  *   <script src="/assets/wonil-toolbox.js"></script>
@@ -25,6 +27,8 @@
  *   validateUrl(raw)     → { state: 'idle'|'blocked'|'warn'|'ok', host, path, url, message }
  *   openCapture() / openIdea()           화면 캡처 / 아이디어 찬스 (캡처 + 펜)
  *   toggleRecord()       영상 수정 (DOM 캔버스 녹화, 지원 브라우저만)
+ *   openPopup()          pc 도크를 별도 슬림 팝업 창으로 분리 (차단·모바일은 false → 인라인 폴백)
+ *   isPopupAlive()       별도 팝업 창이 연결돼 있는지
  *   resetBoxPosition()   드래그한 박스 위치 초기화
  *   destroy()            완전 정리
  */
@@ -33,11 +37,20 @@
 
   if (global.WonilToolbox && global.WonilToolbox.__isWonilToolbox) return;
 
-  var VERSION = '1.5.3';
+  var VERSION = '1.6.1';
   var ROOT_ID = 'wtbRoot';
   var BOX_POS_KEY = 'wtb_box_pos_v1';
   var PIN_BAR_POS_KEY = 'wtb_pin_bar_pos_v1';
   var URL_REQ_KEY = 'wtb_last_url_request';
+
+  /* v1.6.0 — 별도 팝업 창 분리 */
+  var SYNC_CHANNEL = 'wonil-toolbox-sync';
+  var POPUP_NAME = 'wonil_toolbox_win';
+  var BOX_OPEN_KEY = 'wtb_box_open_v1';
+  var POPUP_BLOCKED_KEY = 'wtb_popup_blocked_v1';
+  var TAB_ID_KEY = 'wtb_tab_id_v1';
+  var POPUP_W = 452, POPUP_H = 190;        /* 슬림 가로 독 팝업 창 크기 (실측 후 확정) */
+  var POPUP_BIG_W = 680, POPUP_BIG_H = 580; /* 녹화 결과 미리보기 때 잠깐 키우는 크기 */
 
   /* 소유자 전용 — 이 이메일(소문자·앞뒤 공백 제거 후 정확히 일치)로 로그인했을 때만 박스를 켠다.
      redmaai.com에서는 슈퍼마스터(enterpath1@gmail.com) 전용. 관리자(admin@redmaai.com)·직원·파트너·구독자·공개 방문자는 모두 제외된다. */
@@ -87,6 +100,21 @@
   var boxOpen = false;
   var toastTimer = null;
 
+  /* v1.6.0 팝업 상태 */
+  var tabId = '';
+  try {
+    tabId = global.sessionStorage ? (sessionStorage.getItem(TAB_ID_KEY) || '') : '';
+    if (!tabId) {
+      tabId = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      if (global.sessionStorage) sessionStorage.setItem(TAB_ID_KEY, tabId);
+    }
+  } catch (e) { tabId = 't' + Math.random().toString(36).slice(2, 8); }
+  var popupWin = null;
+  var syncCh = null;
+  var popupAlive = false;
+  var popupWatch = null;
+  var lastPopupSeen = 0;
+
   // 화면 캡처 / 아이디어 찬스 상태
   var cap = { baseUrl: '', penOn: false, color: '#EF4444', tool: 'free', strokes: [], cur: null, mode: 'capture' };
 
@@ -94,7 +122,8 @@
   var rec = {
     on: false, mr: null, chunks: [], timer: null, frameTimer: null, start: 0, url: '',
     penOn: false, color: '#EF4444', tool: 'free', strokes: [], cur: null,
-    vpW: 480, vpH: 720, ctx: null, drawing: false, silent: false
+    vpW: 480, vpH: 720, ctx: null, drawing: false, silent: false,
+    stream: null, mime: '', mode: ''
   };
 
   // 화면 위에 바로 그리는 상시 펜 (녹화 없이도 동작, 녹화 중에도 같은 캔버스)
@@ -262,6 +291,10 @@
     "#wtbRoot .wtb-bar-hide { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 8px; color: var(--wtb-fg-2); cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }",
     "#wtbRoot .wtb-bar-hide:hover { background: var(--wtb-hover); color: var(--wtb-fg); }",
     "#wtbRoot .wtb-bar-hide svg { width: 13px; height: 13px; display: block; }",
+    "#wtbRoot .wtb-bar-pop { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; height: 24px; padding: 0 8px; border-radius: 8px; color: var(--wtb-fg-2); font-size: 11px; font-weight: 600; letter-spacing: -0.01em; line-height: 1; white-space: nowrap; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }",
+    "#wtbRoot .wtb-bar-pop:hover { background: var(--wtb-hover); color: var(--wtb-fg); }",
+    "#wtbRoot .wtb-bar-head .wtb-bar-pop + .wtb-bar-hide { margin-left: 0; }",
+    "@media (hover: none) and (pointer: coarse) { #wtbRoot .wtb-bar-pop { display: none; } }",
     "",
     "#wtbRoot .wtb-bar-btns { display: flex; align-items: stretch; gap: 2px; }",
     "#wtbRoot .wtb-tool { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 62px; height: 58px; padding: 0 2px; border-radius: 15px; color: var(--wtb-fg-2); font-size: 10.5px; font-weight: 600; letter-spacing: -0.015em; line-height: 1; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: background 0.16s ease, color 0.16s ease, transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); }",
@@ -634,6 +667,7 @@
       '    <div class="wtb-bar-head" id="wtbBarHead" title="잡고 끌어서 화면 어디든 옮기기">',
       '      <span class="wtb-grip" aria-hidden="true">' + ICON.grip + '</span>',
       '      <span class="wtb-bar-title">' + ICON.tool + '도구</span>',
+      '      <button type="button" class="wtb-bar-pop" id="wtbPopBtn" aria-label="별도 창으로 분리" title="별도 팝업 창으로 분리 — 새로고침해도 안 닫힘">↗ 창 분리</button>',
       '      <button type="button" class="wtb-bar-hide" id="wtbHideBtn" aria-label="도구 박스 닫기" title="닫기">' + ICON.close + '</button>',
       '    </div>',
       '    <div class="wtb-bar-btns">',
@@ -1214,7 +1248,10 @@
       try {
         var rootRect = rootEl.getBoundingClientRect();
         var docEl = document.documentElement;
-        var w = Math.max(320, Math.round(rootRect.width || global.innerWidth || 360));
+        /* v1.6.0 — 가로 overflow(공지 티커 등 화면 밖으로 뻗은 요소) 때문에 캔버스 폭이 늘어나 찌그러지지 않게
+           화면 보이는 폭(documentElement.clientWidth)을 넘지 않도록 자른다. 화면 밖 부분은 캔버스 밖으로 자동 클립된다. */
+        var vpW = Math.max(320, Math.round((docEl && docEl.clientWidth) || global.innerWidth || 360));
+        var w = Math.max(320, Math.min(Math.round(rootRect.width || vpW), vpW));
         var fullH = Math.max(
           rootEl.scrollHeight || 0,
           document.body ? document.body.scrollHeight : 0,
@@ -1775,13 +1812,14 @@
   function setLiveColor(color) {
     live.color = color || '#EF4444';
     var bar = $('wtbLiveBar');
-    if (!bar) return;
+    if (!bar) { postState(); return; }
     var sws = bar.querySelectorAll('[data-wtb-live-color]');
     for (var i = 0; i < sws.length; i++) {
       var on = sws[i].getAttribute('data-wtb-live-color') === live.color;
       sws[i].classList.toggle('is-on', on);
       sws[i].setAttribute('aria-pressed', on ? 'true' : 'false');
     }
+    postState();
   }
 
   function clearLiveInk() {
@@ -1789,6 +1827,7 @@
     live.cur = null;
     redrawLive();
     syncLiveUndoUI();
+    postState();
   }
 
   function redrawRecOverlay() {
@@ -1844,6 +1883,7 @@
       lb.setAttribute('aria-pressed', live.on ? 'true' : 'false');
     }
     if (live.on) syncLiveUndoUI();
+    postState();
   }
 
   function closeRecModal() {
@@ -1859,6 +1899,65 @@
     rec.strokes = [];
     rec.cur = null;
     syncRecUndoUI();
+  }
+
+  /* v1.6.0 — 🔴 영상 수정은 실제 브라우저 화면 캡처(getDisplayMedia)가 우선.
+     · 화면에 보이는 <video>·애니메이션·스크롤 그대로 녹화된다 (DOM 스냅샷은 <video> 픽셀을 못 그려 빈 박스가 되고, 가로 overflow 티커에 폭이 늘어나 찌그러졌다)
+     · getDisplayMedia 를 지원하지 않는 환경(모바일 일부)에서만 예전 DOM 캔버스 녹화로 폴백 + 안내 */
+  function hasDisplayCapture() {
+    try {
+      return !!(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function'
+        && typeof MediaRecorder !== 'undefined');
+    } catch (e) { return false; }
+  }
+
+  function recMimePick() {
+    var mime = '';
+    var cands = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+    for (var i = 0; i < cands.length; i++) {
+      try { if (MediaRecorder.isTypeSupported(cands[i])) { mime = cands[i]; break; } } catch (e) {}
+    }
+    return mime || 'video/webm';
+  }
+
+  function stopRecTracks() {
+    try {
+      if (rec.stream && rec.stream.getTracks) {
+        var ts = rec.stream.getTracks();
+        for (var i = 0; i < ts.length; i++) { try { ts[i].stop(); } catch (e) {} }
+      }
+    } catch (e) {}
+    rec.stream = null;
+  }
+
+  function recTick() {
+    if (!rec.on) return;
+    var btn = $('wtbRecBtn');
+    var sec = Math.floor((Date.now() - rec.start) / 1000);
+    if (btn) {
+      var rl = btn.querySelector('[data-wtb-label]');
+      if (rl) rl.textContent = (sec < 10 ? '0' : '') + Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60);
+    }
+  }
+
+  function recFinish() {
+    stopRecTracks();
+    var type = rec.mime || 'video/webm';
+    if (rec.url) { try { URL.revokeObjectURL(rec.url); } catch (e) {} }
+    var blob = new Blob(rec.chunks, { type: type });
+    rec.url = URL.createObjectURL(blob);
+    if (rec.silent) { rec.silent = false; return; }
+    var v = $('wtbRecVideo');
+    if (v) {
+      v.src = rec.url;
+      v.onloadeddata = function () { try { if (v.currentTime === 0) v.currentTime = 0.1; } catch (e) {} };
+    }
+    rec.strokes = []; rec.cur = null; rec.penOn = false;
+    setRecPen(false);
+    syncRecUndoUI();
+    var m = $('wtbRecModal');
+    if (m) m.hidden = false;
+    showToast('녹화를 마쳤어요', 1800);
   }
 
   function stopRecording(silent) {
@@ -1883,9 +1982,14 @@
     if (lbar) lbar.hidden = true;
     syncLiveUndoUI();
     if (rbtn) { rbtn.classList.remove('is-recording'); var rlbl = rbtn.querySelector('[data-wtb-label]'); if (rlbl) rlbl.textContent = '영상 수정'; }
+    var stopped = false;
     try {
-      if (rec.mr && rec.mr.state !== 'inactive') rec.mr.stop();
-    } catch (e) {}
+      if (rec.mr && rec.mr.state !== 'inactive') { rec.mr.stop(); stopped = true; }
+    } catch (e) { stopped = false; }
+    if (!stopped) {
+      if (rec.silent) { rec.silent = false; stopRecTracks(); }
+      else recFinish();
+    }
   }
 
   function toggleRecord() {
@@ -1895,6 +1999,50 @@
       showToast('이 브라우저에서는 영상 녹화가 지원되지 않아요 (Chrome·Edge 최신 버전)', 2800);
       return;
     }
+    if (hasDisplayCapture()) { startDisplayRec(); return; }
+    startDomRec();
+  }
+
+  /* 실제 화면 캡처(getDisplayMedia) 녹화 — 화면에 보이는 그대로 (동영상·애니메이션 포함) */
+  function startDisplayRec() {
+    var btn = $('wtbRecBtn');
+    var p;
+    try { p = navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false }); }
+    catch (e) { showToast('화면 녹화를 시작할 수 없어요', 2400); return; }
+    Promise.resolve(p).then(function (stream) {
+      try {
+        var mime = recMimePick();
+        rec.chunks = [];
+        rec.silent = false;
+        rec.stream = stream;
+        rec.mime = mime;
+        rec.mode = 'display';
+        rec.vpW = 0; rec.vpH = 0; rec.ctx = null;
+        rec.mr = new MediaRecorder(stream, { mimeType: mime });
+        rec.mr.ondataavailable = function (e) { if (e.data && e.data.size > 0) rec.chunks.push(e.data); };
+        rec.mr.onstop = recFinish;
+        var vt = stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+        if (vt) vt.addEventListener('ended', function () { if (rec.on) stopRecording(false); });
+        rec.on = true;
+        rec.start = Date.now();
+        rec.strokes = []; rec.cur = null;
+        syncLiveUndoUI();
+        if (btn) { btn.classList.add('is-recording'); var rl0 = btn.querySelector('[data-wtb-label]'); if (rl0) rl0.textContent = '00:00'; }
+        rec.mr.start(250);
+        rec.timer = setInterval(recTick, 400);
+        showToast('화면을 실제 그대로 녹화해요 — 펜으로 표시할 수 있어요', 2400);
+      } catch (e) {
+        rec.on = false;
+        stopRecTracks();
+        if (btn) { btn.classList.remove('is-recording'); var rl1 = btn.querySelector('[data-wtb-label]'); if (rl1) rl1.textContent = '영상 수정'; }
+        showToast('녹화를 시작할 수 없어요', 2400);
+      }
+    }, function () { showToast('화면 공유를 취소했어요', 2200); });
+  }
+
+  /* 폴백 — getDisplayMedia 가 없는 환경에서만: DOM 스냅샷을 캔버스에 그려 녹화 (동영상 픽셀은 비어 보일 수 있음) */
+  function startDomRec() {
+    var btn = $('wtbRecBtn');
     var rc = document.createElement('canvas');
     var probe = document.createElement('canvas');
     if (typeof probe.captureStream !== 'function') {
@@ -1908,37 +2056,18 @@
     rc.width = vpW; rc.height = vpH;
     var rctx = rc.getContext('2d');
 
-    var mime = '';
-    var cands = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
-    for (var i = 0; i < cands.length; i++) {
-      try { if (MediaRecorder.isTypeSupported(cands[i])) { mime = cands[i]; break; } } catch (e) {}
-    }
+    var mime = recMimePick();
     try {
       rec.chunks = [];
       rec.silent = false;
+      rec.stream = null;
+      rec.mime = mime;
+      rec.mode = 'dom';
       rec.vpW = vpW; rec.vpH = vpH; rec.ctx = rctx;
       var stream = rc.captureStream ? rc.captureStream(8) : probe.captureStream(8);
       rec.mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
       rec.mr.ondataavailable = function (e) { if (e.data && e.data.size > 0) rec.chunks.push(e.data); };
-      rec.mr.onstop = function () {
-        var type = mime || 'video/webm';
-        var ext = type.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
-        if (rec.url) { try { URL.revokeObjectURL(rec.url); } catch (e) {} }
-        var blob = new Blob(rec.chunks, { type: type });
-        rec.url = URL.createObjectURL(blob);
-        if (rec.silent) { rec.silent = false; return; }
-        var v = $('wtbRecVideo');
-        if (v) {
-          v.src = rec.url;
-          v.onloadeddata = function () { try { if (v.currentTime === 0) v.currentTime = 0.1; } catch (e) {} };
-        }
-        rec.strokes = []; rec.cur = null; rec.penOn = false;
-        setRecPen(false);
-        syncRecUndoUI();
-        var m = $('wtbRecModal');
-        if (m) m.hidden = false;
-        showToast('녹화를 마쳤어요', 1800);
-      };
+      rec.mr.onstop = recFinish;
 
       var drawFrame = function () {
         if (!rec.on || rec.drawing) return;
@@ -1974,12 +2103,8 @@
       drawFrame();
       rec.mr.start(250);
       rec.frameTimer = setInterval(drawFrame, 450);
-      rec.timer = setInterval(function () {
-        if (!rec.on) return;
-        var sec = Math.floor((Date.now() - rec.start) / 1000);
-        if (btn) { var rlblT = btn.querySelector('[data-wtb-label]'); if (rlblT) rlblT.textContent = (sec < 10 ? '0' : '') + Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60); }
-      }, 400);
-      showToast('화면 녹화를 시작했어요. 펜으로 표시할 수 있어요', 2400);
+      rec.timer = setInterval(recTick, 400);
+      showToast('화면 공유 녹화를 지원하지 않아 페이지 캡처 방식으로 녹화해요 — 동영상 영역은 비어 보일 수 있어요', 3600);
     } catch (e) {
       rec.on = false;
       showToast('녹화를 시작할 수 없어요', 2400);
@@ -2626,6 +2751,7 @@
       btn.classList.toggle('is-on', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
+    postState();
     if (!on) {
       var dd = $('wtbPinDots'), ss = $('wtbPinSvg'), tt = $('wtbPinTags');
       if (dd) dd.innerHTML = '';
@@ -2646,6 +2772,7 @@
     if (!pinBarPos) pinBarPos = loadPinBarPos();
     applyPinBarPos();
     showToast('점을 눌러 시작 → 도착 순서로 연결하세요. 같은 점을 두 번 누르면 한 점 표시.', 3200);
+    postState();
   }
 
   function addPinLink(a, b) {
@@ -2943,8 +3070,13 @@
   function bindEvents() {
     var pill = $('wtbPill');
     var hideBtn = $('wtbHideBtn');
-    if (pill) pill.addEventListener('click', openBox);
+    if (pill) pill.addEventListener('click', onPillClick);
     if (hideBtn) hideBtn.addEventListener('click', closeBox);
+    var popBtn = $('wtbPopBtn');
+    if (popBtn) popBtn.addEventListener('click', function () {
+      if (isPopupCapable() && tryOpenPopup()) { closeBox(); return; }
+      showToast('팝업이 차단되어 이 화면 안에서 열었어요', 2600);
+    });
 
     var urlBtn = $('wtbUrlBtn');
     var ideaBtn = $('wtbIdeaBtn');
@@ -3140,6 +3272,7 @@
       live.strokes.pop();
       redrawLive();
       syncLiveUndoUI();
+      postState();
     });
     if (liveClearBtn) liveClearBtn.addEventListener('click', clearLiveInk);
     if (liveCloseBtn) liveCloseBtn.addEventListener('click', function () { setLivePen(false); });
@@ -3287,7 +3420,7 @@
       return {
         active: live.on, color: live.color, tool: 'free',
         cur: live.cur, setCur: function (v) { live.cur = v; },
-        push: function (v) { live.strokes.push(v); syncLiveUndoUI(); }
+        push: function (v) { live.strokes.push(v); syncLiveUndoUI(); postState(); }
       };
     }, redrawLive);
 
@@ -3331,6 +3464,501 @@
     } catch (e) {}
   }
 
+  /* ════════════════════════════════════════════════════════════════════════
+   * v1.6.0 — 별도 팝업 창 분리 (새로고침·이동에도 도구 창·녹화 유지)
+   *   · pc 에서 🧰 도구 열기(또는 독 안 '↗ 창 분리') → window.open('', 'wonil_toolbox_win')
+   *     같은 origin about:blank 창에 CSS·HTML·런타임을 그대로 주입 (추가 HTML 파일 없음)
+   *   · 팝업 ↔ 메인 양방향은 BroadcastChannel('wonil-toolbox-sync')
+   *   · 🔴 영상 수정은 팝업 창 안에서 getDisplayMedia 로 녹화 → 메인을 F5 해도 안 끊긴다
+   *   · 팝업 차단·모바일 → 기존 인라인 독 + localStorage 열림 상태 복원
+   * ════════════════════════════════════════════════════════════════════════ */
+  function isPopupCapable() {
+    if (isTouchDevice()) return false;
+    return (global.innerWidth || 0) > 640;
+  }
+
+  function setPopupAlive(on) {
+    popupAlive = !!on;
+  }
+
+  function onPillClick() {
+    if (!mounted) return;
+    if (isPopupCapable()) {
+      if (popupAlive) { focusPopup(); return; }
+      if (tryOpenPopup()) return;
+      safeLSSet(POPUP_BLOCKED_KEY, '1');
+      showToast('팝업이 차단되어 이 화면 안에서 열었어요', 2600);
+      openBox();
+      return;
+    }
+    openBox();
+  }
+
+  function focusPopup() {
+    var w = popupWin;
+    try { if (w && w.closed) w = null; } catch (e) { w = null; }
+    if (w) { try { w.focus(); } catch (e) {} return; }
+    if (!popupAlive) return;
+    var w2 = null;
+    try { w2 = global.open('', POPUP_NAME); } catch (e) { w2 = null; }
+    if (!w2) return;
+    try {
+      var okDoc = false;
+      try { okDoc = !!(w2.WTB_POPUP && w2.WTB_POPUP.tab === tabId); } catch (e) { okDoc = false; }
+      if (!okDoc) {
+        w2.document.open();
+        w2.document.write(buildPopupDoc());
+        w2.document.close();
+      }
+      popupWin = w2;
+      if (w2.WTB_POPUP && typeof w2.WTB_POPUP.kick === 'function') w2.WTB_POPUP.kick();
+      w2.focus();
+    } catch (e) {}
+  }
+
+  function startPopupWatch() {
+    if (popupWatch) return;
+    popupWatch = setInterval(function () {
+      if (!mounted) return;
+      if (popupWin) {
+        var closed = false;
+        try { closed = popupWin.closed; } catch (e) { closed = true; }
+        if (closed) { popupWin = null; lastPopupSeen = 0; setPopupAlive(false); }
+      }
+      if (popupAlive && lastPopupSeen && Date.now() - lastPopupSeen > 4500) setPopupAlive(false);
+    }, 1000);
+  }
+
+  function initSync() {
+    if (syncCh || typeof BroadcastChannel === 'undefined') return;
+    try {
+      syncCh = new BroadcastChannel(SYNC_CHANNEL);
+      syncCh.onmessage = function (ev) {
+        var d = ev.data || {};
+        if (!d || d.from !== 'popup') return;
+        if (d.tab && d.tab !== tabId) return;   /* 다른 탭이 연 팝업은 무시 */
+        lastPopupSeen = Date.now();
+        if (!popupAlive) setPopupAlive(true);
+        startPopupWatch();
+        if (d.type === 'ping') {
+          postState();
+        } else if (d.type === 'cmd') {
+          runPopupCmd(d);
+          postState();
+        } else if (d.type === 'popup-closing') {
+          setPopupAlive(false);
+          popupWin = null;
+        }
+      };
+    } catch (e) { syncCh = null; }
+  }
+
+  function closeSync(deny) {
+    var wasAlive = popupAlive || !!popupWin;
+    if (syncCh) {
+      try { if (deny) syncCh.postMessage({ from: 'main', type: 'denied', tab: tabId }); } catch (e) {}
+      try { syncCh.close(); } catch (e) {}
+      syncCh = null;
+    }
+    setPopupAlive(false);
+    if (deny && wasAlive) {
+      /* 팝업에도 denied 가 가지만, 메인을 새로고침한 뒤라 메인 핸들이 없어도 이름으로 찾아 직접 닫는다 */
+      var w = popupWin;
+      try { if (w && w.closed) w = null; } catch (e) { w = null; }
+      if (!w) { try { w = global.open('', POPUP_NAME); } catch (e) { w = null; } }
+      if (w) {
+        try { if (w.WTB_POPUP && w.WTB_POPUP.tab === tabId && !w.closed) w.close(); } catch (e) {}
+      }
+    }
+    if (popupWin) {
+      try { if (!popupWin.closed) popupWin.close(); } catch (e) {}
+      popupWin = null;
+    }
+    if (popupWatch) { clearInterval(popupWatch); popupWatch = null; }
+  }
+
+  function popupStatePayload() {
+    return {
+      pin: !!pin.on,
+      live: !!live.on,
+      liveColor: live.color || '#EF4444',
+      liveStrokes: live.strokes ? live.strokes.length : 0,
+      light: detectLightTheme(),
+      url: String(global.location ? location.href : ''),
+      label: contextLabel()
+    };
+  }
+
+  function postState() {
+    if (!syncCh) return;
+    try { syncCh.postMessage({ from: 'main', type: 'state', tab: tabId, state: popupStatePayload() }); } catch (e) {}
+  }
+
+  function runPopupCmd(d) {
+    if (!mounted || !allowed) return;
+    var c = d && d.cmd;
+    if (c === 'url') openUrlModal();
+    else if (c === 'idea') openCapture('idea');
+    else if (c === 'capture') openCapture('capture');
+    else if (c === 'pin') setPinMode(!pin.on);
+    else if (c === 'pen') setLivePen(!live.on);
+    else if (c === 'live-color') setLiveColor(d.hex);
+    else if (c === 'live-undo') {
+      if (live.strokes.length) { live.strokes.pop(); redrawLive(); syncLiveUndoUI(); }
+    }
+    else if (c === 'live-clear') clearLiveInk();
+    else if (c === 'live-off') setLivePen(false);
+    if (c === 'url' || c === 'idea' || c === 'capture' || c === 'pin') {
+      try { global.focus(); } catch (e) {}
+    }
+  }
+
+  function tryOpenPopup() {
+    if (!mounted || !allowed) return false;
+    if (!isPopupCapable()) return false;
+    var w = null;
+    try {
+      var sw = (global.screen && global.screen.availWidth) || 1440;
+      var sh = (global.screen && global.screen.availHeight) || 900;
+      var left = Math.max(0, Math.round((sw - POPUP_W) / 2));
+      var top = Math.max(0, Math.round((sh - POPUP_H) / 2));
+      w = global.open('', POPUP_NAME, 'popup=yes,width=' + POPUP_W + ',height=' + POPUP_H + ',left=' + left + ',top=' + top);
+    } catch (e) { w = null; }
+    if (!w) return false;   /* 팝업 차단 → 호출한 곳에서 인라인 폴백 */
+    popupWin = w;
+    try {
+      var sameTab = false;
+      try { sameTab = !!(w.WTB_POPUP && w.WTB_POPUP.tab === tabId); } catch (e) {}
+      if (!sameTab) {
+        w.document.open();
+        w.document.write(buildPopupDoc());
+        w.document.close();
+      }
+      if (w.WTB_POPUP && typeof w.WTB_POPUP.kick === 'function') w.WTB_POPUP.kick();
+    } catch (e) {
+      try { w.close(); } catch (e2) {}
+      popupWin = null;
+      return false;
+    }
+    lastPopupSeen = Date.now();
+    safeLSSet(POPUP_BLOCKED_KEY, '0');
+    setPopupAlive(true);
+    startPopupWatch();
+    try { w.focus(); } catch (e) {}
+    return true;
+  }
+
+  /* 팝업 창 안에서 실행되는 자기완결 런타임 — toString() 으로 팝업 문서에 주입한다.
+     바깥 스코프 변수를 쓰지 않는다 (cfg 인자만 받는다). */
+  function popupRuntime(cfg) {
+    'use strict';
+    var ch = null;
+    try { ch = new BroadcastChannel(cfg.channel); } catch (e) { ch = null; }
+    var $ = function (id) { return document.getElementById(id); };
+    var root = $('wtbRoot'), body = document.body;
+    var lastMain = 0, lastState = {}, toastTimer = null;
+    var rec = { on: false, mr: null, stream: null, chunks: [], timer: null, start: 0, url: '', mime: '', busy: false };
+
+    function toast(msg, ms) {
+      var el = $('wtbToast'); if (!el) return;
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('show'); }, ms || 2400);
+    }
+    function post(o) { o = o || {}; o.from = 'popup'; o.tab = cfg.tab; if (ch) { try { ch.postMessage(o); } catch (e) {} } }
+    function setConn(on) { var el = $('wtbConn'); if (el) el.setAttribute('data-state', on ? 'on' : 'off'); }
+    function p2(n) { return (n < 10 ? '0' : '') + n; }
+    function stamp() { var d = new Date(); return d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()); }
+
+    function fit() {
+      var bar = $('wtbBar'); if (!bar) return;
+      var modal = $('wtbPopRecModal');
+      if (modal && !modal.hidden) { bar.style.transform = ''; return; }
+      bar.style.transform = 'none';
+      var r = bar.getBoundingClientRect();
+      var s = Math.min(1, (window.innerWidth - 12) / Math.max(1, r.width), (window.innerHeight - 12) / Math.max(1, r.height));
+      bar.style.transform = s < 0.995 ? 'scale(' + s.toFixed(4) + ')' : '';
+    }
+
+    function applyState(st) {
+      st = st || {};
+      lastState = st;
+      var pen = $('wtbPopPen'), pin = $('wtbPopPin'), bar = $('wtbLiveBar');
+      if (pen) { pen.classList.toggle('is-on', !!st.live); pen.setAttribute('aria-pressed', st.live ? 'true' : 'false'); }
+      if (pin) { pin.classList.toggle('is-on', !!st.pin); pin.setAttribute('aria-pressed', st.pin ? 'true' : 'false'); }
+      if (bar) bar.hidden = !st.live;
+      if (st.live) {
+        var sws = document.querySelectorAll('#wtbLiveBar [data-wtb-live-color]');
+        for (var i = 0; i < sws.length; i++) {
+          var on = sws[i].getAttribute('data-wtb-live-color') === (st.liveColor || '#EF4444');
+          sws[i].classList.toggle('is-on', on);
+          sws[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+        var ub = $('wtbPopLiveUndo');
+        if (ub) { var n = st.liveStrokes || 0; ub.style.opacity = n > 0 ? '1' : '0.55'; ub.setAttribute('aria-disabled', n > 0 ? 'false' : 'true'); }
+      }
+      var light = !!st.light;
+      if (root) root.classList.toggle('wtb-light', light);
+      body.classList.toggle('wtb-light', light);
+      fit();
+    }
+
+    if (ch) {
+      ch.onmessage = function (ev) {
+        var d = ev.data || {};
+        if (!d || d.from !== 'main') return;
+        if (d.tab && d.tab !== cfg.tab) return;
+        lastMain = Date.now();
+        setConn(true);
+        if (d.type === 'state' && d.state) applyState(d.state);
+        else if (d.type === 'denied') { try { window.close(); } catch (e) {} }
+      };
+    }
+
+    window.WTB_POPUP = {
+      version: cfg.version,
+      tab: cfg.tab,
+      kick: function () { post({ type: 'ping' }); }
+    };
+
+    setInterval(function () {
+      post({ type: 'ping' });
+      if (!lastMain || Date.now() - lastMain > 3200) setConn(false);
+    }, 1000);
+    post({ type: 'ping' });
+
+    window.addEventListener('resize', fit);
+    window.addEventListener('pagehide', function () { post({ type: 'popup-closing' }); });
+
+    function cmd(c, extra) {
+      var o = { type: 'cmd', cmd: c };
+      if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) o[k] = extra[k];
+      post(o);
+    }
+    function bind(id, fn) { var el = $(id); if (el) el.addEventListener('click', fn); }
+
+    bind('wtbPopUrl', function () { cmd('url'); });
+    bind('wtbPopIdea', function () { cmd('idea'); });
+    bind('wtbPopCap', function () { cmd('capture'); });
+    bind('wtbPopPen', function () { cmd('pen'); });
+    bind('wtbPopPin', function () { cmd('pin'); });
+    bind('wtbPopLiveUndo', function () { cmd('live-undo'); });
+    bind('wtbPopLiveClear', function () { cmd('live-clear'); });
+    bind('wtbPopLiveClose', function () { cmd('live-off'); });
+    bind('wtbHideBtn', function () { post({ type: 'popup-closing' }); try { window.close(); } catch (e) {} });
+    bind('wtbPopRec', function () { if (rec.on) stopRec(); else startRec(); });
+
+    var liveBar = $('wtbLiveBar');
+    if (liveBar) liveBar.addEventListener('click', function (ev) {
+      var sw = ev.target && ev.target.closest ? ev.target.closest('[data-wtb-live-color]') : null;
+      if (sw) cmd('live-color', { hex: sw.getAttribute('data-wtb-live-color') });
+    });
+
+    /* ── 🔴 영상 수정 — 이 팝업 창에서 getDisplayMedia 로 화면을 녹화한다 (메인 새로고침과 무관) ── */
+    function recLabel(t) { var l = $('wtbPopRecLbl'); if (l) l.textContent = t; }
+    function setRecUi(on) {
+      var b = $('wtbPopRec');
+      if (!b) return;
+      b.classList.toggle('is-recording', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    function stopTracks() {
+      try { if (rec.stream) rec.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); } catch (e) {}
+      rec.stream = null;
+    }
+    function startRec() {
+      if (rec.busy) return;
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function' || typeof MediaRecorder === 'undefined') {
+        toast('이 브라우저에서는 화면 녹화를 지원하지 않아요 (Chrome·Edge 최신 버전)', 2800); return;
+      }
+      rec.busy = true;
+      var p;
+      try { p = navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false }); }
+      catch (e) { rec.busy = false; toast('화면 녹화를 시작할 수 없어요', 2400); return; }
+      Promise.resolve(p).then(function (stream) {
+        rec.busy = false;
+        rec.stream = stream;
+        var mime = '';
+        var cands = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+        for (var i = 0; i < cands.length; i++) {
+          try { if (MediaRecorder.isTypeSupported(cands[i])) { mime = cands[i]; break; } } catch (e) {}
+        }
+        rec.mime = mime || 'video/webm';
+        rec.chunks = [];
+        try { rec.mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+        catch (e) { stopTracks(); toast('녹화를 시작할 수 없어요', 2400); return; }
+        rec.mr.ondataavailable = function (e) { if (e.data && e.data.size > 0) rec.chunks.push(e.data); };
+        rec.mr.onstop = finishRec;
+        var vt = stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+        if (vt) vt.addEventListener('ended', function () { if (rec.on) stopRec(); });
+        rec.on = true; rec.start = Date.now();
+        setRecUi(true); recLabel('00:00');
+        rec.mr.start(250);
+        rec.timer = setInterval(function () {
+          if (!rec.on) return;
+          var sec = Math.floor((Date.now() - rec.start) / 1000);
+          recLabel(p2(Math.floor(sec / 60)) + ':' + p2(sec % 60));
+        }, 400);
+        toast('화면 녹화를 시작했어요 — 메인을 새로고침해도 계속 녹화돼요', 2600);
+      }, function () { rec.busy = false; toast('화면 공유를 취소했어요', 2000); });
+    }
+    function stopRec() {
+      if (!rec.on) return;
+      rec.on = false;
+      clearInterval(rec.timer); rec.timer = null;
+      setRecUi(false); recLabel('영상 수정');
+      try { if (rec.mr && rec.mr.state !== 'inactive') rec.mr.stop(); } catch (e) { finishRec(); }
+      stopTracks();
+    }
+    function finishRec() {
+      stopTracks();
+      if (!rec.chunks.length) { toast('녹화된 영상이 없어요', 2000); return; }
+      if (rec.url) { try { URL.revokeObjectURL(rec.url); } catch (e) {} }
+      var type = rec.mime || 'video/webm';
+      var blob = new Blob(rec.chunks, { type: type });
+      rec.url = URL.createObjectURL(blob);
+      var v = $('wtbPopRecVideo');
+      if (v) { v.src = rec.url; try { v.currentTime = 0.1; } catch (e) {} }
+      var m = $('wtbPopRecModal'); if (m) m.hidden = false;
+      try { window.resizeTo(cfg.bigW, cfg.bigH); } catch (e) {}
+      setTimeout(fit, 120);
+    }
+    function closeRecPreview() {
+      var v = $('wtbPopRecVideo');
+      if (v) { try { v.pause(); } catch (e) {} }
+      var m = $('wtbPopRecModal'); if (m) m.hidden = true;
+      try { window.resizeTo(cfg.winW, cfg.winH); } catch (e) {}
+      setTimeout(fit, 120);
+    }
+    bind('wtbPopRecClose', closeRecPreview);
+    bind('wtbPopRecX', closeRecPreview);
+    bind('wtbPopRecDl', function () {
+      if (!rec.url) return;
+      var a = document.createElement('a');
+      a.href = rec.url;
+      a.download = '화면녹화_' + stamp() + (rec.mime.indexOf('mp4') >= 0 ? '.mp4' : '.webm');
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      toast('영상 파일로 저장했어요', 1800);
+    });
+    bind('wtbPopRecCopy', function () {
+      var text = '[' + (lastState.label || cfg.label || '') + '] 영상에서 표시한 부분 확인해 줘: ' + (lastState.url || '');
+      var done = function () { toast('요청 문구를 복사했어요. 피클 채팅에 붙여넣으세요.', 2600); };
+      var fallback = function () {
+        var ok = false;
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+          document.body.appendChild(ta); ta.focus(); ta.select();
+          ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e) { ok = false; }
+        if (ok) done(); else toast('복사가 안 돼요', 2000);
+      };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+        else fallback();
+      } catch (e) { fallback(); }
+    });
+
+    setTimeout(fit, 60);
+    setTimeout(fit, 400);
+  }
+
+  function buildPopupDoc() {
+    var light = detectLightTheme();
+    var cfgJson = JSON.stringify({
+      site: cfg.site || '', label: contextLabel(), light: !!light, version: VERSION, tab: tabId,
+      channel: SYNC_CHANNEL, winW: POPUP_W, winH: POPUP_H, bigW: POPUP_BIG_W, bigH: POPUP_BIG_H
+    }).replace(/</g, '\\u003c');
+
+    var liveColors = [
+      ['#EF4444', '빨강', true], ['#FACC15', '노랑', false], ['#3B82F6', '파랑', false],
+      ['#22C55E', '초록', false], ['#FFFFFF', '흰색', false], ['#111827', '검정', false]
+    ].map(function (c) {
+      return '<button type="button" class="wtb-live-sw' + (c[2] ? ' is-on' : '') + '" data-wtb-live-color="' + c[0] + '" style="--c:' + c[0] + '" aria-label="' + c[1] + '" aria-pressed="' + (c[2] ? 'true' : 'false') + '" title="' + c[1] + '"></button>';
+    }).join('');
+
+    var popCss = [
+      'html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0C0D12; }',
+      'body.wtb-light { background: #EEF0F4; }',
+      '#wtbRoot.wtb-pop-doc .wtb-dock { left: 50%; top: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); align-items: center; max-width: none; gap: 8px; }',
+      '#wtbRoot.wtb-pop-doc .wtb-bar { width: max-content; min-width: 0; max-width: none; cursor: default; animation: none; transform-origin: center center; }',
+      '#wtbRoot.wtb-pop-doc .wtb-bar-btns { width: auto; }',
+      '#wtbRoot.wtb-pop-doc .wtb-tool { flex: 0 0 auto; width: 62px; height: 58px; padding: 0 2px; }',
+      '#wtbRoot.wtb-pop-doc .wtb-bar-head { padding-left: 4px; }',
+      '#wtbRoot.wtb-pop-doc .wtb-bar-head .wtb-bar-hide { margin-left: 0; }',
+      '#wtbRoot .wtb-conn { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--wtb-fg-2); white-space: nowrap; pointer-events: none; }',
+      '#wtbRoot .wtb-conn i { display: block; width: 7px; height: 7px; border-radius: 50%; background: #34D399; box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.22); }',
+      '#wtbRoot .wtb-conn[data-state="off"] i { background: #F59E0B; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22); }',
+      '#wtbRoot.wtb-pop-doc .wtb-modal { z-index: 30; }'
+    ].join('\n');
+
+    return [
+      '<!doctype html>',
+      '<html lang="ko"><head><meta charset="utf-8">',
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      '<title>' + esc('내 도구 박스 · ' + contextLabel()) + '</title>',
+      '<style id="wtbStyle">' + CSS + '\n' + popCss + '</style>',
+      '</head>',
+      '<body' + (light ? ' class="wtb-light"' : '') + '>',
+      '<div id="wtbRoot" class="wtb-root wtb-pop-doc' + (light ? ' wtb-light' : '') + '" data-wtb-site="' + esc(cfg.site || '') + '">',
+      '<div class="wtb-dock" id="wtbDock">',
+      '  <div class="wtb-bar" id="wtbBar">',
+      '    <div class="wtb-bar-head">',
+      '      <span class="wtb-grip" aria-hidden="true">' + ICON.grip + '</span>',
+      '      <span class="wtb-bar-title">' + ICON.tool + '도구</span>',
+      '      <span class="wtb-conn" id="wtbConn" data-state="off"><i></i>연결됨</span>',
+      '      <button type="button" class="wtb-bar-hide" id="wtbHideBtn" aria-label="도구 창 닫기" title="닫기">' + ICON.close + '</button>',
+      '    </div>',
+      '    <div class="wtb-bar-btns">',
+      '      <button type="button" class="wtb-tool wtb-tool-url" id="wtbPopUrl" title="URL 생성" aria-label="URL 생성"><span class="wtb-tool-ic">' + ICON.link + '</span><span class="wtb-tool-label">URL</span></button>',
+      '      <button type="button" class="wtb-tool wtb-tool-idea" id="wtbPopIdea" title="아이디어 찬스 — 표시하고 제안" aria-label="아이디어 찬스"><span class="wtb-tool-ic">' + ICON.bulb + '</span><span class="wtb-tool-label">아이디어</span></button>',
+      '      <button type="button" class="wtb-tool wtb-tool-cap" id="wtbPopCap" title="화면 캡처" aria-label="화면 캡처"><span class="wtb-tool-ic">' + ICON.capture + '</span><span class="wtb-tool-label">캡처</span></button>',
+      '      <button type="button" class="wtb-tool wtb-tool-rec" id="wtbPopRec" title="영상 수정 — 화면 녹화 (이 창에서 실행 · 새로고침과 무관)" aria-label="영상 수정"><span class="wtb-tool-ic">' + ICON.video + '</span><span class="wtb-rec-ind" aria-hidden="true"></span><span class="wtb-tool-label" id="wtbPopRecLbl">영상 수정</span></button>',
+      '      <span class="wtb-sep" aria-hidden="true"></span>',
+      '      <button type="button" class="wtb-tool wtb-tool-live" id="wtbPopPen" aria-pressed="false" title="화면에 바로 그리기" aria-label="펜"><span class="wtb-tool-ic">' + ICON.pen + '</span><span class="wtb-tool-label">펜</span></button>',
+      '      <button type="button" class="wtb-tool wtb-tool-pin" id="wtbPopPin" aria-pressed="false" title="핀 — 번호 점으로 가리키고 화살표로 연결" aria-label="핀"><span class="wtb-tool-ic">' + ICON.pin + '</span><span class="wtb-tool-label">핀</span></button>',
+      '    </div>',
+      '    <div class="wtb-live-bar" id="wtbLiveBar" role="group" aria-label="펜 색상" hidden>',
+      '      <div class="wtb-live-colors">' + liveColors + '</div>',
+      '      <div class="wtb-live-actions">',
+      '        <button type="button" class="wtb-live-act" id="wtbPopLiveUndo" aria-label="되돌리기" title="되돌리기" aria-disabled="true">' + ICON.undo + '되돌리기</button>',
+      '        <button type="button" class="wtb-live-act" id="wtbPopLiveClear" aria-label="지우기" title="지우기">지우기</button>',
+      '        <button type="button" class="wtb-live-act wtb-live-close" id="wtbPopLiveClose" aria-label="펜 종료" title="종료">종료</button>',
+      '      </div>',
+      '    </div>',
+      '  </div>',
+      '</div>',
+      '<div class="wtb-modal" id="wtbPopRecModal" role="dialog" aria-modal="true" aria-labelledby="wtbPopRecTitle" hidden>',
+      '  <div class="wtb-card wtb-card-wide">',
+      '    <div class="wtb-head">',
+      '      <div class="wtb-title" id="wtbPopRecTitle">영상 수정</div>',
+      '      <button type="button" class="wtb-btn" id="wtbPopRecX" aria-label="닫기">' + ICON.close + '</button>',
+      '    </div>',
+      '    <div class="wtb-rec-stage"><video id="wtbPopRecVideo" controls playsinline></video></div>',
+      '    <div class="wtb-foot">',
+      '      <span class="wtb-spacer"></span>',
+      '      <button type="button" class="wtb-btn wtb-btn-copy" id="wtbPopRecCopy">요청 문구 복사</button>',
+      '      <button type="button" class="wtb-btn wtb-btn-primary" id="wtbPopRecDl">영상 저장</button>',
+      '      <button type="button" class="wtb-btn" id="wtbPopRecClose">닫기</button>',
+      '    </div>',
+      '  </div>',
+      '</div>',
+      '<div class="wtb-toast" id="wtbToast" role="status" aria-live="polite"></div>',
+      '</div>',
+      '<script>(' + popupRuntime.toString() + ')(' + cfgJson + ');<\/script>',
+      '</body></html>'
+    ].join('\n');
+  }
+
+  function restoreBoxState() {
+    try {
+      if (safeLSGet(BOX_OPEN_KEY) !== '1') return;
+      if (isTouchDevice() || safeLSGet(POPUP_BLOCKED_KEY) === '1') openBox();
+    } catch (e) {}
+  }
+
   function mount() {
     if (mounted) return true;
     if (!document.body) return false;
@@ -3345,16 +3973,20 @@
     syncTheme();
     bindEvents();
     bindThemeWatch();
+    initSync();
+    restoreBoxState();
     return true;
   }
 
   function unmount() {
     if (!mounted) return;
+    closeSync(true);
     // 녹화 중이면 조용히 정리
     if (rec.on || rec.mr) {
       rec.silent = true;
       try { clearInterval(rec.timer); clearInterval(rec.frameTimer); } catch (e) {}
       try { if (rec.mr && rec.mr.state !== 'inactive') rec.mr.stop(); } catch (e) {}
+      stopRecTracks();
       rec.on = false; rec.mr = null;
       if (rec.url) { try { URL.revokeObjectURL(rec.url); } catch (e) {} rec.url = ''; }
     }
@@ -3387,6 +4019,7 @@
     if (pill) { pill.hidden = true; pill.setAttribute('aria-expanded', 'true'); }
     applySavedBoxPos();
     if (pin.on) positionPinBar();
+    safeLSSet(BOX_OPEN_KEY, '1');
   }
 
   function closeBox() {
@@ -3398,6 +4031,7 @@
     var boxRoot = $(ROOT_ID);
     if (boxRoot) boxRoot.classList.remove('wtb-box-open');
     if (pin.on) positionPinBar();
+    safeLSSet(BOX_OPEN_KEY, '0');
   }
 
   function toggleBox() {
@@ -3463,6 +4097,8 @@
     openCapture: function () { return openCapture('capture'); },
     openIdea: function () { return openCapture('idea'); },
     toggleRecord: toggleRecord,
+    openPopup: tryOpenPopup,
+    isPopupAlive: function () { return popupAlive; },
     togglePin: function () { setPinMode(!pin.on); },
     setPinMode: setPinMode,
     getPinState: function () { return { on: pin.on, density: pinDensity(), count: pinCount(), sel: pin.sel, items: pin.items.slice(), zone: pin.zone ? { nodes: pin.zone.nodes.slice(), area: pin.zone.area } : null, grid: { x: pin.gridX, y: pin.gridY }, color: { locked: pinColor.locked, hover: pinColor.hover, opacity: pinColor.opacity, mode: pinColor.mode, picker: pinColor.picker } }; },
