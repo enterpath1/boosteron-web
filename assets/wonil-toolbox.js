@@ -1,9 +1,10 @@
 /*!
  * wonil-toolbox.js — WONIL 공통 🧰 내 도구 박스 (관리자·직원 전용)
- * v1.6.2 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표 + 전체 핀 격자 통째 드래그 + 닫힌 영역 실시간 컬러 미리보기(화살표 방향 무관) + 20×10 (200) 극정밀 격자 + 화살표 거리(px·cm) 표시 + 200 점 넉넉한 호버·클릭 히트 영역
+ * v1.6.3 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표 + 전체 핀 격자 통째 드래그 + 닫힌 영역 실시간 컬러 미리보기(화살표 방향 무관) + 20×10 (200) 극정밀 격자 + 화살표 거리(px·cm) 표시 + 200 점 넉넉한 호버·클릭 히트 영역
  * v1.6.0 추가 — 별도 슬림 팝업 창 분리: pc 도크를 window.open 팝업 창으로 띄워 메인 페이지를 새로고침(F5)·이동해도 도구 창과 🔴 영상 수정(getDisplayMedia) 녹화가 끊기지 않는다. 팝업 ↔ 메인은 BroadcastChannel('wonil-toolbox-sync') 양방향 연동 · 팝업 차단·모바일은 인라인 독 폴백 + localStorage 열림 상태 복원.
  * v1.6.1 — 🔴 영상 수정을 인라인·팝업 모두 실제 화면 캡처(getDisplayMedia + MediaRecorder) 우선으로 바꿈(DOM 스냅샷은 <video> 픽셀을 못 그려 빈 박스·티커 overflow 로 찌그러졌음) · getDisplayMedia 미지원 환경만 DOM 캔버스로 폴백 + 안내 · 📸 화면 캡처 캔버스 폭을 documentElement.clientWidth 로 잘라 가로 overflow 에 안 찌그러짐
  * v1.6.2 — 팝업 🔴 영상 수정 녹화 창 수정: Chrome 은 getDisplayMedia() 를 호출한 창 크기로 공유 선택 창을 그려 슬림 팝업(452×190)에서 부르면 목록이 찌그러지고 '공유'가 막혔다 → opener(원래 큰 창)가 살아 있으면 window.opener.focus() 후 opener.navigator.mediaDevices.getDisplayMedia(...) 를 직접 호출해 선택 창이 큰 창 중앙에 정상 크기로 뜨게 함 · 실패·권한 오류 시에만 팝업을 임시 720×560 로 키워(resizeTo) 이 창에서 다시 시도하고 복원 · 옵션에 preferCurrentTab:true · selfBrowserSurface:'include' · surfaceSwitching:'include' · frameRate ideal/max 30 적용(현재 보고 있는 탭이 기본 선택) · opener 리로드로 stream 트랙이 ended 되면 기존 stopRec→finishRec 미리보기로 안전 종료·자동 보관
+ * v1.6.3 — 팝업 🔴 영상 수정 미리보기 화면 수정: 팝업 <video id="wtbPopRecVideo"> 가 #wtbRecVideo 전용 CSS 를 못 받아 원본 해상도로 넘쳐 잘리고 컨트롤 바가 가려지던 문제 → 두 영상 공용 셀렉터(#wtbRecVideo, #wtbPopRecVideo)에 object-fit:contain · width/height 100% · max-height:100% · background:#000 적용 · 모달을 flex column(header 고정 + .wtb-rec-stage flex:1 min-height:0 overflow hidden + footer 고정) · 카드 고정 높이(.wtb-rec-card height:94vh·max 760px)로 컨트롤 바가 아래로 밀려 잘리지 않게 함 · controls·playsinline·preload="metadata" 보장 · 헤더 옆에 길이·해상도·용량(00:08 · 1280×720 · 1.2MB) 작게 표시 · 팝업 미리보기 열면 window.resizeTo(Math.max(w,860), Math.max(h,620)) 를 screen.availWidth/availHeight 로 clamp 해 키우고 닫기(닫기·×·ESC) 시 452×190 슬림 바 크기로 복원 · v1.6.2 opener getDisplayMedia·720×560 폴백·preferCurrentTab 등 그대로
  *
  * ── 쓰는 법 ────────────────────────────────────────────────────────────────
  *   <script src="/assets/wonil-toolbox.js"></script>
@@ -38,7 +39,7 @@
 
   if (global.WonilToolbox && global.WonilToolbox.__isWonilToolbox) return;
 
-  var VERSION = '1.6.2';
+  var VERSION = '1.6.3';
   var ROOT_ID = 'wtbRoot';
   var BOX_POS_KEY = 'wtb_box_pos_v1';
   var PIN_BAR_POS_KEY = 'wtb_pin_bar_pos_v1';
@@ -51,7 +52,7 @@
   var POPUP_BLOCKED_KEY = 'wtb_popup_blocked_v1';
   var TAB_ID_KEY = 'wtb_tab_id_v1';
   var POPUP_W = 452, POPUP_H = 190;        /* 슬림 가로 독 팝업 창 크기 (실측 후 확정) */
-  var POPUP_BIG_W = 680, POPUP_BIG_H = 580; /* 녹화 결과 미리보기 때 잠깐 키우는 크기 */
+  var POPUP_BIG_W = 860, POPUP_BIG_H = 620; /* v1.6.3 — 녹화 결과 미리보기 때 키우는 최소 크기 (screen.avail 안으로 clamp) */
   var POPUP_MIN_W = 720, POPUP_MIN_H = 560; /* v1.6.2 — 폴백 시 공유 선택 창이 찌그러지지 않을 최소 크기 */
 
   /* 소유자 전용 — 이 이메일(소문자·앞뒤 공백 제거 후 정확히 일치)로 로그인했을 때만 박스를 켠다.
@@ -384,9 +385,11 @@
     "#wtbRoot .wtb-swatch { width: 24px; height: 24px; padding: 0; border-radius: 999px; background: var(--c); border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.30); }",
     "#wtbRoot.wtb-light .wtb-swatch { box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.22); }",
     "#wtbRoot .wtb-swatch.is-on { box-shadow: 0 0 0 2px var(--wtb-ring), 0 0 0 3.5px var(--c); }",
-    "#wtbRoot .wtb-rec-stage { position: relative; flex: 1 1 auto; min-height: 160px; max-height: 66vh; overflow: hidden; border-radius: 14px; border: 1px solid var(--wtb-card-line); background: #000; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; }",
-    "#wtbRoot #wtbRecVideo { width: 100%; height: 100%; max-height: 64vh; object-fit: contain; display: block; background: #000; }",
+    "#wtbRoot .wtb-rec-card { height: 94vh; max-height: 760px; }",
+    "#wtbRoot .wtb-rec-stage { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: 14px; border: 1px solid var(--wtb-card-line); background: #000; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; }",
+    "#wtbRoot #wtbRecVideo, #wtbRoot #wtbPopRecVideo { width: 100%; height: 100%; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; object-position: center center; display: block; background: #000; }",
     "#wtbRoot #wtbRecCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; pointer-events: none; }",
+    "#wtbRoot .wtb-rec-meta { margin-left: auto; margin-right: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.01em; color: var(--wtb-fg-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }",
     "",
     "#wtbRoot .wtb-url-lead { margin: 0 0 12px; font-size: 12.5px; color: var(--wtb-fg-2); line-height: 1.6; flex: 0 0 auto; }",
     "#wtbRoot .wtb-url-input { width: 100%; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--wtb-field-line) !important; background: var(--wtb-field); color: var(--wtb-fg); font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }",
@@ -790,13 +793,14 @@
 
       // ── 영상 수정(녹화) 모달 ──────────────────────────────────────────
       '<div class="wtb-modal" id="wtbRecModal" role="dialog" aria-modal="true" aria-labelledby="wtbRecTitle" hidden>',
-      '  <div class="wtb-card wtb-card-wide">',
+      '  <div class="wtb-card wtb-card-wide wtb-rec-card">',
       '    <div class="wtb-head">',
       '      <div class="wtb-title" id="wtbRecTitle">영상 수정</div>',
+      '      <span class="wtb-rec-meta" id="wtbRecMeta"></span>',
       '      <button type="button" class="wtb-btn" data-wtb-close="rec" aria-label="닫기">' + ICON.close + '</button>',
       '    </div>',
       '    <div class="wtb-rec-stage">',
-      '      <video id="wtbRecVideo" controls playsinline></video>',
+      '      <video id="wtbRecVideo" controls playsinline preload="metadata"></video>',
       '      <canvas id="wtbRecCanvas"></canvas>',
       '    </div>',
       '    <div class="wtb-penbar" id="wtbRecPenBar" hidden>',
@@ -1942,17 +1946,52 @@
     }
   }
 
+  function recDurText(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    var t = Math.round(sec);
+    return (Math.floor(t / 60) < 10 ? '0' : '') + Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60);
+  }
+
+  function recSizeText(bytes) {
+    if (!(bytes > 0)) return '';
+    if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + 'MB';
+    if (bytes >= 1024) return Math.max(1, Math.round(bytes / 1024)) + 'KB';
+    return bytes + 'B';
+  }
+
+  /* v1.6.3 — 헤더 옆 작은 정보: 길이(00:08) · 해상도(1280×720) · 용량(1.2MB) */
+  function updateRecMeta(elId, video, bytes, fallbackSecs) {
+    var el = $(elId);
+    if (!el) return;
+    var parts = [];
+    var sec = 0;
+    if (video) { try { if (isFinite(video.duration) && video.duration > 0) sec = video.duration; } catch (e) {} }
+    if (!sec && fallbackSecs > 0) sec = fallbackSecs;
+    if (sec > 0) parts.push(recDurText(sec));
+    if (video && video.videoWidth > 0) parts.push(video.videoWidth + '×' + video.videoHeight);
+    var sz = recSizeText(bytes);
+    if (sz) parts.push(sz);
+    el.textContent = parts.join(' · ');
+  }
+
   function recFinish() {
     stopRecTracks();
     var type = rec.mime || 'video/webm';
     if (rec.url) { try { URL.revokeObjectURL(rec.url); } catch (e) {} }
     var blob = new Blob(rec.chunks, { type: type });
     rec.url = URL.createObjectURL(blob);
+    rec.bytes = blob.size;
+    rec.durSecs = rec.start ? Math.max(0, (Date.now() - rec.start) / 1000) : 0;
     if (rec.silent) { rec.silent = false; return; }
     var v = $('wtbRecVideo');
     if (v) {
+      try { v.controls = true; v.playsInline = true; } catch (e) {}
       v.src = rec.url;
-      v.onloadeddata = function () { try { if (v.currentTime === 0) v.currentTime = 0.1; } catch (e) {} };
+      var onMeta = function () { updateRecMeta('wtbRecMeta', v, rec.bytes, rec.durSecs); };
+      v.onloadedmetadata = onMeta;
+      v.onloadeddata = function () { onMeta(); try { if (v.currentTime === 0) v.currentTime = 0.1; } catch (e) {} };
+      try { v.currentTime = 0.1; } catch (e) {}
+      onMeta();
     }
     rec.strokes = []; rec.cur = null; rec.penOn = false;
     setRecPen(false);
@@ -3902,6 +3941,34 @@
       try { if (rec.mr && rec.mr.state !== 'inactive') rec.mr.stop(); } catch (e) { finishRec(); }
       stopTracks();
     }
+    function recDurText(sec) { if (!isFinite(sec) || sec < 0) sec = 0; var t = Math.round(sec); return p2(Math.floor(t / 60)) + ':' + p2(t % 60); }
+    function recSizeText(bytes) { if (!(bytes > 0)) return ''; if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + 'MB'; if (bytes >= 1024) return Math.max(1, Math.round(bytes / 1024)) + 'KB'; return bytes + 'B'; }
+    /* v1.6.3 — 헤더 옆 작은 정보: 길이(00:08) · 해상도(1280×720) · 용량(1.2MB) */
+    function updateRecMeta() {
+      var el = $('wtbPopRecMeta'); if (!el) return;
+      var v = $('wtbPopRecVideo');
+      var parts = [];
+      var sec = 0;
+      if (v) { try { if (isFinite(v.duration) && v.duration > 0) sec = v.duration; } catch (e) {} }
+      if (!sec && rec.durSecs > 0) sec = rec.durSecs;
+      if (sec > 0) parts.push(recDurText(sec));
+      if (v && v.videoWidth > 0) parts.push(v.videoWidth + '×' + v.videoHeight);
+      var sz = recSizeText(rec.bytes);
+      if (sz) parts.push(sz);
+      el.textContent = parts.join(' · ');
+    }
+    /* v1.6.3 — 미리보기 열면 창을 최소 860×620 로 키운다 (screen.avail 안으로 clamp) */
+    function resizePreview() {
+      try {
+        var sw = (window.screen && window.screen.availWidth) || 0;
+        var sh = (window.screen && window.screen.availHeight) || 0;
+        var w = Math.max(window.outerWidth || cfg.winW || 0, cfg.bigW || 860);
+        var h = Math.max(window.outerHeight || cfg.winH || 0, cfg.bigH || 620);
+        if (sw > 0) w = Math.min(w, sw);
+        if (sh > 0) h = Math.min(h, sh);
+        window.resizeTo(w, h);
+      } catch (e) {}
+    }
     function finishRec() {
       /* MediaRecorder 가 스스로 멈춘 경우(트랙 ended 등)에도 UI·타이머를 반드시 정리하고 미리보기로 보관한다 */
       var autoStopped = rec.on;
@@ -3916,10 +3983,19 @@
       var type = rec.mime || 'video/webm';
       var blob = new Blob(rec.chunks, { type: type });
       rec.url = URL.createObjectURL(blob);
+      rec.bytes = blob.size;
+      rec.durSecs = rec.start ? Math.max(0, (Date.now() - rec.start) / 1000) : 0;
       var v = $('wtbPopRecVideo');
-      if (v) { v.src = rec.url; try { v.currentTime = 0.1; } catch (e) {} }
+      if (v) {
+        try { v.controls = true; v.playsInline = true; } catch (e) {}
+        v.src = rec.url;
+        v.onloadedmetadata = updateRecMeta;
+        v.onloadeddata = function () { updateRecMeta(); try { if (v.currentTime === 0) v.currentTime = 0.1; } catch (e) {} };
+        try { v.currentTime = 0.1; } catch (e) {}
+      }
+      updateRecMeta();
       var m = $('wtbPopRecModal'); if (m) m.hidden = false;
-      try { window.resizeTo(cfg.bigW, cfg.bigH); } catch (e) {}
+      resizePreview();
       setTimeout(fit, 120);
       if (autoStopped) toast('화면 공유가 끝나 녹화를 마쳤어요 — 영상 저장으로 보관하세요', 3000);
     }
@@ -3930,6 +4006,12 @@
       try { window.resizeTo(cfg.winW, cfg.winH); } catch (e) {}
       setTimeout(fit, 120);
     }
+    window.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' || ev.key === 'Esc' || ev.keyCode === 27) {
+        var m = $('wtbPopRecModal');
+        if (m && !m.hidden) { try { ev.preventDefault(); } catch (e) {} closeRecPreview(); }
+      }
+    });
     bind('wtbPopRecClose', closeRecPreview);
     bind('wtbPopRecX', closeRecPreview);
     bind('wtbPopRecDl', function () {
@@ -4031,12 +4113,13 @@
       '  </div>',
       '</div>',
       '<div class="wtb-modal" id="wtbPopRecModal" role="dialog" aria-modal="true" aria-labelledby="wtbPopRecTitle" hidden>',
-      '  <div class="wtb-card wtb-card-wide">',
+      '  <div class="wtb-card wtb-card-wide wtb-rec-card">',
       '    <div class="wtb-head">',
       '      <div class="wtb-title" id="wtbPopRecTitle">영상 수정</div>',
+      '      <span class="wtb-rec-meta" id="wtbPopRecMeta"></span>',
       '      <button type="button" class="wtb-btn" id="wtbPopRecX" aria-label="닫기">' + ICON.close + '</button>',
       '    </div>',
-      '    <div class="wtb-rec-stage"><video id="wtbPopRecVideo" controls playsinline></video></div>',
+      '    <div class="wtb-rec-stage"><video id="wtbPopRecVideo" controls playsinline preload="metadata"></video></div>',
       '    <div class="wtb-foot">',
       '      <span class="wtb-spacer"></span>',
       '      <button type="button" class="wtb-btn wtb-btn-copy" id="wtbPopRecCopy">요청 문구 복사</button>',
