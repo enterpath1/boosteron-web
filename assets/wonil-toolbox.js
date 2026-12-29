@@ -1,9 +1,10 @@
 /*!
  * wonil-toolbox.js — WONIL 공통 🧰 내 도구 박스 (관리자·직원 전용)
- * v1.6.3 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표 + 전체 핀 격자 통째 드래그 + 닫힌 영역 실시간 컬러 미리보기(화살표 방향 무관) + 20×10 (200) 극정밀 격자 + 화살표 거리(px·cm) 표시 + 200 점 넉넉한 호버·클릭 히트 영역
+ * v1.6.4 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표 + 전체 핀 격자 통째 드래그 + 닫힌 영역 실시간 컬러 미리보기(화살표 방향 무관) + 20×10 (200) 극정밀 격자 + 화살표 거리(px·cm) 표시 + 200 점 넉넉한 호버·클릭 히트 영역 + [모두 선택] 모드
  * v1.6.0 추가 — 별도 슬림 팝업 창 분리: pc 도크를 window.open 팝업 창으로 띄워 메인 페이지를 새로고침(F5)·이동해도 도구 창과 🔴 영상 수정(getDisplayMedia) 녹화가 끊기지 않는다. 팝업 ↔ 메인은 BroadcastChannel('wonil-toolbox-sync') 양방향 연동 · 팝업 차단·모바일은 인라인 독 폴백 + localStorage 열림 상태 복원.
  * v1.6.1 — 🔴 영상 수정을 인라인·팝업 모두 실제 화면 캡처(getDisplayMedia + MediaRecorder) 우선으로 바꿈(DOM 스냅샷은 <video> 픽셀을 못 그려 빈 박스·티커 overflow 로 찌그러졌음) · getDisplayMedia 미지원 환경만 DOM 캔버스로 폴백 + 안내 · 📸 화면 캡처 캔버스 폭을 documentElement.clientWidth 로 잘라 가로 overflow 에 안 찌그러짐
  * v1.6.2 — 팝업 🔴 영상 수정 녹화 창 수정: Chrome 은 getDisplayMedia() 를 호출한 창 크기로 공유 선택 창을 그려 슬림 팝업(452×190)에서 부르면 목록이 찌그러지고 '공유'가 막혔다 → opener(원래 큰 창)가 살아 있으면 window.opener.focus() 후 opener.navigator.mediaDevices.getDisplayMedia(...) 를 직접 호출해 선택 창이 큰 창 중앙에 정상 크기로 뜨게 함 · 실패·권한 오류 시에만 팝업을 임시 720×560 로 키워(resizeTo) 이 창에서 다시 시도하고 복원 · 옵션에 preferCurrentTab:true · selfBrowserSurface:'include' · surfaceSwitching:'include' · frameRate ideal/max 30 적용(현재 보고 있는 탭이 기본 선택) · opener 리로드로 stream 트랙이 ended 되면 기존 stopRec→finishRec 미리보기로 안전 종료·자동 보관
+ * v1.6.4 — 핀 → 컬러 스트립 [글자 색] 옆에 [모두 선택] 모드 추가: 고른 색으로 닫힌 영역 안의 글자(color) · 테두리/가로선(border-color·outline-color) · 작은 포인트 배경(버튼·배지·칩·알약·강조 바 — 큰 섹션·페이지 캔버스 제외) · 인라인 SVG(fill·stroke) 색을 한꺼번에 바꿔 전체 색감을 미리 본다. 배경을 바꾼 버튼 위 글자·아이콘은 밝기에 따라 흑/백으로 자동 대비. 원본 <img>·.png/.webp 로고·<video> 는 절대 건드리지 않는다. 바꾼 인라인 속성은 전부 저장해 두었다가 색을 풀거나 지우기/종료하면 100% 원래대로 복원.
  * v1.6.3 — 팝업 🔴 영상 수정 미리보기 화면 수정: 팝업 <video id="wtbPopRecVideo"> 가 #wtbRecVideo 전용 CSS 를 못 받아 원본 해상도로 넘쳐 잘리고 컨트롤 바가 가려지던 문제 → 두 영상 공용 셀렉터(#wtbRecVideo, #wtbPopRecVideo)에 object-fit:contain · width/height 100% · max-height:100% · background:#000 적용 · 모달을 flex column(header 고정 + .wtb-rec-stage flex:1 min-height:0 overflow hidden + footer 고정) · 카드 고정 높이(.wtb-rec-card height:94vh·max 760px)로 컨트롤 바가 아래로 밀려 잘리지 않게 함 · controls·playsinline·preload="metadata" 보장 · 헤더 옆에 길이·해상도·용량(00:08 · 1280×720 · 1.2MB) 작게 표시 · 팝업 미리보기 열면 window.resizeTo(Math.max(w,860), Math.max(h,620)) 를 screen.availWidth/availHeight 로 clamp 해 키우고 닫기(닫기·×·ESC) 시 452×190 슬림 바 크기로 복원 · v1.6.2 opener getDisplayMedia·720×560 폴백·preferCurrentTab 등 그대로
  *
  * ── 쓰는 법 ────────────────────────────────────────────────────────────────
@@ -39,7 +40,7 @@
 
   if (global.WonilToolbox && global.WonilToolbox.__isWonilToolbox) return;
 
-  var VERSION = '1.6.3';
+  var VERSION = '1.6.4';
   var ROOT_ID = 'wtbRoot';
   var BOX_POS_KEY = 'wtb_box_pos_v1';
   var PIN_BAR_POS_KEY = 'wtb_pin_bar_pos_v1';
@@ -738,6 +739,7 @@
       '    <button type="button" class="wtb-pcb-m is-on" data-wtb-pcb-mode="fill" aria-pressed="true" title="영역 안을 색으로 채우기">배경 채우기</button>',
       '    <button type="button" class="wtb-pcb-m" data-wtb-pcb-mode="stroke" aria-pressed="false" title="영역 테두리를 색으로 강조">테두리 강조</button>',
       '    <button type="button" class="wtb-pcb-m" data-wtb-pcb-mode="text" aria-pressed="false" title="영역 안 글자의 색을 선택한 색으로">글자 색</button>',
+      '    <button type="button" class="wtb-pcb-m" data-wtb-pcb-mode="all" aria-pressed="false" title="영역 안 글자·버튼 배경·테두리·가로선·아이콘 색을 한꺼번에">모두 선택</button>',
       '  </div>',
       '</div>',
 
@@ -2528,6 +2530,11 @@
       try {
         if (orig.value) el.style.setProperty('color', orig.value, orig.priority);
         else el.style.removeProperty('color');
+        if (!orig.had && el.style.length === 0) {
+          el.getAttribute('style');
+          el.removeAttribute('style');
+          if (el.hasAttribute('style') && el.style.length === 0) el.removeAttribute('style');
+        }
       } catch (e) {}
     });
     pinTextSaved.clear();
@@ -2538,10 +2545,195 @@
     var targets = pinCollectTextTargets(pin.zone);
     for (var i = 0; i < targets.length; i++) {
       var el = targets[i];
-      pinTextSaved.set(el, { value: el.style.getPropertyValue('color'), priority: el.style.getPropertyPriority('color') });
+      pinTextSaved.set(el, { value: el.style.getPropertyValue('color'), priority: el.style.getPropertyPriority('color'), had: el.hasAttribute('style') });
       el.style.setProperty('color', col, 'important');
     }
     return targets.length;
+  }
+
+  /* v1.6.4 — 모두 선택 모드: 닫힌 영역 안의 글자 · 테두리/가로선 · 작은 포인트 배경 · 인라인 SVG 색을
+     고른 색으로 한꺼번에 바꿔 전체 색감을 미리 본다. 바꾼 인라인 속성은 전부 저장해 두었다가
+     색을 풀거나 지우기/종료하면 원래대로 100% 되돌린다. <img>·<video>·로고 이미지는 건드리지 않는다. */
+  var pinAllSaved = new Map();
+  function pinLuma(rgb) {
+    if (!rgb) return 0.5;
+    var f = function (v) { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(rgb.r) + 0.7152 * f(rgb.g) + 0.0722 * f(rgb.b);
+  }
+  function pinParseCssColor(s) {
+    if (!s) return null;
+    var m = String(s).match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s\/]+([\d.]+))?\s*\)/i);
+    if (!m) return null;
+    return { r: Math.round(Number(m[1])), g: Math.round(Number(m[2])), b: Math.round(Number(m[3])), a: m[4] == null ? 1 : Number(m[4]) };
+  }
+  function pinCssRgba(rgb, a) {
+    return 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+  }
+  function pinAllSaveProp(el, prop) {
+    var rec = pinAllSaved.get(el);
+    if (!rec) { rec = { __had: el.hasAttribute('style') }; pinAllSaved.set(el, rec); }
+    if (!Object.prototype.hasOwnProperty.call(rec, prop)) rec[prop] = { v: el.style.getPropertyValue(prop), p: el.style.getPropertyPriority(prop) };
+  }
+  function pinAllSet(el, prop, val) {
+    try {
+      pinAllSaveProp(el, prop);
+      el.style.setProperty(prop, val, 'important');
+    } catch (e) {}
+  }
+  function pinAllRestoreAll() {
+    if (!pinAllSaved.size) return;
+    pinAllSaved.forEach(function (rec, el) {
+      for (var prop in rec) {
+        if (prop === '__had') continue;
+        try {
+          if (rec[prop].v) el.style.setProperty(prop, rec[prop].v, rec[prop].p);
+          else el.style.removeProperty(prop);
+        } catch (e) {}
+      }
+      try {
+        if (!rec.__had && el.style.length === 0) {
+          /* Blink: CSSOM 변경을 style 속성에 먼저 동기화시킨 뒤 지워야 빈 style="" 속성이 남지 않는다 */
+          el.getAttribute('style');
+          el.removeAttribute('style');
+          if (el.hasAttribute('style') && el.style.length === 0) el.removeAttribute('style');
+        }
+      } catch (e) {}
+    });
+    pinAllSaved.clear();
+  }
+  function pinAllContrastTarget(bgRgb) {
+    return pinLuma(bgRgb) > 0.46 ? '#0B0D0E' : '#FFFFFF';
+  }
+  function pinAllApply(col) {
+    pinAllRestoreAll();
+    if (!pin.on || !pin.zone || pinColor.mode !== 'all' || !col) return 0;
+    var zone = pin.zone, pts = [], i;
+    for (i = 0; i < zone.nodes.length; i++) pts.push(pinPos(zone.nodes[i]));
+    var polyArea = 0;
+    for (i = 0; i < pts.length; i++) {
+      var pa = pts[i], pb = pts[(i + 1) % pts.length];
+      polyArea += pa.x * pb.y - pb.x * pa.y;
+    }
+    polyArea = Math.abs(polyArea) / 2;
+    var maxBgArea = Math.max(3000, Math.min(28000, polyArea * 0.18));
+    var chosenRgb = pinHexRgb(col) || { r: 0, g: 0, b: 0 };
+    var chosenSolid = pinHexRgba(col, 1);
+    var chosenContrast = pinAllContrastTarget(chosenRgb);
+    var root = document.body;
+    if (!root) return 0;
+    var op = Math.max(0.1, Math.min(1, Number(pinColor.opacity) || 0.35));
+    var skip = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, TITLE: 1, META: 1, LINK: 1, HEAD: 1, BR: 1, WBR: 1, OPTION: 1, OPTGROUP: 1, DATALIST: 1, IMG: 1, VIDEO: 1, AUDIO: 1, CANVAS: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, PICTURE: 1, SOURCE: 1, TRACK: 1, MAP: 1, AREA: 1 };
+    var textEls = [], zoneEls = [], svgRoots = [];
+    function inZone(r) {
+      if (!r || r.width < 1 || r.height < 1) return false;
+      return pinPointInPoly(r.left + r.width / 2, r.top + r.height / 2, pts);
+    }
+    function visibleCs(el) {
+      var cs = getComputedStyle(el);
+      if (!cs) return null;
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || Number(cs.opacity) === 0) return null;
+      return cs;
+    }
+    function walk(el) {
+      if (!el || el.nodeType !== 1) return;
+      if (el.id === ROOT_ID) return;
+      var tag = el.tagName ? String(el.tagName).toUpperCase() : '';
+      if (el.namespaceURI && el.namespaceURI.indexOf('svg') !== -1) {
+        if (visibleCs(el) && inZone(el.getBoundingClientRect())) svgRoots.push(el);
+        return;
+      }
+      if (skip[tag]) return;
+      var cs = visibleCs(el);
+      if (!cs) return;
+      var r = el.getBoundingClientRect();
+      if (inZone(r)) {
+        zoneEls.push({ el: el, r: r, cs: cs, tag: tag });
+        if (pinHasDirectText(el)) textEls.push(el);
+      }
+      var ch = el.children;
+      for (var k = 0; k < ch.length; k++) walk(ch[k]);
+    }
+    walk(root);
+
+    var bgContrast = new Map(); /* 배경을 바꾼 요소 → 그 위에서 읽기 좋은 대비 글자색 */
+    var count = 0;
+    var sides = ['Top', 'Right', 'Bottom', 'Left'];
+    /* ① 작은 포인트 배경(버튼·배지·칩·알약·강조 바) · ② 테두리/가로선/아웃라인 */
+    for (i = 0; i < zoneEls.length; i++) {
+      var z = zoneEls[i], el = z.el, rr = z.r, ccs = z.cs, ztag = z.tag;
+      var area = rr.width * rr.height;
+      var bg = pinParseCssColor(ccs.backgroundColor);
+      var bgi = ccs.backgroundImage;
+      var bgiUrl = !!bgi && bgi !== 'none' && bgi.indexOf('url(') !== -1;
+      if (bg && bg.a >= 0.15 && ztag !== 'HTML' && ztag !== 'BODY' && !bgiUrl) {
+        var thin = Math.min(rr.width, rr.height) <= 14;
+        if (area <= maxBgArea || (thin && area <= polyArea * 0.25)) {
+          var solid = bg.a >= 0.55;
+          if (solid) {
+            pinAllSet(el, 'background-color', chosenSolid);
+            pinAllSet(el, 'color', chosenContrast);
+            bgContrast.set(el, chosenContrast);
+          } else {
+            pinAllSet(el, 'background-color', pinCssRgba(chosenRgb, Math.max(bg.a, op)));
+          }
+          /* 네온 라임 버튼·강조 바의 입체 그라데이션(background-image)을 끄어야 바뀐 배경색이 그대로 보인다 */
+          if (bgi && bgi !== 'none') pinAllSet(el, 'background-image', 'none');
+          count++;
+        }
+      }
+      for (var si = 0; si < sides.length; si++) {
+        var sw = parseFloat(ccs['border' + sides[si] + 'Width']) || 0;
+        var st = ccs['border' + sides[si] + 'Style'];
+        if (sw > 0 && st && st !== 'none' && st !== 'hidden') {
+          var bc = pinParseCssColor(ccs['border' + sides[si] + 'Color']);
+          if (bc && bc.a >= 0.06) {
+            pinAllSet(el, 'border-' + sides[si].toLowerCase() + '-color', pinCssRgba(chosenRgb, bc.a));
+            count++;
+          }
+        }
+      }
+      if ((parseFloat(ccs.outlineWidth) || 0) > 0 && ccs.outlineStyle && ccs.outlineStyle !== 'none') {
+        var oc = pinParseCssColor(ccs.outlineColor);
+        if (oc && oc.a >= 0.06) { pinAllSet(el, 'outline-color', pinCssRgba(chosenRgb, oc.a)); count++; }
+      }
+    }
+
+    function contrastFor(node) {
+      var n = node;
+      while (n && n.nodeType === 1 && n.id !== ROOT_ID) {
+        if (bgContrast.has(n)) return bgContrast.get(n);
+        n = n.parentElement;
+      }
+      return null;
+    }
+    /* ③ 글자 색 — 안쪽 포인트 배경(버튼) 위 글자는 읽기 좋은 대비 색으로 */
+    for (i = 0; i < textEls.length; i++) {
+      var tel = textEls[i];
+      var ct = contrastFor(tel);
+      pinAllSet(tel, 'color', ct || chosenSolid);
+      count++;
+    }
+
+    /* ④ 인라인 SVG fill·stroke — <img>·.png/.webp 로고는 walk 에서 이미 제외 */
+    var shapeSel = 'path,circle,ellipse,line,polyline,polygon,rect,text,tspan,use';
+    for (i = 0; i < svgRoots.length; i++) {
+      var sroot = svgRoots[i];
+      var sct = contrastFor(sroot) || chosenSolid;
+      var sRgb = (String(sct).charAt(0) === '#' ? pinHexRgb(sct) : pinParseCssColor(sct)) || chosenRgb;
+      var nodes = [sroot];
+      var q = sroot.querySelectorAll ? sroot.querySelectorAll(shapeSel) : [];
+      for (var qi = 0; qi < q.length; qi++) nodes.push(q[qi]);
+      for (var ni = 0; ni < nodes.length; ni++) {
+        var nd = nodes[ni];
+        var ncs = getComputedStyle(nd);
+        if (!ncs) continue;
+        var nf = pinParseCssColor(ncs.fill);
+        if (nf && nf.a > 0.02) { pinAllSet(nd, 'fill', pinCssRgba(sRgb, nf.a)); count++; }
+        var ns = pinParseCssColor(ncs.stroke);
+        if (ns && ns.a > 0.02) { pinAllSet(nd, 'stroke', pinCssRgba(sRgb, ns.a)); count++; }
+      }
+    }
+    return count;
   }
 
   function pinZoneSummary() {
@@ -2551,6 +2743,8 @@
     if (pinColor.locked) {
       if (pinColor.mode === 'text') {
         s += ' 글자 색: ' + pinHexUp(pinColor.locked);
+      } else if (pinColor.mode === 'all') {
+        s += ' 모두 색: ' + pinHexUp(pinColor.locked);
       } else {
         s += ' 색상: ' + pinHexUp(pinColor.locked) + ' (' + Math.round(pinColor.opacity * 100) + '%)';
         if (pinColor.mode === 'stroke') s += ' 테두리 강조';
@@ -2580,15 +2774,19 @@
     var z = pin.on ? pin.zone : null;
     if (!z) pinColor.hover = null;
     if (bar) bar.hidden = !z;
-    if (!z) { pinTextRestoreAll(); return; }
+    if (!z) { pinTextRestoreAll(); pinAllRestoreAll(); return; }
     if (bar) {
       var zl = $('wtbPinZoneLabel');
       if (zl) zl.textContent = '영역 ' + z.nodes.join('→');
     }
     var op = Math.max(0.1, Math.min(1, Number(pinColor.opacity) || 0.35));
     var col = pinZoneColor();
-    if (pinColor.mode === 'text') pinTextApply(col);
-    else pinTextRestoreAll();
+    if (pinColor.mode === 'all') { pinTextRestoreAll(); pinAllApply(col); }
+    else {
+      pinAllRestoreAll();
+      if (pinColor.mode === 'text') pinTextApply(col);
+      else pinTextRestoreAll();
+    }
     if (poly) {
       if (!col) {
         poly.setAttribute('fill', 'none');
@@ -2596,7 +2794,7 @@
         poly.removeAttribute('fill-opacity');
         poly.removeAttribute('stroke-opacity');
         poly.style.filter = '';
-        poly.classList.remove('is-fill', 'is-stroke', 'is-text', 'is-hover');
+        poly.classList.remove('is-fill', 'is-stroke', 'is-text', 'is-all', 'is-hover');
       } else if (pinColor.mode === 'text') {
         /* 글자 색 모드: 영역 안을 칠하지 않고 테두리만 — 안쪽 글자 색 변화가 그대로 보이게 */
         poly.setAttribute('fill', 'none');
@@ -2605,7 +2803,17 @@
         poly.setAttribute('stroke-opacity', '0.95');
         poly.setAttribute('stroke-width', '3');
         poly.style.filter = 'drop-shadow(0 0 8px ' + pinHexRgba(col, 0.55) + ')';
-        poly.classList.add('is-text'); poly.classList.remove('is-fill', 'is-stroke');
+        poly.classList.add('is-text'); poly.classList.remove('is-fill', 'is-stroke', 'is-all');
+        poly.classList.toggle('is-hover', !!pinColor.hover);
+      } else if (pinColor.mode === 'all') {
+        /* 모두 선택 모드: 영역 안 요소는 그대로 바꾸고 테두리만 — 투명도는 선택 영역 테두리 세기에 반영 */
+        poly.setAttribute('fill', 'none');
+        poly.removeAttribute('fill-opacity');
+        poly.setAttribute('stroke', col);
+        poly.setAttribute('stroke-opacity', Math.min(1, 0.30 + op * 0.65).toFixed(3));
+        poly.setAttribute('stroke-width', '3');
+        poly.style.filter = 'drop-shadow(0 0 8px ' + pinHexRgba(col, 0.55) + ')';
+        poly.classList.add('is-all'); poly.classList.remove('is-fill', 'is-stroke', 'is-text');
         poly.classList.toggle('is-hover', !!pinColor.hover);
       } else if (pinColor.mode === 'stroke') {
         poly.setAttribute('fill', col);
@@ -2614,7 +2822,7 @@
         poly.setAttribute('stroke-opacity', Math.min(1, op * 2).toFixed(3));
         poly.setAttribute('stroke-width', '4');
         poly.style.filter = 'drop-shadow(0 0 10px ' + pinHexRgba(col, Math.min(0.85, op * 1.6)) + ')';
-        poly.classList.add('is-stroke'); poly.classList.remove('is-fill');
+        poly.classList.add('is-stroke'); poly.classList.remove('is-fill', 'is-all');
         poly.classList.toggle('is-hover', !!pinColor.hover);
       } else {
         poly.setAttribute('fill', col);
@@ -2623,7 +2831,7 @@
         poly.setAttribute('stroke-opacity', Math.min(1, op + 0.3).toFixed(3));
         poly.setAttribute('stroke-width', '1.5');
         poly.style.filter = '';
-        poly.classList.add('is-fill'); poly.classList.remove('is-stroke');
+        poly.classList.add('is-fill'); poly.classList.remove('is-stroke', 'is-all');
         poly.classList.toggle('is-hover', !!pinColor.hover);
       }
     }
@@ -2669,16 +2877,22 @@
     syncPinColorUI();
   }
 
+  function pinColorLockName() {
+    return pinColor.mode === 'text' ? '글자 색' : (pinColor.mode === 'all' ? '모두 색' : '영역 색');
+  }
+  function pinColorRestoreMsg() {
+    return (pinColor.mode === 'text' || pinColor.mode === 'all') ? pinColorLockName() + ' 잠금을 풀었어요 — 원래 색으로 돌아왔어요.' : '영역 색 잠금을 풀었어요 — 다시 투명 상태예요.';
+  }
   function pinColorToggleLock(hex) {
     if (!pin.zone) return;
     var h = pinHexUp(hex);
-    var isText = pinColor.mode === 'text';
+    var plain = pinColor.mode === 'text' || pinColor.mode === 'all';
     if (pinColor.locked === h) {
       pinColor.locked = null;
-      showToast(isText ? '글자 색 잠금을 풀었어요 — 원래 색으로 돌아왔어요.' : '영역 색 잠금을 풀었어요 — 다시 투명 상태예요.', 2000);
+      showToast(pinColorRestoreMsg(), 2000);
     } else {
       pinColor.locked = h;
-      showToast((isText ? '글자 색 잠금: ' : '영역 색 잠금: ') + h + (isText ? '' : ' (' + Math.round(pinColor.opacity * 100) + '%)'), 2200);
+      showToast(pinColorLockName() + ' 잠금: ' + h + (plain ? '' : ' (' + Math.round(pinColor.opacity * 100) + '%)'), 2200);
     }
     pinColor.hover = null;
     syncPinColorUI();
@@ -2690,12 +2904,13 @@
   }
 
   function pinColorSetMode(mode) {
-    pinColor.mode = (mode === 'stroke' || mode === 'text') ? mode : 'fill';
+    pinColor.mode = (mode === 'stroke' || mode === 'text' || mode === 'all') ? mode : 'fill';
     syncPinColorUI();
   }
 
   function pinColorReset() {
     pinTextRestoreAll();
+    pinAllRestoreAll();
     pinColor.locked = null; pinColor.hover = null;
     pinColor.opacity = 0.35; pinColor.mode = 'fill'; pinColor.picker = '#00E59B';
   }
@@ -2812,6 +3027,7 @@
       pin.zone = null;
       pinColor.hover = null;
       pinTextRestoreAll();
+      pinAllRestoreAll();
       var cbar = $('wtbPinColorBar');
       if (cbar) cbar.hidden = true;
       closePinModal();
@@ -2932,7 +3148,7 @@
         }
         ctx.closePath();
         ctx.lineJoin = 'round';
-        if (pinColor.mode === 'text') {
+        if (pinColor.mode === 'text' || pinColor.mode === 'all') {
           ctx.strokeStyle = pinHexRgba(zc, 0.95); ctx.lineWidth = 3; ctx.stroke();
         } else if (pinColor.mode === 'stroke') {
           ctx.fillStyle = pinHexRgba(zc, zop * 0.10); ctx.fill();
@@ -3275,7 +3491,8 @@
           pinColor.locked = pinColor.picker;
           pinColor.hover = null;
           syncPinColorUI();
-          showToast((pinColor.mode === 'text' ? '글자 색 잠금: ' : '영역 색 잠금: ') + pinColor.locked + (pinColor.mode === 'text' ? '' : ' (' + Math.round(pinColor.opacity * 100) + '%)'), 2200);
+          var plain = pinColor.mode === 'text' || pinColor.mode === 'all';
+          showToast(pinColorLockName() + ' 잠금: ' + pinColor.locked + (plain ? '' : ' (' + Math.round(pinColor.opacity * 100) + '%)'), 2200);
         });
       }
     }
