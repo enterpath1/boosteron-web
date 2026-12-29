@@ -1,8 +1,9 @@
 /*!
  * wonil-toolbox.js — WONIL 공통 🧰 내 도구 박스 (관리자·직원 전용)
- * v1.6.1 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표 + 전체 핀 격자 통째 드래그 + 닫힌 영역 실시간 컬러 미리보기(화살표 방향 무관) + 20×10 (200) 극정밀 격자 + 화살표 거리(px·cm) 표시 + 200 점 넉넉한 호버·클릭 히트 영역
+ * v1.6.2 · zero dependency · namespaced wtb- · 글래스 명령 도크 + [핀] 번호 점 격자·연결 화살표 + 전체 핀 격자 통째 드래그 + 닫힌 영역 실시간 컬러 미리보기(화살표 방향 무관) + 20×10 (200) 극정밀 격자 + 화살표 거리(px·cm) 표시 + 200 점 넉넉한 호버·클릭 히트 영역
  * v1.6.0 추가 — 별도 슬림 팝업 창 분리: pc 도크를 window.open 팝업 창으로 띄워 메인 페이지를 새로고침(F5)·이동해도 도구 창과 🔴 영상 수정(getDisplayMedia) 녹화가 끊기지 않는다. 팝업 ↔ 메인은 BroadcastChannel('wonil-toolbox-sync') 양방향 연동 · 팝업 차단·모바일은 인라인 독 폴백 + localStorage 열림 상태 복원.
  * v1.6.1 — 🔴 영상 수정을 인라인·팝업 모두 실제 화면 캡처(getDisplayMedia + MediaRecorder) 우선으로 바꿈(DOM 스냅샷은 <video> 픽셀을 못 그려 빈 박스·티커 overflow 로 찌그러졌음) · getDisplayMedia 미지원 환경만 DOM 캔버스로 폴백 + 안내 · 📸 화면 캡처 캔버스 폭을 documentElement.clientWidth 로 잘라 가로 overflow 에 안 찌그러짐
+ * v1.6.2 — 팝업 🔴 영상 수정 녹화 창 수정: Chrome 은 getDisplayMedia() 를 호출한 창 크기로 공유 선택 창을 그려 슬림 팝업(452×190)에서 부르면 목록이 찌그러지고 '공유'가 막혔다 → opener(원래 큰 창)가 살아 있으면 window.opener.focus() 후 opener.navigator.mediaDevices.getDisplayMedia(...) 를 직접 호출해 선택 창이 큰 창 중앙에 정상 크기로 뜨게 함 · 실패·권한 오류 시에만 팝업을 임시 720×560 로 키워(resizeTo) 이 창에서 다시 시도하고 복원 · 옵션에 preferCurrentTab:true · selfBrowserSurface:'include' · surfaceSwitching:'include' · frameRate ideal/max 30 적용(현재 보고 있는 탭이 기본 선택) · opener 리로드로 stream 트랙이 ended 되면 기존 stopRec→finishRec 미리보기로 안전 종료·자동 보관
  *
  * ── 쓰는 법 ────────────────────────────────────────────────────────────────
  *   <script src="/assets/wonil-toolbox.js"></script>
@@ -37,7 +38,7 @@
 
   if (global.WonilToolbox && global.WonilToolbox.__isWonilToolbox) return;
 
-  var VERSION = '1.6.1';
+  var VERSION = '1.6.2';
   var ROOT_ID = 'wtbRoot';
   var BOX_POS_KEY = 'wtb_box_pos_v1';
   var PIN_BAR_POS_KEY = 'wtb_pin_bar_pos_v1';
@@ -51,6 +52,7 @@
   var TAB_ID_KEY = 'wtb_tab_id_v1';
   var POPUP_W = 452, POPUP_H = 190;        /* 슬림 가로 독 팝업 창 크기 (실측 후 확정) */
   var POPUP_BIG_W = 680, POPUP_BIG_H = 580; /* 녹화 결과 미리보기 때 잠깐 키우는 크기 */
+  var POPUP_MIN_W = 720, POPUP_MIN_H = 560; /* v1.6.2 — 폴백 시 공유 선택 창이 찌그러지지 않을 최소 크기 */
 
   /* 소유자 전용 — 이 이메일(소문자·앞뒤 공백 제거 후 정확히 일치)로 로그인했을 때만 박스를 켠다.
      redmaai.com에서는 슈퍼마스터(enterpath1@gmail.com) 전용. 관리자(admin@redmaai.com)·직원·파트너·구독자·공개 방문자는 모두 제외된다. */
@@ -2003,11 +2005,22 @@
     startDomRec();
   }
 
+  /* v1.6.2 — 공유 선택 창 옵션: 지금 보고 있는 이 탭을 기본 선택(preferCurrentTab) + 탭·창 전환 허용 */
+  function displayCaptureOpts() {
+    return {
+      video: { frameRate: { ideal: 30, max: 30 } },
+      audio: false,
+      preferCurrentTab: true,
+      selfBrowserSurface: 'include',
+      surfaceSwitching: 'include'
+    };
+  }
+
   /* 실제 화면 캡처(getDisplayMedia) 녹화 — 화면에 보이는 그대로 (동영상·애니메이션 포함) */
   function startDisplayRec() {
     var btn = $('wtbRecBtn');
     var p;
-    try { p = navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false }); }
+    try { p = navigator.mediaDevices.getDisplayMedia(displayCaptureOpts()); }
     catch (e) { showToast('화면 녹화를 시작할 수 없어요', 2400); return; }
     Promise.resolve(p).then(function (stream) {
       try {
@@ -3728,7 +3741,12 @@
     post({ type: 'ping' });
 
     window.addEventListener('resize', fit);
-    window.addEventListener('pagehide', function () { post({ type: 'popup-closing' }); });
+    window.addEventListener('pagehide', function () {
+      if (rec.timer) { clearInterval(rec.timer); rec.timer = null; }
+      try { if (rec.mr && rec.mr.state !== 'inactive') rec.mr.stop(); } catch (e) {}
+      stopTracks();
+      post({ type: 'popup-closing' });
+    });
 
     function cmd(c, extra) {
       var o = { type: 'cmd', cmd: c };
@@ -3754,7 +3772,13 @@
       if (sw) cmd('live-color', { hex: sw.getAttribute('data-wtb-live-color') });
     });
 
-    /* ── 🔴 영상 수정 — 이 팝업 창에서 getDisplayMedia 로 화면을 녹화한다 (메인 새로고침과 무관) ── */
+    /* ── 🔴 영상 수정 — v1.6.2: 공유 선택 창은 원래 큰 창(opener)에서 띄운다 ──
+       Chrome 은 getDisplayMedia() 를 호출한 창 크기에 맞춰 공유 선택 창을 그리므로 슬림 팝업(452×190)에서
+       부르면 목록이 찌그러지고 '공유' 버튼이 막혔다 → opener 가 살아 있으면 window.opener.focus() 후
+       opener.navigator.mediaDevices.getDisplayMedia(...) 를 직접 호출해 큰 창 중앙에 정상 크기로 띄운다.
+       실패·권한 오류 시에만 팝업을 임시로 키워(720×560) 이 창에서 다시 시도하고 끝나면 원래 크기로 복원한다.
+       stream·MediaRecorder·chunks 는 계속 이 팝업 창이 쥐므로 메인 새로고침에도 녹화가 이어진다.
+       (opener 문서가 리로드되어 트랙이 ended 되면 기존 stopRec→finishRec 미리보기로 안전 종료·보관) ── */
     function recLabel(t) { var l = $('wtbPopRecLbl'); if (l) l.textContent = t; }
     function setRecUi(on) {
       var b = $('wtbPopRec');
@@ -3766,41 +3790,109 @@
       try { if (rec.stream) rec.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); } catch (e) {}
       rec.stream = null;
     }
+    function displayOpts() {
+      return {
+        video: { frameRate: { ideal: 30, max: 30 } },
+        audio: false,
+        preferCurrentTab: true,
+        selfBrowserSurface: 'include',
+        surfaceSwitching: 'include'
+      };
+    }
+    function isCancelErr(e) {
+      if (!e) return false;
+      return e.name === 'NotAllowedError' && !/activat|gesture/i.test(String(e.message || ''));
+    }
+    function openerGetDisplay() {
+      try {
+        if (!window.opener || window.opener.closed) return null;
+        var md = window.opener.navigator && window.opener.navigator.mediaDevices;
+        if (!md || typeof md.getDisplayMedia !== 'function') return null;
+        return function () {
+          try { window.opener.focus(); } catch (e) {}
+          return md.getDisplayMedia(displayOpts());
+        };
+      } catch (e) { return null; }
+    }
+    function localSupported() {
+      return !!(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function' && typeof MediaRecorder !== 'undefined');
+    }
     function startRec() {
       if (rec.busy) return;
-      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function' || typeof MediaRecorder === 'undefined') {
+      var fromOpener = openerGetDisplay();
+      if (!fromOpener && !localSupported()) {
         toast('이 브라우저에서는 화면 녹화를 지원하지 않아요 (Chrome·Edge 최신 버전)', 2800); return;
       }
       rec.busy = true;
-      var p;
-      try { p = navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false }); }
-      catch (e) { rec.busy = false; toast('화면 녹화를 시작할 수 없어요', 2400); return; }
-      Promise.resolve(p).then(function (stream) {
-        rec.busy = false;
-        rec.stream = stream;
-        var mime = '';
-        var cands = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
-        for (var i = 0; i < cands.length; i++) {
-          try { if (MediaRecorder.isTypeSupported(cands[i])) { mime = cands[i]; break; } } catch (e) {}
+      if (fromOpener) {
+        var p = null;
+        try { p = fromOpener(); } catch (e) { p = null; }
+        if (p && typeof p.then === 'function') {
+          Promise.resolve(p).then(function (stream) {
+            rec.busy = false;
+            beginRec(stream);
+          }, function (err) {
+            if (isCancelErr(err)) { rec.busy = false; toast('화면 공유를 취소했어요', 2000); return; }
+            startLocalRec();
+          });
+          return;
         }
-        rec.mime = mime || 'video/webm';
-        rec.chunks = [];
-        try { rec.mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
-        catch (e) { stopTracks(); toast('녹화를 시작할 수 없어요', 2400); return; }
-        rec.mr.ondataavailable = function (e) { if (e.data && e.data.size > 0) rec.chunks.push(e.data); };
-        rec.mr.onstop = finishRec;
-        var vt = stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
-        if (vt) vt.addEventListener('ended', function () { if (rec.on) stopRec(); });
-        rec.on = true; rec.start = Date.now();
-        setRecUi(true); recLabel('00:00');
-        rec.mr.start(250);
-        rec.timer = setInterval(function () {
-          if (!rec.on) return;
-          var sec = Math.floor((Date.now() - rec.start) / 1000);
-          recLabel(p2(Math.floor(sec / 60)) + ':' + p2(sec % 60));
-        }, 400);
-        toast('화면 녹화를 시작했어요 — 메인을 새로고침해도 계속 녹화돼요', 2600);
-      }, function () { rec.busy = false; toast('화면 공유를 취소했어요', 2000); });
+      }
+      startLocalRec();
+    }
+    function startLocalRec() {
+      if (!localSupported()) { rec.busy = false; toast('이 브라우저에서는 화면 녹화를 지원하지 않아요 (Chrome·Edge 최신 버전)', 2800); return; }
+      var resized = false;
+      try {
+        var w0 = window.outerWidth || cfg.winW, h0 = window.outerHeight || cfg.winH;
+        var w1 = Math.max(w0, cfg.minW || 720), h1 = Math.max(h0, cfg.minH || 560);
+        if (w1 > w0 || h1 > h0) { window.resizeTo(w1, h1); resized = true; }
+      } catch (e) {}
+      var restore = function () {
+        if (!resized) return;
+        try { window.resizeTo(cfg.winW, cfg.winH); } catch (e) {}
+        setTimeout(fit, 80);
+      };
+      var p;
+      try { p = navigator.mediaDevices.getDisplayMedia(displayOpts()); }
+      catch (e) { rec.busy = false; restore(); toast('화면 녹화를 시작할 수 없어요', 2400); return; }
+      Promise.resolve(p).then(function (stream) {
+        restore();
+        rec.busy = false;
+        beginRec(stream);
+      }, function (err) {
+        restore();
+        rec.busy = false;
+        toast(isCancelErr(err) ? '화면 공유를 취소했어요' : '화면 공유를 시작할 수 없어요', 2000);
+      });
+    }
+    function beginRec(stream) {
+      rec.stream = stream;
+      var mime = '';
+      var cands = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+      for (var i = 0; i < cands.length; i++) {
+        try { if (MediaRecorder.isTypeSupported(cands[i])) { mime = cands[i]; break; } } catch (e) {}
+      }
+      rec.mime = mime || 'video/webm';
+      rec.chunks = [];
+      try { rec.mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+      catch (e) { stopTracks(); toast('녹화를 시작할 수 없어요', 2400); return; }
+      rec.mr.ondataavailable = function (e) { if (e.data && e.data.size > 0) rec.chunks.push(e.data); };
+      rec.mr.onstop = finishRec;
+      var vt = stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+      if (vt) vt.addEventListener('ended', function () {
+        if (rec.on) { stopRec(); toast('화면 공유가 끝나 녹화를 마쳤어요 — 영상 저장으로 보관하세요', 3000); }
+      });
+      rec.on = true; rec.start = Date.now();
+      setRecUi(true); recLabel('00:00');
+      try { rec.mr.start(250); }
+      catch (e) { rec.on = false; setRecUi(false); recLabel('영상 수정'); stopTracks(); toast('녹화를 시작할 수 없어요', 2400); return; }
+      rec.timer = setInterval(function () {
+        if (!rec.on) return;
+        var sec = Math.floor((Date.now() - rec.start) / 1000);
+        recLabel(p2(Math.floor(sec / 60)) + ':' + p2(sec % 60));
+      }, 400);
+      toast('화면 녹화를 시작했어요 — 메인을 새로고침해도 계속 녹화돼요', 2600);
     }
     function stopRec() {
       if (!rec.on) return;
@@ -3811,6 +3903,13 @@
       stopTracks();
     }
     function finishRec() {
+      /* MediaRecorder 가 스스로 멈춘 경우(트랙 ended 등)에도 UI·타이머를 반드시 정리하고 미리보기로 보관한다 */
+      var autoStopped = rec.on;
+      if (rec.on) {
+        rec.on = false;
+        clearInterval(rec.timer); rec.timer = null;
+        setRecUi(false); recLabel('영상 수정');
+      }
       stopTracks();
       if (!rec.chunks.length) { toast('녹화된 영상이 없어요', 2000); return; }
       if (rec.url) { try { URL.revokeObjectURL(rec.url); } catch (e) {} }
@@ -3822,6 +3921,7 @@
       var m = $('wtbPopRecModal'); if (m) m.hidden = false;
       try { window.resizeTo(cfg.bigW, cfg.bigH); } catch (e) {}
       setTimeout(fit, 120);
+      if (autoStopped) toast('화면 공유가 끝나 녹화를 마쳤어요 — 영상 저장으로 보관하세요', 3000);
     }
     function closeRecPreview() {
       var v = $('wtbPopRecVideo');
@@ -3869,7 +3969,7 @@
     var light = detectLightTheme();
     var cfgJson = JSON.stringify({
       site: cfg.site || '', label: contextLabel(), light: !!light, version: VERSION, tab: tabId,
-      channel: SYNC_CHANNEL, winW: POPUP_W, winH: POPUP_H, bigW: POPUP_BIG_W, bigH: POPUP_BIG_H
+      channel: SYNC_CHANNEL, winW: POPUP_W, winH: POPUP_H, bigW: POPUP_BIG_W, bigH: POPUP_BIG_H, minW: POPUP_MIN_W, minH: POPUP_MIN_H
     }).replace(/</g, '\\u003c');
 
     var liveColors = [
