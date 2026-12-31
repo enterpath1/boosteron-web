@@ -2199,11 +2199,11 @@
     }
   </style>
 
-  <style id="adieu-2026-css">
-    /* ── 🌇 연말 배지: 아듀 2026 (고정 · 은은한 노을빛 반짝임) ──
-       연말을 마무리하는 헤더 하단 중앙 고정 노을 배지 — 흐르지 않는다.
-       이 CSS 블록과 아래 .adieu-2026-badge 블록만 지우면 원상복구된다. */
-    .adieu-2026-badge {
+  <style id="newyear-2027-css">
+    /* ── 🌇 새해 배지: HAPPY 2027 (고정 · 은은한 일출빛 반짝임) ──
+       새해를 여는 헤더 하단 중앙 고정 해맞이 배지 — 흐르지 않는다.
+       이 CSS 블록과 아래 .newyear-2027-badge 블록만 지우면 원상복구된다. */
+    .newyear-2027-badge {
       position: relative;
       display: flex;
       align-items: center;
@@ -2217,7 +2217,7 @@
       line-height: 0;
       background: linear-gradient(90deg, rgba(255,138,76,0) 0%, rgba(255,138,76,.07) 50%, rgba(255,138,76,0) 100%);
     }
-    .adieu-2026-badge::before {   /* 은은한 노을빛 후광 */
+    .newyear-2027-badge::before {   /* 은은한 일출빛 후광 */
       content: "";
       position: absolute;
       left: 50%;
@@ -2230,14 +2230,14 @@
       background: radial-gradient(closest-side, rgba(255, 150, 84, .42), rgba(255, 110, 70, .16) 58%, rgba(255, 110, 70, 0) 100%);
       filter: blur(7px);
       opacity: .5;
-      animation: adieu-2026-halo 4.8s ease-in-out infinite;
+      animation: newyear-2027-halo 4.8s ease-in-out infinite;
       pointer-events: none;
     }
-    .adieu-2026-badge .adieu-2026-sr {
+    .newyear-2027-badge .newyear-2027-sr {
       position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
       overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
     }
-    .adieu-2026-badge img {
+    .newyear-2027-badge img {
       position: relative;
       z-index: 1;
       display: block;
@@ -2246,26 +2246,26 @@
       max-width: calc(100vw - 44px);
       border-radius: 999px;
       filter: drop-shadow(0 0 5px rgba(255, 160, 92, .38));
-      animation: adieu-2026-glow 4.8s ease-in-out infinite;
+      animation: newyear-2027-glow 4.8s ease-in-out infinite;
     }
-    @keyframes adieu-2026-glow {
+    @keyframes newyear-2027-glow {
       0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 160, 92, .30)) brightness(1); }
       50%      { filter: drop-shadow(0 0 12px rgba(255, 186, 110, .62)) brightness(1.07); }
     }
-    @keyframes adieu-2026-halo {
+    @keyframes newyear-2027-halo {
       0%, 100% { opacity: .34; transform: translate(-50%, -50%) scale(.96); }
       50%      { opacity: .74; transform: translate(-50%, -50%) scale(1.06); }
     }
     @media (max-width: 640px) {
-      .adieu-2026-badge { padding: 2px 10px 6px; }
-      .adieu-2026-badge img { height: 26px; }
-      .adieu-2026-badge::before { width: 190px; height: 36px; }
+      .newyear-2027-badge { padding: 2px 10px 6px; }
+      .newyear-2027-badge img { height: 26px; }
+      .newyear-2027-badge::before { width: 190px; height: 36px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .adieu-2026-badge::before, .adieu-2026-badge img { animation: none; }
+      .newyear-2027-badge::before, .newyear-2027-badge img { animation: none; }
     }
     /* 로그인 게이트(#loginGate) 맨 위 중앙 — 헤더가 없는 화면이라 게이트 상단에 고정 */
-    .adieu-2026-badge.adieu-2026-gate {
+    .newyear-2027-badge.newyear-2027-gate {
       position: absolute;
       top: 0;
       left: 50%;
@@ -2280,7 +2280,7 @@
        넓은 화면(≥1560px)에서만 헤더 안에 띄워 가운데 정렬하고, 그보다 좁으면 헤더 맨 아래
        가운데 줄로 흐른다(다른 사이트와 같은 모양·겹침 없음). */
     @media (min-width: 1560px) {
-      .adieu-2026-badge.adieu-2026-header-pos {
+      .newyear-2027-badge.newyear-2027-header-pos {
         position: absolute;
         left: 50%;
         right: auto;
@@ -2294,12 +2294,12 @@
         justify-content: center;
         z-index: 1;
       }
-      .adieu-2026-badge.adieu-2026-header-pos::before {   /* 가운데 빈 공간에 후광이 퍼진다 */
+      .newyear-2027-badge.newyear-2027-header-pos::before {   /* 가운데 빈 공간에 후광이 퍼진다 */
         width: 170px;
         height: 40px;
       }
       /* 랩(R&D Lab) 헤더 — 백업 버튼 줄 + 제목 줄 높이에 맞춘다 */
-      .app-header .adieu-2026-badge.adieu-2026-header-pos {
+      .app-header .newyear-2027-badge.newyear-2027-header-pos {
         top: 54px;
         bottom: auto;
         height: 64px;
@@ -2310,10 +2310,10 @@
 <body>
   <!-- 앱 시작 : 웹 로그인 게이트 (미니앱 6자리 PIN 스플래시 대체 · erp-web-adapter.js 가 제어) -->
   <div id="erpSplash">
-    <!-- 🌇 연말 배지: 아듀 2026 (고정 · 은은한 노을빛 반짝임 · 지우면 원상복구) -->
-    <div id="adieu-2026-badge-gate" class="adieu-2026-badge adieu-2026-gate" role="img" aria-label="아듀 2026">
-      <span class="adieu-2026-sr">아듀 2026</span>
-      <img src="../assets/adieu-2026-sunset-banner.webp" alt="아듀 2026 — 저무는 노을" width="1213" height="274" draggable="false">
+    <!-- 🌇 새해 배지: HAPPY 2027 (고정 · 은은한 일출빛 반짝임 · 지우면 원상복구) -->
+    <div id="newyear-2027-badge-gate" class="newyear-2027-badge newyear-2027-gate" role="img" aria-label="HAPPY 2027 — 새해 복 많이 받으세요">
+      <span class="newyear-2027-sr">HAPPY 2027 — 새해 복 많이 받으세요</span>
+      <img src="../assets/newyear-2027-sunrise-banner.webp" alt="HAPPY 2027 — 새해 해맞이 일출" width="1213" height="260" draggable="false">
     </div>
     <div class="splash-box">
       <img class="splash-logo" src="logo-boosteron.png" alt="BOOSTER ON NUTRITION CAFE" />
@@ -2489,10 +2489,10 @@
       </div>
     </nav>
 
-    <!-- 🌇 연말 배지: 아듀 2026 (고정 · 은은한 노을빛 반짝임 · 지우면 원상복구) -->
-    <div id="adieu-2026-badge" class="adieu-2026-badge adieu-2026-header-pos" role="img" aria-label="아듀 2026">
-      <span class="adieu-2026-sr">아듀 2026</span>
-      <img src="../assets/adieu-2026-sunset-banner.webp" alt="아듀 2026 — 저무는 노을" width="1213" height="274" draggable="false">
+    <!-- 🌇 새해 배지: HAPPY 2027 (고정 · 은은한 일출빛 반짝임 · 지우면 원상복구) -->
+    <div id="newyear-2027-badge" class="newyear-2027-badge newyear-2027-header-pos" role="img" aria-label="HAPPY 2027 — 새해 복 많이 받으세요">
+      <span class="newyear-2027-sr">HAPPY 2027 — 새해 복 많이 받으세요</span>
+      <img src="../assets/newyear-2027-sunrise-banner.webp" alt="HAPPY 2027 — 새해 해맞이 일출" width="1213" height="260" draggable="false">
     </div>
   </header>
 
@@ -3385,10 +3385,10 @@
         <button type="button" class="btn btn-sm erp-top-tab" data-erp="erp-project" style="background:#1F2937; color:#D1D5DB; border-color:#374151; flex-shrink:0;" onclick="selectErpModule('erp-project')">프로젝트 관리</button>
         <button type="button" class="btn btn-sm erp-top-tab" data-erp="erp-contest" style="background:#1F2937; color:#D1D5DB; border-color:#374151; flex-shrink:0;" onclick="selectErpModule('erp-contest')">대외 스케줄 관리</button>
       </div>
-      <!-- 🌇 연말 배지: 아듀 2026 (ERP·오픈 보드 공용 헤더 · 우측 빈 영역, 좁은 화면에선 아래 중앙 · 지우면 원상복구) -->
-      <div id="adieu-2026-badge-erp" class="adieu-2026-badge adieu-2026-header-pos" role="img" aria-label="아듀 2026">
-        <span class="adieu-2026-sr">아듀 2026</span>
-        <img src="../assets/adieu-2026-sunset-banner.webp" alt="아듀 2026 — 저무는 노을" width="1213" height="274" draggable="false">
+      <!-- 🌇 새해 배지: HAPPY 2027 (ERP·오픈 보드 공용 헤더 · 우측 빈 영역, 좁은 화면에선 아래 중앙 · 지우면 원상복구) -->
+      <div id="newyear-2027-badge-erp" class="newyear-2027-badge newyear-2027-header-pos" role="img" aria-label="HAPPY 2027 — 새해 복 많이 받으세요">
+        <span class="newyear-2027-sr">HAPPY 2027 — 새해 복 많이 받으세요</span>
+        <img src="../assets/newyear-2027-sunrise-banner.webp" alt="HAPPY 2027 — 새해 해맞이 일출" width="1213" height="260" draggable="false">
       </div>
     </div>
 
